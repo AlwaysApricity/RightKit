@@ -23,12 +23,12 @@ internal sealed partial class PopupWindow : Window
 {
     private readonly MenuSkin _skin;
     private readonly Language _language;
+    private readonly Layout _layout;
     private readonly string[] _paths;
     private readonly MenuEntry[] _custom;
-    private MenuEntry[] Items => _inherited?.Rows ?? _custom;
     internal string VisibleExtension => _inherited?.Scope.Extension is { Length: > 0 } edited
         ? edited : MenuTarget.PopupExtension(_custom);
-    private readonly List<(Button Button, MenuEntry? Item, NativeNode? Node, Action? Expand)> _actions = [];
+    private readonly List<(Button Button, MenuEntry? Item, Action? Expand)> _actions = [];
     private readonly StackPanel _list = new();
     private readonly ScrollViewer _scroll = new() { IsTabStop = false };
     private readonly Border _frame = new();
@@ -38,7 +38,6 @@ internal sealed partial class PopupWindow : Window
     private readonly SolidColorBrush _hover;
     private PointInt32? _keyboardCursor;
     private readonly RectInt32 _workArea;
-    private MenuEntry? _group;
     private bool _active;
     private bool _closing;
     private bool _launching;
@@ -53,6 +52,7 @@ internal sealed partial class PopupWindow : Window
         _original = original;
         _viewTarget = viewTarget;
         _scene = scene;
+        _layout = layout;
         _frame.Language = language.Culture.Name;
         var style = layout.Style;
         _language = language;
@@ -102,10 +102,10 @@ internal sealed partial class PopupWindow : Window
             if (_closing) return;
             FitWindow();
             FocusRow(0);
-            if (layout.InheritNative) await LoadNative(layout, remember);
+            if (_layout.InheritNative) await LoadNative(remember);
         }
         Content = _frame;
-        ShowGroup(null);
+        RenderPage();
         Activated += async (_, args) =>
         {
             if (args.WindowActivationState != WindowActivationState.Deactivated)
@@ -130,43 +130,32 @@ internal sealed partial class PopupWindow : Window
         };
     }
 
-    private void ShowGroup(MenuEntry? group, bool failed = false, int? restoreToken = null)
+    private void RenderPage(PageStep? returning = null, bool failed = false)
     {
-        var previous = _group;
-        _group = group;
+        _pages.TryPeek(out var page);
+        var menu = page == null ? _inherited : page.Menu;
+        bool branch = page?.Item.Kind == EntryKind.Native;
+        string parent = page?.Item.Kind == EntryKind.Group ? page.Item.Id : "";
         _list.Children.Clear();
         _actions.Clear();
         if (failed) Notice("Error");
-        if (group == null && _nativeStatus != null) Notice(_nativeStatus);
-        if (group != null)
+        if (page == null && _nativeStatus != null) Notice(_nativeStatus);
+        if (page != null)
         {
-            AddAction(group.Name, Glyph("\uE72B"), null, () => ShowGroup(null));
+            AddAction(page.Item.Name, Glyph("\uE72B"), null, GoBack);
             Separator();
         }
-        bool hasItems = false, pendingRule = false;
-        // Do not put custom commands under the pointer while we wait for
-        // the actual Shell order. Pointer-down must never target a stale row.
-        foreach (var entry in Items)
+        if (branch && menu == null)
         {
-            if (_nativeStatus == "NativeLoading") break;
-            if (entry.ParentId != (group?.Id ?? "")) continue;
-            if (entry.Kind == EntryKind.Separator) { pendingRule = hasItems; continue; }
-            if (entry.Kind == EntryKind.Group && (group != null || !MenuTarget.HasCommands(Items, entry))) continue;
-            if (pendingRule) Separator();
-            pendingRule = false;
-            hasItems = true;
-            if (entry.Kind == EntryKind.Native)
-            {
-                if (_inherited?.Nodes.TryGetValue(entry.Id, out var node) == true) AddNative(node, entry);
-                continue;
-            }
-            AddAction(entry.Name, ShellIcon.Create(entry, _skin.IconSize), entry, () =>
-            {
-                if (entry.Kind == EntryKind.Group) ShowGroup(entry);
-                else Start(entry);
-            });
+            Notice("NativeLoading");
+            FinishPage(0);
+            return;
         }
-        if (group == null)
+        // Never put a temporary list of custom commands under the pointer
+        // while waiting for the final Shell order.
+        bool hasItems = _nativeStatus != "NativeLoading" && AddRows(menu, parent);
+        int index = page != null && _actions.Count > 1 ? 1 : 0;
+        if (page == null)
         {
             if (hasItems) Separator();
             if (!_shellCopy && _nativeStatus != "NativeLoading")
@@ -177,9 +166,52 @@ internal sealed partial class PopupWindow : Window
                 _list.Children.Add(new TextBlock { Text = _language[_scene.ToString()] + "   ·   " + _language["BypassShort"],
                     Margin = new Thickness(10, 7, 10, 5), Opacity = .75, FontSize = 12, TextWrapping = TextWrapping.Wrap });
         }
-        var index = group == null && previous != null ? _actions.FindIndex(e => e.Item?.Id == previous.Id) : 0;
-        if (group != null && _actions.Count > 1) index = 1;
-        FinishPage(index, restoreToken);
+        else if (branch)
+        {
+            if (!hasItems)
+            {
+                Notice("NativeEmpty");
+                if (_original != null) AddAction(_language["OriginalMenu"], Glyph("\uE712"), null, ShowOriginal);
+                if (_edit != null) Notice("BypassShort");
+            }
+            // All children may be hidden. Keep an edit route to recover them.
+            if (_edit != null && menu?.Nodes.Count > 0)
+            {
+                if (hasItems) Separator();
+                AddAction(_language["EditSubmenu"], Glyph("\uE713"), null, () => Start(null));
+            }
+        }
+        if (returning != null) index = _actions.FindIndex(e => e.Item?.Id == returning.Item.Id);
+        FinishPage(index, returning?.Offset);
+    }
+
+    private bool AddRows(InheritedMenu? menu, string parent)
+    {
+        var rows = menu?.Rows ?? _custom;
+        bool hasItems = false, pendingRule = false;
+        foreach (var entry in rows)
+        {
+            if (entry.ParentId != parent) continue;
+            if (entry.Kind == EntryKind.Separator) { pendingRule = hasItems; continue; }
+            if (entry.Kind == EntryKind.Group && (parent != "" || !MenuTarget.HasCommands(rows, entry))) continue;
+            NativeNode? node = null;
+            if (entry.Kind == EntryKind.Native && menu?.Nodes.TryGetValue(entry.Id, out node) != true) continue;
+            if (pendingRule) Separator();
+            pendingRule = false;
+            hasItems = true;
+            if (node != null)
+            {
+                AddNative(node, entry);
+                continue;
+            }
+            AddAction(entry.Name, ShellIcon.Create(entry, _skin.IconSize), entry, () =>
+            {
+                if (entry.Kind != EntryKind.Group) { Start(entry); return; }
+                _pages.Push(new(entry, _scroll.VerticalOffset) { Menu = menu });
+                RenderPage();
+            });
+        }
+        return hasItems;
     }
 
     private void CopyAddress()
@@ -192,26 +224,25 @@ internal sealed partial class PopupWindow : Window
             Windows.ApplicationModel.DataTransfer.Clipboard.Flush();
             Dismiss();
         }
-        catch (Exception) { ShowGroup(null, true); }
+        catch (Exception) { RenderPage(failed: true); }
     }
 
-    private void FinishPage(int index, int? restoreToken)
+    private void FinishPage(int index, double? offset = null)
     {
         FitWindow();
         if (!_frame.IsLoaded) return;
-        _scroll.ChangeView(null, 0, null, true);
-        if (restoreToken is int token) index = _actions.FindIndex(a => a.Node?.Token == token);
+        if (offset == null) _scroll.ChangeView(null, 0, null, true);
         index = Math.Max(0, index);
         if (index >= _actions.Count) return;
         var button = _actions[index].Button;
         // The loading row may own focus when the Shell reply arrives. A
         // dispatcher callback can run before the replacement row is attached.
-        if (button.IsLoaded) FocusRow(index);
+        if (button.IsLoaded) FocusRow(index, offset);
         else button.Loaded += OnLoaded;
         void OnLoaded(object sender, RoutedEventArgs args)
         {
             button.Loaded -= OnLoaded;
-            if (button.Parent == _list) FocusRow(index);
+            if (button.Parent == _list) FocusRow(index, offset);
         }
     }
 
@@ -253,7 +284,7 @@ internal sealed partial class PopupWindow : Window
             {
                 if (!_closing && !_launching && button.Parent == _list) run();
             };
-            _actions.Add((button, item, node, submenu ? run : null));
+            _actions.Add((button, item, submenu ? run : null));
         }
         _list.Children.Add(button);
     }
@@ -307,10 +338,7 @@ internal sealed partial class PopupWindow : Window
                 expand(); break;
             case VirtualKey.Back or VirtualKey.Left or VirtualKey.Escape when _pages.Count > 0:
                 BeginKeyboardNavigation();
-                BackFromNative(); break;
-            case VirtualKey.Back or VirtualKey.Left or VirtualKey.Escape when _group != null:
-                BeginKeyboardNavigation();
-                ShowGroup(null); break;
+                GoBack(); break;
             case VirtualKey.Escape: Dismiss(); break;
             case VirtualKey.Tab or VirtualKey.Enter or VirtualKey.Space:
                 BeginKeyboardNavigation();
@@ -320,12 +348,13 @@ internal sealed partial class PopupWindow : Window
         args.Handled = true;
     }
 
-    private void FocusRow(int index)
+    private void FocusRow(int index, double? offset = null)
     {
         if (_closing || index < 0 || index >= _actions.Count) return;
         var button = _actions[index].Button;
         button.Focus(_highContrast || _keyboardCursor != null ? FocusState.Keyboard : FocusState.Programmatic);
-        if (index == 0) _scroll.ChangeView(null, 0, null, true);
+        if (offset.HasValue) _scroll.ChangeView(null, offset.Value, null, true);
+        else if (index == 0) _scroll.ChangeView(null, 0, null, true);
         else if (index == _actions.Count - 1) _scroll.ChangeView(null, _scroll.ScrollableHeight, null, true);
         else button.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
     }
@@ -365,7 +394,7 @@ internal sealed partial class PopupWindow : Window
             or System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException)
         {
             _launching = false;
-            ShowGroup(_group, failed: true);
+            RenderPage(failed: true);
             return;
         }
         Dismiss();

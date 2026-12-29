@@ -125,7 +125,7 @@ public sealed partial class MainWindow
         {
             var snapshot = await MenuSearch.ReadAsync(inventory, navigation.ShellExtension, token);
             if (token.IsCancellationRequested) return;
-            entries = [.. editor.Current.Layout.Items, .. snapshot.Entries.Select(editor.Preview)];
+            entries = [.. editor.Current.Layout.Items.Where(i => i.Branch == ""), .. snapshot.Entries.Select(editor.Preview)];
             hiddenGroups = MenuSearch.HiddenGroups(entries);
             if (snapshot.Unavailable.Count > 0)
                 Alert(string.Format(lang.Culture, T("FindPartial"), lang.JoinList(snapshot.Unavailable.Select(s =>

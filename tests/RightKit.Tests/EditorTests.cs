@@ -153,6 +153,7 @@ internal static class EditorTests
             "Native", "NativeLoading", "NativeFallback", "NativeEmpty", "NativeFailed", "OriginalMenu",
             "InheritNative", "RestoreNative", "RestoreNativeHint", "NativeHint", "NativeSubmenu", "NativeSample",
             "NativeSelected", "NativeUnavailable", "NativeChoose", "NativeOverrides", "NativeOrder", "ViewRefresh",
+            "EditSubmenu", "ParentMenu", "ResetSubmenu", "ResetSubmenuHint", "OpenFolderTab", "OpenFolderWindow",
             "MenuLook", "LookWindows11", "LookClassic", "LookCustom", "LookHint"
         };
         keys.UnionWith(Enum.GetNames<Scene>());

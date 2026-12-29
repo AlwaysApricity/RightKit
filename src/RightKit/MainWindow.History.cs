@@ -83,15 +83,19 @@ public sealed partial class MainWindow
                 !order.SequenceEqual(editor.Applied.NativeOrder.FirstOrDefault(o => o.Scope == scope)?.Ids ?? []);
             if (updated.SequenceEqual(editor.Applied.Entries(scope)) && !nativeChanged) continue;
             summary.Children.Add(Rule());
-            summary.Children.Add(Text($"{T(scope.Surface.ToString())}  /  {T(scope.Scene.ToString())} {scope.Extension}",
+            branchPreviews.TryGetValue(scope, out var branch);
+            var path = scope.Branch == "" ? "" : "  /  " + (branch?.Name ?? T("Submenus"));
+            summary.Children.Add(Text($"{T(scope.Surface.ToString())}  /  {T(scope.Scene.ToString())} {scope.Extension}{path}",
                 14, true, Teal, true));
             if (nativeChanged)
             {
                 summary.Children.Add(Text(NativeLayout.HasChanges(draft.Layout, scope)
                     ? $"{T("NativeOverrides")} · {rules.Length}" + (order.Length > 0 ? $" · {T("NativeOrder")}" : "")
                     : T("RestoreNative"), 14, true, Teal, true));
-                if (lastExample?.Scope == scope && snapshot != null && draft.Layout.InheritNative)
-                    updated = NativeLayout.Merge(draft.Layout, scope, InheritedMenu.Describe(scope, snapshot, out _));
+                var preview = lastExample?.Scope == scope && snapshot != null
+                    ? InheritedMenu.WithViewCommands(scope.Scene, snapshot, lang) : branch?.Nodes;
+                if (preview != null && draft.Layout.InheritNative)
+                    updated = NativeLayout.Merge(draft.Layout, scope, InheritedMenu.Describe(scope, preview, out _));
             }
             var children = updated.ToLookup(i => i.ParentId);
             foreach (var item in children[""])

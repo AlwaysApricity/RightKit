@@ -29,6 +29,7 @@ public sealed partial class MainWindow
 
     private async void LoadEditor()
     {
+        if (!InBranch) trail.Clear();
         int id = generation;
         var target = CurrentScope;
         var readScope = ReadScope;
@@ -108,7 +109,16 @@ public sealed partial class MainWindow
         var tight = narrow && scene == Scene.Extension;
         var left = Stack(true, tight ? 4 : 8);
         var right = Stack(true, tight ? 4 : 8);
-        if (FileScene)
+        if (InBranch)
+        {
+            var back = Btn("ParentMenu", LeaveSubmenu, "\uE72B", small: true);
+            left.Children.Add(back);
+            var name = Text(trail[^1].Name, 14, true);
+            name.MaxWidth = narrow ? 100 : compact ? 164 : 210;
+            ToolTipService.SetToolTip(name, string.Join("  ›  ", trail.Select(row => row.Name)));
+            left.Children.Add(name);
+        }
+        else if (FileScene)
         {
             Scene[] scenes = [Scene.File, Scene.Extension, Scene.Multi, Scene.Mixed];
             left.Children.Add(ToolbarCombo(T("Files"), scenes.Select(s => T(s.ToString())).ToArray(), Array.IndexOf(scenes, scene), i =>
@@ -119,21 +129,21 @@ public sealed partial class MainWindow
                 Navigate("Editor");
             }));
         }
-        if (scene is Scene.Extension or Scene.OpenWith) left.Children.Add(TypeSelector(false));
+        if (!InBranch && scene is Scene.Extension or Scene.OpenWith) left.Children.Add(TypeSelector(false));
         if (CustomSupported)
         {
             bool mini = compact || FileScene;
-            left.Children.Add(Btn("Software", AddSoftware, "\uE710", small: mini));
+            if (!InBranch) left.Children.Add(Btn("Software", AddSoftware, "\uE710", small: mini));
             if (CanOrganize && (!ShadowMenu || !editor.Current.Layout.InheritNative))
                 left.Children.Add(Btn("ManageApps", () => Organize(parentId: AddDestination), "\uE8CB", small: mini));
             left.Children.Add(Btn("NewGroup", () => AddItem(EntryKind.Group), "\uE8F4", small: mini));
             left.Children.Add(Btn("Separator", () => AddItem(EntryKind.Separator), "\uE738", small: true));
-            left.Children.Add(Btn("AddCommand", () => AddItem(EntryKind.Custom), "\uE756", small: true));
+            if (!InBranch) left.Children.Add(Btn("AddCommand", () => AddItem(EntryKind.Custom), "\uE756", small: true));
             if (ShadowMenu && editor.Current.Layout.InheritNative && scene is not (Scene.Computer or Scene.RecycleBin))
             {
-                var restore = Btn("RestoreNative", RestoreHere, "\uE777", small: mini);
+                var restore = Btn(InBranch ? "ResetSubmenu" : "RestoreNative", RestoreHere, "\uE777", small: mini);
                 restore.IsEnabled = editor.CanRestoreNative(CurrentScope);
-                Describe(restore, T("RestoreNativeHint"));
+                Describe(restore, T(InBranch ? "ResetSubmenuHint" : "RestoreNativeHint"));
                 left.Children.Add(restore);
             }
         }
@@ -187,7 +197,8 @@ public sealed partial class MainWindow
         bool searching = filter.Length > 0;
         var empty = Stack(spacing: 10);
         var heading = hiddenMatches > 0 ? string.Format(lang.Culture, T("HiddenMatches"), hiddenMatches)
-            : T(searching ? "NoMatches" : ShadowMenu ? "PrivateEmpty" : "NoItems");
+            : T(searching ? "NoMatches" : InBranch ? exampleStatus == "NativeUnavailable" ?
+                "NativeUnavailable" : "NativeEmpty" : ShadowMenu ? "PrivateEmpty" : "NoItems");
         empty.Children.Add(Text(heading, 18, true, Ink, true));
         var actions = Stack(true);
         if (hiddenMatches > 0)
@@ -198,6 +209,8 @@ public sealed partial class MainWindow
                 editorSearch!.Text = "";
                 editorSearch.Focus(FocusState.Programmatic);
             }, primary: hiddenMatches == 0));
+        else if (hiddenMatches == 0 && InBranch)
+            actions.Children.Add(Btn("ParentMenu", LeaveSubmenu, "\uE72B"));
         else if (hiddenMatches == 0)
         {
             empty.Children.Add(Text(T(ShadowMenu ? "PrivateHint" : "NoItemsHint"), 14, false, Muted, true));
@@ -232,8 +245,10 @@ public sealed partial class MainWindow
         left.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) });
         left.RowDefinitions.Add(new() { Height = GridLength.Auto });
         var roots = visible.Where(x => x.ParentId == "" || filter.Length > 0).ToList();
-        var area = new Grid { ColumnSpacing = 5, HorizontalAlignment = Center, VerticalAlignment = VerticalAlignment.Center,
-                              MaxWidth = group != null ? 750 : 480 };
+        // Share the remaining width with the inspector. Fixed-size borders
+        // get clipped when a group and its parent are visible side by side.
+        var area = new Grid { ColumnSpacing = 5, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center,
+                              MaxWidth = group != null ? 605 : 480 };
         area.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
         if (roots.Count == 0)
         {
@@ -299,9 +314,10 @@ public sealed partial class MainWindow
         // including when the manager itself uses the opposite theme.
         var tone = ShadowMenu ? skin.TextBrush() : Ink;
         var secondary = !ShadowMenu ? Muted : preset ? tone : Brush(dark ? "CFDBE6" : "536675");
-        var selectedText = ShadowMenu ? Brush(dark ? "FFFFFF" : "006C68") : Teal;
-        var selectedFill = ShadowMenu ? Brush(dark ? "305A75" : "D4EDE9") : AccentTint;
-        var openedFill = ShadowMenu ? Brush(dark ? "344052" : "E5EBEE") : Themed("E5EBEE", "343C40");
+        var selectedText = ShadowMenu ? tone : Teal;
+        var swatch = Palette[Math.Clamp(style.Color, 0, Palette.Length - 1)];
+        var selectedFill = ShadowMenu ? Brush(swatch, dark ? (byte)110 : (byte)52) : AccentTint;
+        var openedFill = ShadowMenu ? Brush(swatch, dark ? (byte)54 : (byte)26) : Themed("E5EBEE", "343C40");
         double fontSize = preset ? skin.FontSize : 15;
         double inset = preset ? skin.RowInset : 12;
         var marker = !ShadowMenu ? Teal : Brush(preset ? dark ? "60CDFF" : "0067C0" :
@@ -395,6 +411,11 @@ public sealed partial class MainWindow
             button.Click += (_, _) =>
             {
                 if (dragging) return;
+                if (focused && native is { Submenu: true, Enabled: true })
+                {
+                    EnterSubmenu(row);
+                    return;
+                }
                 if (focused && row.Kind != EntryKind.Group && row.Can(Capability.Rename))
                 {
                     EditDialog(row, false);
@@ -409,7 +430,18 @@ public sealed partial class MainWindow
                 if (FocusManager.GetFocusedElement(Root.XamlRoot) is not TextBox { Text.Length: > 0 })
                     button.Focus(FocusState.Programmatic);
             };
-            if (row.Can(Capability.Rename))
+            if (native is { Submenu: true, Enabled: true })
+            {
+                AutomationProperties.SetHelpText(button, T("NativeSubmenu"));
+                button.DoubleTapped += (_, e) => { e.Handled = true; EnterSubmenu(row); };
+                button.KeyDown += (_, e) =>
+                {
+                    if (e.Key != VirtualKey.Right) return;
+                    e.Handled = true;
+                    EnterSubmenu(row);
+                };
+            }
+            else if (row.Can(Capability.Rename))
                 button.DoubleTapped += (_, e) => { e.Handled = true; EditDialog(row, false); };
             if (draggable)
             {
@@ -447,7 +479,7 @@ public sealed partial class MainWindow
         }
         var frame = Card(scroll, preset ? skin.Padding : 7);
         frame.VerticalAlignment = VerticalAlignment.Center;
-        frame.Width = parent != null || opened != null && opened != "" ? narrow ? 294 : 300 : narrow ? 315 : 387;
+        frame.MaxWidth = parent != null || !string.IsNullOrEmpty(opened) ? narrow ? 294 : 300 : narrow ? 315 : 387;
         if (ShadowMenu)
         {
             skin.ApplyFrame(frame, true, contrast);

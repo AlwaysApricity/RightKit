@@ -33,7 +33,8 @@ public sealed partial class MainWindow : Window
     private int generation;
     private IReadOnlyList<MenuEntry> rows = [];
     private IReadOnlyList<DetectedTool> tools = [];
-    private Scope CurrentScope => new(scene, surface, scene == Scene.Extension ? extension : "");
+    private Scope RootScope => new(scene, surface, scene == Scene.Extension ? extension : "");
+    private Scope CurrentScope => InBranch ? RootScope with { Branch = trail[^1].Id } : RootScope;
     private bool FileScene => navigation.FileScene;
     private string SceneTitle => FileScene ? "Files" : scene.ToString();
     private static string[] Palette => MenuSkin.Palette;
@@ -116,6 +117,7 @@ public sealed partial class MainWindow : Window
         Shortcut(VirtualKey.Escape, false, () =>
         {
             if (screen == "Review") Navigate("Editor");
+            else if (screen == "Editor" && InBranch && opened == null) LeaveSubmenu();
             else if (screen == "Editor") { selected = opened = null; DrawMenu(); }
         });
     }
@@ -163,6 +165,7 @@ public sealed partial class MainWindow : Window
     private void Refresh()
     {
         snapshot = null;
+        branchPreviews.Clear();
         inventory.Invalidate();
         Notice.IsOpen = false;
         if (!editor.Dirty) Attempt(editor.Reload);
@@ -351,7 +354,8 @@ public sealed partial class MainWindow : Window
             Math.Ceiling(sidebarSelection.Keys.Max(key => LabelWidth(T(key), bold: true))) + 72, 202, 252));
     }
 
-    private void ResetSelection() { selected = opened = null; filter = ""; }
+    private void ResetSelection() { trail.Clear(); ClearRowSelection(); }
+    private void ClearRowSelection() { selected = opened = null; filter = ""; }
 
     private void Alert(string message, bool error = false)
     {

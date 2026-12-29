@@ -265,7 +265,7 @@ public static partial class ClassicMenus
         .Replace("&&", "\0").Replace("&", "").Replace("\0", "&").Trim();
 
     // Only resolve MUI resources from the Windows system directory, never arbitrary shell extensions.
-    private static string Resolve(string value, string fallback)
+    public static string Resolve(string value, string fallback)
     {
         if (string.IsNullOrWhiteSpace(value)) return fallback;
         if (!value.StartsWith('@')) return value;

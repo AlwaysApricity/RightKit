@@ -299,9 +299,9 @@
   <data name="OriginalMenu" xml:space="preserve"><value>元のメニューを表示</value></data>
   <data name="InheritNative" xml:space="preserve"><value>システムメニューを引き継ぐ</value></data>
   <data name="RestoreNative" xml:space="preserve"><value>標準項目をリセット</value></data>
-  <data name="RestoreNativeHint" xml:space="preserve"><value>この場所の標準項目の順序、名前、グループ、表示状態を元に戻します。独自のコマンドとグループは残ります。</value></data>
-  <data name="NativeHint" xml:space="preserve"><value>Windows の従来のメニューからコマンドを取得します。編集は RightKit 内でのみ有効です。Shift キーを押しながら右クリックすると元のメニューが開きます。</value></data>
-  <data name="NativeSubmenu" xml:space="preserve"><value>このサブメニューの見出しは編集できます。中のコマンドは実際に開いたときに拡張機能が生成します。</value></data>
+  <data name="RestoreNativeHint" xml:space="preserve"><value>この場所の標準コマンドとサブメニューを元に戻します。メインメニューのカスタムコマンドとグループは残ります。</value></data>
+  <data name="NativeHint" xml:space="preserve"><value>従来のメニューと Windows 11 の最上位で利用できるコマンドを表示します。変更は RightKit 内のみに反映されます。Shift キーを押しながら右クリックすると元のメニューが開きます。</value></data>
+  <data name="NativeSubmenu" xml:space="preserve"><value>サブメニュー内のコマンドを編集できます。コマンドは選択内容に応じて拡張機能が生成します。</value></data>
   <data name="NativeSample" xml:space="preserve"><value>表示例 · Ctrl+O で対象を選択</value></data>
   <data name="NativeSelected" xml:space="preserve"><value>システムメニュー · ドラッグで整理</value></data>
   <data name="NativeUnavailable" xml:space="preserve"><value>プレビュー不可 · F5 で再試行</value></data>
@@ -309,4 +309,10 @@
   <data name="NativeOverrides" xml:space="preserve"><value>標準メニューの変更</value></data>
   <data name="NativeOrder" xml:space="preserve"><value>カスタム順序</value></data>
   <data name="ViewRefresh" xml:space="preserve"><value>最新の情報に更新</value></data>
+  <data name="EditSubmenu" xml:space="preserve"><value>サブメニューを編集</value></data>
+  <data name="ParentMenu" xml:space="preserve"><value>上の階層に戻る</value></data>
+  <data name="ResetSubmenu" xml:space="preserve"><value>サブメニューをリセット</value></data>
+  <data name="ResetSubmenuHint" xml:space="preserve"><value>この階層の順序、グループ、名前、表示状態のみを元に戻します。</value></data>
+  <data name="OpenFolderTab" xml:space="preserve"><value>新しいタブで開く</value></data>
+  <data name="OpenFolderWindow" xml:space="preserve"><value>新しいウィンドウで開く</value></data>
 </root>

@@ -24,6 +24,10 @@ internal static class ShellIcon
             "cut" => "\uE8C6", "copy" => "\uE8C8", "paste" => "\uE77F",
             "delete" => "\uE74D", "rename" => "\uE8AC", "properties" => "\uE946",
             "refresh" => "\uE72C", "open" => "\uE8E5", "openas" => "\uE8A7",
+              "opennewtab" => "\uE8A7", "opennewwindow" => "\uE8A7",
+              "pintohome" or "pintohomefile" or "pintostartscreen" => "\uE718",
+              "unpinfromhome" or "unpinfromstartscreen" => "\uE77A",
+              "windows.compressto" => "\uE7B8",
             "copyaspath" => "\uE71B", "share" => "\uE72D", "new" => "\uE710",
             _ => node.Submenu ? "\uE8B7" : ""
         };

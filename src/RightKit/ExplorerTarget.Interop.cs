@@ -8,12 +8,48 @@ namespace RightKit;
 // ShObjIdl_core.h. No Office, WPF, or third-party automation runtime is needed.
 internal sealed partial record ExplorerTarget
 {
+    // Let the registered folder verb use services from the original tab.
+    // The verb is fixed by the internal token, never supplied by a layout.
+    private static bool OpenWindow(ViewSource source, IServiceProvider provider)
+    {
+        nint site = Marshal.GetIUnknownForObject(provider);
+        try
+        {
+            var info = new ExecuteInfo
+            {
+                Size = Marshal.SizeOf<ExecuteInfo>(),
+                Mask = 0x08000000 | 0x400 | 0x100, // HINST_IS_SITE, FLAG_NO_UI, NOASYNC
+                Site = site, Owner = source.Root, Show = 1, Path = source.Path,
+                Verb = "opennewwindow"
+            };
+            return ShellExecuteExW(ref info);
+        }
+        finally { Marshal.Release(site); }
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct ExecuteInfo
+    {
+        public int Size, Mask;
+        public nint Owner;
+        public string Verb, Path;
+        public nint Parameters, Directory;
+        public int Show;
+        public nint Site, Pidl, Class, Key;
+        public uint HotKey;
+        public nint Icon, Process;
+    }
+    [DllImport("shell32.dll", ExactSpelling = true)]
+    private static extern bool ShellExecuteExW(ref ExecuteInfo info);
+
     [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
     private static extern int GetClassNameW(nint window, StringBuilder buffer, int capacity);
     [DllImport("user32.dll")] private static extern nint WindowFromPhysicalPoint(Point point);
     [DllImport("user32.dll")] private static extern nint GetAncestor(nint window, uint flags);
     [DllImport("user32.dll")] private static extern bool IsChild(nint parent, nint child);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint window);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern nint FindWindowExW(nint parent, nint after, string className, string? title);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint window, out uint id);
     [DllImport("shell32.dll", ExactSpelling = true)]
     private static extern int SHGetNameFromIDList(nint pidl, uint kind, [MarshalAs(UnmanagedType.LPWStr)] out string name);
@@ -40,14 +76,26 @@ internal sealed partial record ExplorerTarget
         void GetFocusedElementBuildCache();
         void CreateTreeWalker();
         IAutomationTreeWalker ControlViewWalker();
+        void ContentViewWalker();
+        void RawViewWalker();
+        void RawViewCondition();
+        void ControlViewCondition();
+        void ContentViewCondition();
+        void CreateCacheRequest();
+        void CreateTrueCondition();
+        void CreateFalseCondition();
+        IAutomationCondition CreatePropertyCondition(int id, [MarshalAs(UnmanagedType.Struct)] object value);
     }
+
+    [ComImport, Guid("352FFBA8-0973-437C-A61F-F64CAFD81DF9"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IAutomationCondition { }
 
     [ComImport, Guid("D22108AA-8AC5-49A5-837B-37BBB3D7591E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IAutomationElement
     {
         void SetFocus();
         void GetRuntimeId();
-        void FindFirst();
+        IAutomationElement? FindFirst(int scope, IAutomationCondition condition);
         void FindAll();
         void FindFirstBuildCache();
         void FindAllBuildCache();
@@ -115,7 +163,7 @@ internal sealed partial record ExplorerTarget
         void SetStatusTextSB();
         void EnableModelessSB();
         void TranslateAcceleratorSB();
-        void BrowseObject();
+        [PreserveSig] int BrowseObject(nint absolutePidl, uint flags);
         void GetViewStateStream();
         void GetControlWindow();
         void SendControlMsg();

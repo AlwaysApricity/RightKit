@@ -24,6 +24,9 @@ public sealed record MenuEntry
     public string ParentId { get; init; } = "";
     public string[] Locations { get; init; } = [];
     public string Extension { get; init; } = "";
+    // Stable ID of the Shell parent. ParentId instead refers to a local group
+    // inside this menu. Neither field contains a live Shell command token.
+    public string Branch { get; init; } = "";
     public string Program { get; init; } = "";
     public string Arguments { get; init; } = "";
     public string WorkingDirectory { get; init; } = "";

@@ -28,11 +28,16 @@ By default, you can preview style changes before choosing **Apply changes**. Swi
 
 **Organize inherited commands**
 
-**Appearance → Inherit system menu** is on by default. In supported locations, RightKit asks Windows Shell for the current selection’s classic `IContextMenu` and loads dynamic submenus when you open them. Some commands depend on an Explorer view or appear only on the Windows 11 top-level menu. Choose **Show original menu** when available, or use **Shift + right-click** to open the full system menu.
+**Appearance → Inherit system menu** is on by default. RightKit reads the classic Windows menu for your selection and adds available Windows 11 top-level commands. Extensions supply dynamic entries as you open each submenu. Some commands require a specific Explorer view or custom drawing and may be missing. Choose **Show original menu** when available, or use **Shift + right-click**.
 
-Choose **Open editor** in the RightKit menu to edit the current selection. If the preview shows a sample, press **Ctrl+O**, choose a file and switch to **RightKit menu**. Drag top-level commands to reorder or group them. Select a command and press **F2** to set an alias or choose **Hide**. Extensions still control the contents of their submenus. Edits apply only to the current location in RightKit. For example, hiding Git Bash under **Selected folder** leaves **Folder background** unchanged. File type rules take precedence over all-file rules.
+1. Choose **Open editor** in the RightKit menu. If the preview uses a sample, press **Ctrl+O**, select a file or folder and switch to **RightKit menu**. The **Properties** pane follows the preview’s theme and accent color. The rest of the app keeps its own theme.
+2. Select an expandable item and choose **Edit submenu** in Properties or press **Right Arrow**. Repeat to go deeper, for example into **7-Zip → CRC SHA** if available. You can also right-click in Explorer, open a RightKit submenu and choose **Edit submenu** at the bottom to start at that level.
+3. On the main menu or within a submenu, drag commands to reorder or group them. Press **F2** to change a display name or choose **Hide**. Inside a native submenu you can add groups and separators, but you can’t add programs or move commands between native levels. Choose **Back to parent menu** to go up one level.
+4. By default, preview your edits and choose **Review changes → Apply changes**. Use **History** to undo applied changes.
 
-Choose **Reset native items** on the toolbar to restore the original names, visibility, order and grouping at this location. Your own commands and groups stay in place. By default, preview your edits, choose **Review changes → Apply changes**, and use **History** to undo applied changes. Turn off inheritance to use just your custom layout.
+Edits affect only the RightKit layout for this location. For example, hiding Git Bash under **Selected folder** leaves **Folder background** unchanged. File type rules take precedence over all-file rules. A saved rule applies only when the extension supplies that command. Commands identified by name alone may need to be edited again after an app update or a system language change.
+
+**Reset submenu** restores names, visibility, order and grouping at the current level only. It also removes groups and separators created at that level. **Reset native items** on the main menu resets this location and all its submenus, keeping your custom main-menu commands and groups. Turn off inheritance to use just your custom layout.
 
 RightKit menu backups include the inheritance setting and per-location rules. RightKit queries native commands again for each selection. Backups omit selected paths and temporary command IDs.
 
@@ -70,11 +75,16 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 
 **在原有菜单上整理命令**
 
-「菜单外观」中的「继承系统菜单」默认开启。RightKit 在支持的位置通过 Windows Shell 的经典 `IContextMenu` 查询当前选区，展开时再加载第三方动态子菜单。Windows 11 首层的专属命令和依赖资源管理器视图的操作可能缺失。需要完整原菜单时，选择「打开系统原菜单」或按住 **Shift 再右键**。
+「菜单外观」中的「继承系统菜单」默认开启。RightKit 会查询当前选区的 Windows 经典菜单，补充可用的 Windows 11 首层命令。展开子菜单时，扩展会根据选区生成子项。部分命令需要特定的资源管理器视图，或由扩展自行绘制，可能不会显示。此时可选「打开系统原菜单」或按住 **Shift 再右键**。
 
-在独立菜单中点「打开菜单编辑器」可使用当前选区。如果预览中显示的是示例，按 **Ctrl+O** 选择实际文件，再切到「RightKit 菜单」。拖动顶层命令可排序或分组。选中命令后可按 **F2** 设置别名，也可点「隐藏」。子菜单内部仍由扩展管理。变更只影响这个位置的独立布局。例如，在「选中文件夹」中隐藏 Git Bash 不会影响「文件夹空白处」。文件类型有独立规则时，优先使用该类型的规则。
+1. 在独立菜单中点「打开菜单编辑器」。如果预览显示的是示例，按 **Ctrl+O** 选择实际文件或文件夹，切到「RightKit 菜单」。右侧「命令属性」跟随菜单预览的明暗和强调色，管理器其他区域保留原主题。
+2. 选中可展开的项，在属性栏点「编辑子菜单」或按 **→**，逐层进入。例如，若 7-Zip 提供「CRC SHA」，可依次进入这两层。也可以在直接右键弹出的子菜单底部点「编辑子菜单」，从该层开始。
+3. 在主菜单或当前子菜单内拖动命令排序、移入分组，按 **F2** 改显示名，或点「隐藏」。子菜单内可新建分组和分隔线，不能添加程序或把命令移到其他原生层级。点「返回上一级」回到父菜单。
+4. 默认先预览，再点「查看更改」→「应用更改」。已应用的更改可在「历史记录」中撤销。
 
-点击工具栏的「还原原生项」可一键恢复当前位置原生命令的名称、显示状态、顺序和分组，保留自定义命令和分组。默认先预览，再点「查看更改」→「应用更改」。已应用的操作可在「历史记录」中撤销。关闭继承可只显示自定义布局。
+这些调整只影响当前位置的 RightKit 布局。例如，在「选中文件夹」隐藏 Git Bash 不会影响「文件夹空白处」。文件类型有专属规则时优先使用。扩展为当前选区提供对应命令时，已保存的规则才会生效。仅能按名称识别的命令在软件升级或切换系统语言后可能需要重新整理。
+
+「还原此子菜单」只还原当前层的名称、可见性、顺序和分组，并移除本层新建的分组和分隔线。主菜单的「还原原生项」会同时还原当前位置的所有子菜单，保留主菜单的自定义命令和分组。关闭继承可只显示自定义布局。
 
 独立菜单备份包含继承开关和各位置的整理规则。原生命令随当前选区重新查询，备份中不含选区路径和临时命令编号。
 
@@ -112,11 +122,16 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 
 **在原有選單上整理命令**
 
-「選單外觀」中的「繼承系統選單」預設開啟。在支援的位置，RightKit 會透過 Windows Shell 的傳統 `IContextMenu` 查詢目前選取的項目，展開時再載入第三方動態子選單。Windows 11 第一層專屬命令及依賴檔案總管檢視的操作可能無法使用。需要完整選單時，選擇「開啟系統原始選單」或按住 **Shift 再按右鍵**。
+「選單外觀」中的「繼承系統選單」預設開啟。RightKit 會查詢目前選取項目的 Windows 傳統選單，並補上可用的 Windows 11 第一層命令。展開子選單時，擴充功能會根據選取的項目產生子項目。部分命令需要特定的檔案總管檢視，或由擴充功能自行繪製，可能不會顯示。此時可選擇「開啟系統原始選單」或按住 **Shift 再按右鍵**。
 
-在獨立選單中按「開啟選單編輯器」可使用目前選取的項目。如果預覽中顯示的是範例，按 **Ctrl+O** 選取實際檔案，再切換到「RightKit 選單」。拖曳最上層命令可排序或分組。選取命令後可按 **F2** 設定別名，也可按「隱藏」。子選單內容仍由擴充功能管理。變更只影響這個位置的獨立配置。例如，在「選取的資料夾」中隱藏 Git Bash 不會影響「資料夾空白處」。若檔案類型有專屬規則，會優先使用該規則。
+1. 在獨立選單中按「開啟選單編輯器」。如果預覽顯示的是範例，按 **Ctrl+O** 選取實際檔案或資料夾，切換到「RightKit 選單」。右側「命令屬性」會配合選單預覽的明暗和輔色，管理器其他區域保留原本的佈景主題。
+2. 選取可展開的項目，在屬性欄按「編輯子選單」或按 **→**，逐層進入。例如，若 7-Zip 提供「CRC SHA」，可依序進入這兩層。也可以在按右鍵叫出的子選單底部按「編輯子選單」，從該層開始。
+3. 在主選單或目前的子選單內拖曳命令來排序或移入群組，按 **F2** 變更顯示名稱，或按「隱藏」。子選單內可以新增群組和分隔線，無法加入程式或將命令移到其他原生層級。按「返回上一層」回到父選單。
+4. 預設先預覽，再按「檢視變更」→「套用變更」。已套用的變更可在「歷程記錄」中復原。
 
-按工具列的「還原原生項目」可一次還原目前位置原生命令的名稱、顯示狀態、順序與分組，保留自訂命令和群組。預設先預覽，再按「檢視變更」→「套用變更」。已套用的操作可在「歷程記錄」復原。關閉繼承可只顯示自訂配置。
+這些調整只影響目前位置的 RightKit 配置。例如，在「選取的資料夾」隱藏 Git Bash 不會影響「資料夾空白處」。檔案類型有專屬規則時會優先使用。只有擴充功能為目前選取的項目提供對應命令時，儲存的規則才會生效。只能靠名稱識別的命令在軟體升級或切換系統語言後可能需要重新整理。
+
+「還原子選單」只還原目前這一層的名稱、顯示狀態、順序和分組，並移除這一層新增的群組和分隔線。主選單的「還原原生項目」會同時還原目前位置的所有子選單，保留主選單的自訂命令和群組。關閉繼承可只顯示自訂配置。
 
 獨立選單備份包含繼承設定和各位置的整理規則。原生命令會依目前選取的項目重新查詢，備份中不含所選項目的路徑和暫時命令編號。
 
@@ -156,11 +171,16 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 
 **既存のコマンドを整理する**
 
-**メニューの外観 → システムメニューを引き継ぐ** は既定でオンです。対応する場所では Windows Shell の従来の `IContextMenu` を使って選択対象のメニューを取得し、拡張機能の動的なサブメニューは開くときに読み込みます。Windows 11 の最上位メニュー専用のコマンドやエクスプローラーのビューが必要な操作は表示されないことがあります。**元のメニューを表示** を選ぶか、**Shift キーを押しながら右クリック** すると元のメニューを開けます。
+**メニューの外観 → システムメニューを引き継ぐ** は既定でオンです。RightKit は選択対象の従来の Windows メニューを取得し、利用できる Windows 11 の最上位コマンドを追加します。動的なサブメニューの項目は、開くたびに拡張機能が選択内容に応じて生成します。エクスプローラーの特定のビューが必要な項目や、拡張機能が独自に描画する項目は表示されないことがあります。その場合は **元のメニューを表示** を選ぶか、**Shift キーを押しながら右クリック** します。
 
-RightKit メニューで **エディターを開く** を選ぶと、現在の選択対象を使って編集できます。プレビューにサンプルが表示された場合は、**Ctrl+O** で実際のファイルを選び、**RightKit メニュー** に切り替えます。最上位の項目はドラッグで並べ替えたりグループに移動したりできます。**F2** で表示名を変え、**非表示にする** で項目を隠せます。変更はその場所の RightKit レイアウトだけに反映され、サブメニューの中身は拡張機能が管理します。たとえば、**選択したフォルダー** で Git Bash を隠しても、**フォルダーの背景** には影響しません。ファイルの種類ごとの設定があれば、そちらが優先されます。
+1. RightKit メニューで **エディターを開く** を選びます。サンプルが表示された場合は、**Ctrl+O** で実際のファイルやフォルダーを選択し、**RightKit メニュー** に切り替えます。右側の **プロパティ** はプレビューのテーマとアクセントカラーに合わせて表示されます。アプリのほかの部分のテーマは変わりません。
+2. 展開できる項目を選び、プロパティの **サブメニューを編集** をクリックするか、**→** キーを押します。たとえば 7-Zip に「CRC SHA」があれば、**7-Zip → CRC SHA** と順に開けます。右クリックで開いた RightKit のサブメニューの末尾から **サブメニューを編集** を選ぶと、その階層から編集できます。
+3. メインメニューや各サブメニューで、コマンドをドラッグして並べ替えたりグループに移したりできます。表示名は **F2** で変更し、項目を隠すには **非表示にする** を選びます。標準のサブメニュー内にはグループや区切り線を追加できます。プログラムの追加や、標準メニューの階層をまたぐ移動はできません。**上の階層に戻る** で親メニューに戻ります。
+4. 既定ではプレビュー後に **変更を確認 → 変更を適用** で反映します。適用した変更は **履歴** で元に戻せます。
 
-ツールバーの **標準項目をリセット** で現在の場所の標準コマンドの名前、表示状態、順序、グループ分けを元に戻せます。自分で追加したコマンドやグループは残ります。既定ではプレビュー後に **変更を確認 → 変更を適用** で反映し、**履歴** で元に戻せます。引き継ぎをオフにすると独自のレイアウトだけを使えます。
+変更はその場所の RightKit レイアウトだけに反映されます。たとえば、**選択したフォルダー** で Git Bash を隠しても、**フォルダーの背景** には影響しません。ファイルの種類ごとの設定があれば、そちらが優先されます。保存した設定は拡張機能が該当のコマンドを提供するときだけ適用されます。名前だけで識別する項目は、アプリの更新やシステム言語の変更後に再設定が必要になる場合があります。
+
+**サブメニューをリセット** は、今の階層だけを対象に表示名、表示状態、順序、グループ分けを元に戻し、この階層で追加したグループと区切り線を削除します。メインメニューの **標準項目をリセット** は、この場所のすべてのサブメニューも元に戻します。メインメニューに追加したコマンドやグループは残ります。引き継ぎをオフにすると独自のレイアウトだけを使えます。
 
 RightKit メニューのバックアップには引き継ぎ設定と場所ごとの編集内容が含まれます。標準コマンドは選択のたびに取得し、選択対象のパスや一時的なコマンド番号は保存しません。
 

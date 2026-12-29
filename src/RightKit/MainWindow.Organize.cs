@@ -8,10 +8,11 @@ namespace RightKit;
 
 public sealed partial class MainWindow
 {
-    private bool CanOrganize => CustomSupported && ClassicMenus.SupportsCustom(scene);
+    private bool CanOrganize => !InBranch && CustomSupported && ClassicMenus.SupportsCustom(scene);
 
     private void Locate(MenuEntry row)
     {
+        if (row.Branch == "") trail.Clear();
         navigation.Open(row.Scene, row.Surface);
         if (scene is Scene.Extension or Scene.OpenWith)
             navigation.SetType(row.Extension, surface == Surface.RightKit
@@ -40,7 +41,7 @@ public sealed partial class MainWindow
             if (scope != CurrentScope || screen != "Editor" || cancellation.IsCancellationRequested) return;
             var candidates = raw.Select(editor.Preview)
                 .Where(i => i.Kind == EntryKind.Static && ClassicMenus.TryCopyCommand(i, out _)).ToArray();
-            var groups = editor.Current.Layout.Items.Where(i => i.Kind == EntryKind.Group && !i.Hidden &&
+            var groups = editor.Current.Layout.Items.Where(i => i.Branch == "" && i.Kind == EntryKind.Group && !i.Hidden &&
                 i.Scene == scope.Scene && i.Extension == scope.Extension).ToArray();
             bool canReplace = scope.Surface == Surface.Classic &&
                 (ordered == null ? candidates.Any(i => editor.CanImport(i, Surface.Classic, true))

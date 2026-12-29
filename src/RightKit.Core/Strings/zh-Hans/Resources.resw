@@ -299,9 +299,9 @@
   <data name="OriginalMenu" xml:space="preserve"><value>打开系统原菜单</value></data>
   <data name="InheritNative" xml:space="preserve"><value>继承系统菜单</value></data>
   <data name="RestoreNative" xml:space="preserve"><value>还原原生项</value></data>
-  <data name="RestoreNativeHint" xml:space="preserve"><value>还原此位置原生命令的顺序、名称、分组和可见性，保留自定义命令和分组。</value></data>
-  <data name="NativeHint" xml:space="preserve"><value>在 RightKit 中显示 Windows 经典菜单提供的命令。调整只影响独立菜单。按住 Shift 右键可使用原菜单。</value></data>
-  <data name="NativeSubmenu" xml:space="preserve"><value>此子菜单由扩展动态生成。可以整理入口，子命令在实际右键时展开。</value></data>
+  <data name="RestoreNativeHint" xml:space="preserve"><value>还原此位置的原生项和子菜单，保留主菜单的自定义命令和分组。</value></data>
+  <data name="NativeHint" xml:space="preserve"><value>显示 Windows 经典菜单和可用的 Windows 11 首层命令。调整仅影响 RightKit。按住 Shift 右键打开原菜单。</value></data>
+  <data name="NativeSubmenu" xml:space="preserve"><value>可编辑子菜单内部的命令。实际命令由扩展根据当前选区生成。</value></data>
   <data name="NativeSample" xml:space="preserve"><value>示例预览 · Ctrl+O 选择实际对象</value></data>
   <data name="NativeSelected" xml:space="preserve"><value>系统菜单 · 拖动整理</value></data>
   <data name="NativeUnavailable" xml:space="preserve"><value>系统预览不可用 · F5 重试</value></data>
@@ -309,4 +309,10 @@
   <data name="NativeOverrides" xml:space="preserve"><value>原生菜单自定义</value></data>
   <data name="NativeOrder" xml:space="preserve"><value>自定义顺序</value></data>
   <data name="ViewRefresh" xml:space="preserve"><value>刷新</value></data>
+  <data name="EditSubmenu" xml:space="preserve"><value>编辑子菜单</value></data>
+  <data name="ParentMenu" xml:space="preserve"><value>返回上一级</value></data>
+  <data name="ResetSubmenu" xml:space="preserve"><value>还原此子菜单</value></data>
+  <data name="ResetSubmenuHint" xml:space="preserve"><value>重置本层命令的排序、分组、名称和显示状态。其他层级保持不变。</value></data>
+  <data name="OpenFolderTab" xml:space="preserve"><value>在新标签页中打开</value></data>
+  <data name="OpenFolderWindow" xml:space="preserve"><value>在新窗口中打开</value></data>
 </root>

@@ -17,9 +17,18 @@ public static class NativeLayout
         id.AsSpan(Prefix.Length).IndexOfAnyExcept("0123456789ABCDEF") < 0;
 
     private static bool Valid(Scope scope) => scope.Surface == Surface.RightKit &&
+        (scope.Branch == "" || IsNativeId(scope.Branch)) &&
         Enum.IsDefined(scope.Scene) && scope.Scene is not (Scene.New or Scene.SendTo or Scene.OpenWith) &&
         (scope.Scene == Scene.Extension ? !string.IsNullOrEmpty(scope.Extension) &&
             ClassicMenus.FileType(scope.Extension) == scope.Extension : scope.Extension == "");
+
+    // A branch is an overlay on a live Shell submenu. A local executable
+    // or registry command must never be installed as one of its children.
+    internal static bool ValidItem(MenuEntry item) => !IsNativeId(item.Id) &&
+        (item.Branch == "" || Valid(Scope.Of(item)) &&
+            item.Kind is EntryKind.Group or EntryKind.Separator &&
+            item.Program == "" && item.Arguments == "" && item.WorkingDirectory == "" &&
+            item.Command == "" && item.OriginId == "" && item.Clsid == "");
 
     private static string Canonical(string verb)
     {
@@ -46,13 +55,16 @@ public static class NativeLayout
             var fallback = verb.Length == 0 || totals[(verb, submenu)] > 1
                 ? name.Trim().ToUpperInvariant() : "";
             var key = $"{scope.Scene}\0{scope.Extension}\0{submenu}\0{verb}\0{fallback}";
+            // Root keys predate nested menus. Each child hashes its parent,
+            // so identical commands at two different depths remain distinct.
+            if (scope.Branch != "") key = scope.Branch + "\0" + key;
             int occurrence = seen[key] = seen.GetValueOrDefault(key) + 1;
             var hash = SHA256.HashData(Encoding.UTF8.GetBytes(key + "\0" + occurrence.ToString(
                 System.Globalization.CultureInfo.InvariantCulture)));
             result[i] = new()
             {
                 Id = Prefix + Convert.ToHexString(hash), Name = name, Kind = EntryKind.Native,
-                Scene = scope.Scene, Surface = scope.Surface, Extension = scope.Extension,
+                Scene = scope.Scene, Surface = scope.Surface, Extension = scope.Extension, Branch = scope.Branch,
                 Locations = [scope.Scene.ToString()], Caps = Capability.Move | Capability.Hide | Capability.Rename
             };
         }
@@ -69,6 +81,13 @@ public static class NativeLayout
 
     internal static void Validate(Layout layout)
     {
+        foreach (var item in layout.Items)
+        {
+            if (!ValidItem(item) || item.ParentId != "" &&
+                (item.Kind == EntryKind.Group || !layout.Entries(Scope.Of(item))
+                    .Any(g => g.Kind == EntryKind.Group && g.Id == item.ParentId)))
+                throw new InvalidDataException("Native branch");
+        }
         if (layout.NativeRules.Count == 0 && layout.NativeOrder.Count == 0) return;
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var rule in layout.NativeRules)
@@ -91,11 +110,14 @@ public static class NativeLayout
         }
     }
 
-    public static bool HasChanges(Layout layout, Scope scope) => layout.NativeRules.Any(r => r.Scope == scope) ||
-        layout.NativeOrder.Any(o => o.Scope == scope);
+    public static bool HasChanges(Layout layout, Scope scope) =>
+        layout.NativeRules.Any(r => scope.Includes(r.Scope)) || layout.NativeOrder.Any(o => scope.Includes(o.Scope)) ||
+        layout.Items.Any(i => i.Branch != "" && scope.Includes(Scope.Of(i)));
 
     internal static IEnumerable<Scope> Scopes(Layout layout) =>
-        layout.NativeOrder.Select(o => o.Scope).Concat(layout.NativeRules.Select(r => r.Scope)).Distinct();
+        layout.NativeOrder.Select(o => o.Scope).Concat(layout.NativeRules.Select(r => r.Scope))
+            .Concat(layout.Items.Where(i => i.Branch != "").Select(Scope.Of))
+            .Select(scope => scope with { Branch = "" }).Distinct();
 
     // Select the most specific edited suffix. Ordinary custom app shortcuts
     // still use MenuTarget.PopupItems and do not mask all-file overrides.
@@ -113,6 +135,7 @@ public static class NativeLayout
 
     public static MenuEntry[] Merge(Layout layout, Scope scope, IReadOnlyList<MenuEntry> native)
     {
+        if (!layout.InheritNative && scope.Branch != "") return [];
         var custom = layout.Entries(scope).Where(i => i.Kind != EntryKind.Native);
         if (!layout.InheritNative || native.Count == 0) return custom.ToArray();
         CheckSnapshot(scope, native);
@@ -175,7 +198,12 @@ public static class NativeLayout
                 order.Add(new(scope, ids.ToArray()));
         }
         else if (previous.Length > 0)
-            order.Add(new(scope, previous.Where(id => IsNativeId(id) || custom.ContainsKey(id)).ToArray()));
+        {
+            var kept = previous.Where(id => IsNativeId(id) || custom.ContainsKey(id)).ToArray();
+            if (kept.Length > 0 && (kept.Length == previous.Length ||
+                !kept.SequenceEqual(snapshot.Select(i => i.Id).Concat(custom.Keys))))
+                order.Add(new(scope, kept));
+        }
         return layout with { NativeRules = rules, NativeOrder = order };
     }
 }

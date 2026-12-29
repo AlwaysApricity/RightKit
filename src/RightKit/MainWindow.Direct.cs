@@ -74,12 +74,19 @@ public sealed partial class MainWindow
         {
             void EditTarget()
             {
-                var ext = pending?.VisibleExtension ?? "";
+                var branch = pending?.BranchTrail ?? [];
+                var ext = branch.Length > 0 ? branch[0].Item.Extension : pending?.VisibleExtension ?? "";
                 if (ext.Length > 0)
                     navigation.SetType(ext, ClassicMenus.FileType(Path.GetExtension(target.Paths[0])));
                 navigation.Open(ext.Length > 0 ? Scene.Extension : target.Scene, Surface.RightKit);
                 SetExample(scene, target.Paths, captured);
                 ResetSelection();
+                foreach (var (item, children) in branch)
+                {
+                    if (Scope.Of(item) != CurrentScope || !editor.Current.Layout.InheritNative) break;
+                    trail.Add(item);
+                    branchPreviews[CurrentScope] = new(item.Name, children);
+                }
                 screen = "Editor";
                 ShowManager();
                 if (Root.IsLoaded) Navigate("Editor");

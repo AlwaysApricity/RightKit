@@ -7,7 +7,7 @@ internal sealed class EditorNavigation
 {
     private Scene lastFile = Scene.File;
     private Surface preferred = Surface.Classic;
-    private readonly Dictionary<(Scene, Surface), (string Extension, double Offset)> offsets = [];
+    private readonly Dictionary<(Scene, Surface), (string Extension, string Branch, double Offset)> offsets = [];
 
     public Scene Current { get; private set; } = Scene.Folder;
     public string ShellExtension { get; private set; } = ".md";
@@ -49,11 +49,12 @@ internal sealed class EditorNavigation
     // Keep at most one position per scene and surface. A different extension
     // has different rows, even when it uses the same Open with sidebar entry.
     public void RememberOffset(Scope scope, double offset) =>
-        offsets[(scope.Scene, scope.Surface)] = (scope.Extension, offset);
+        offsets[(scope.Scene, scope.Surface)] = (scope.Extension, scope.Branch, offset);
 
     public double Offset(Scope scope) =>
         offsets.TryGetValue((scope.Scene, scope.Surface), out var saved) &&
-        StringComparer.OrdinalIgnoreCase.Equals(saved.Extension, scope.Extension) ? saved.Offset : 0;
+        saved.Branch == scope.Branch && StringComparer.OrdinalIgnoreCase.Equals(saved.Extension, scope.Extension)
+            ? saved.Offset : 0;
 }
 
 // The preview, inspector and keyboard commands must agree on what is still on

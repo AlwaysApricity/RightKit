@@ -14,9 +14,10 @@ internal static partial class ClassicShellMenu
     private const uint First = 1, Last = 0x7fff;
 
     internal static bool Show(Scene scene, string[] paths, PointInt32 point, Func<nint, nint, bool> ready)
-        => WithSelection(scene, paths, (context, directory) => Track(context, directory, point, ready));
+        => WithSelection(scene, paths, (context, directory, _, _) => Track(context, directory, point, ready));
 
-    private static bool WithSelection(Scene scene, string[] paths, Func<IContextMenu, string?, bool> use)
+    private static bool WithSelection(Scene scene, string[] paths,
+        Func<IContextMenu, string?, IShellItemArray?, StartPinCommand?, bool> use, bool keepPin = false)
     {
         if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA ||
             scene is not (Scene.File or Scene.Folder or Scene.Drive or Scene.Multi or Scene.Mixed) ||
@@ -41,11 +42,13 @@ internal static partial class ClassicShellMenu
 
             // A fresh Shell host can omit packaged verbs from its first query.
             // Enumerate verbs once on this selection, then acquire the final
-            // IContextMenu independently. Never reuse IDs from the first pass.
-            if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)) PrimeVerbs(items);
+            // IContextMenu independently. Any first-pass verb retains its own
+            // menu and handler until the Shell session ends.
+            using var pin = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)
+                ? PrimeVerbs(items, keepPin && scene == Scene.Folder && paths.Length == 1) : null;
             if (items.BindToHandler(0, ShellUiObject, typeof(IContextMenu).GUID, out context) < 0 || context == null)
                 return false;
-            return use(context, folder);
+            return use(context, folder, items, pin);
         }
         catch (Exception e) when (e is COMException or IOException or UnauthorizedAccessException or ArgumentException)
         {
@@ -61,17 +64,25 @@ internal static partial class ClassicShellMenu
         }
     }
 
-    private static void PrimeVerbs(IShellItemArray items)
+    private static StartPinCommand? PrimeVerbs(IShellItemArray items, bool keepPin)
     {
         IContextMenu? probe = null;
         nint scratch = 0;
         try
         {
             if (items.BindToHandler(0, ShellUiObject, typeof(IContextMenu).GUID, out probe) < 0 || probe == null)
-                return;
+                return null;
             scratch = CreatePopupMenu();
             const uint verbsOnly = 0x2; // CMF_VERBSONLY. Do not display or invoke any item.
-            if (scratch != 0) probe.QueryContextMenu(scratch, 0, First, Last, verbsOnly);
+            if (scratch == 0) return null;
+            int hr = probe.QueryContextMenu(scratch, 0, First, Last, verbsOnly);
+            if (keepPin && hr >= 0 && StartPinCommand.Find(probe, scratch, (uint)(hr & 0xffff)) is { } pin)
+            {
+                // Transfer both resources together. The offset belongs to probe alone.
+                probe = null;
+                scratch = 0;
+                return pin;
+            }
         }
         catch (COMException) { /* Let the full Shell query run even if an optional handler failed. */ }
         finally
@@ -79,6 +90,7 @@ internal static partial class ClassicShellMenu
             if (scratch != 0) DestroyMenu(scratch);
             if (probe != null) Marshal.ReleaseComObject(probe);
         }
+        return null;
     }
 
     private static bool Track(IContextMenu context, string? directory, PointInt32 point, Func<nint, nint, bool> ready)
@@ -168,6 +180,11 @@ internal static partial class ClassicShellMenu
         };
         uint before = GetClipboardSequenceNumber();
         if (context.InvokeCommand(ref invocation) < 0) return false;
+        return FlushOwnClipboard(before);
+    }
+
+    private static bool FlushOwnClipboard(uint before)
+    {
         // Cut/Copy may only put a delayed IDataObject on the clipboard.
         // Materialize it while its STA, menu handler and selection are still
         // alive. Never flush an unchanged clipboard or a different owner.

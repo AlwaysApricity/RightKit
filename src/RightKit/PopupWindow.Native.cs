@@ -1,7 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RightKit.Core;
-using Layout = RightKit.Core.Layout;
 
 namespace RightKit;
 
@@ -17,16 +16,22 @@ internal sealed partial class PopupWindow
     private string? _nativeStatus;
     private bool _shellCopy;
 
-    private sealed class NativePage(int token, string title)
+    // A group reuses its parent's bindings. A Shell submenu owns a new
+    // set of bindings, composed from the unfiltered response for that visit.
+    private sealed class PageStep(MenuEntry item, double offset)
     {
-        public int Token { get; } = token;
-        public string Title { get; } = title;
-        public NativeNode[]? Children { get; set; }
+        public MenuEntry Item { get; } = item;
+        public double Offset { get; } = offset;
+        public InheritedMenu? Menu { get; set; }
+        public NativeNode[]? Snapshot { get; set; }
     }
 
-    private readonly Stack<NativePage> _pages = new();
+    private readonly Stack<PageStep> _pages = new();
+    internal (MenuEntry Item, NativeNode[] Snapshot)[] BranchTrail => _pages.Reverse()
+        .Where(page => page.Snapshot != null)
+        .Select(page => (page.Item, page.Snapshot!)).ToArray();
 
-    private async Task LoadNative(Layout layout, Action<Scene, string[], NativeNode[]>? remember)
+    private async Task LoadNative(Action<Scene, string[], NativeNode[]>? remember)
     {
         try
         {
@@ -41,8 +46,8 @@ internal sealed partial class PopupWindow
             if (session != null)
             {
                 var root = _viewTarget == null ? session.Root :
-                    InheritedMenu.WithViewCommands(_scene, session.Root, _language);
-                _inherited = InheritedMenu.Compose(layout, _scene, _paths, root);
+                    InheritedMenu.WithViewCommands(_scene, session.Root, _language, _viewTarget.HasTabStrip);
+                _inherited = InheritedMenu.Compose(_layout, _scene, _paths, root);
                 // A hidden or renamed native verb must not reappear as a
                 // duplicate at the bottom of the menu.
                 _shellCopy = session.Root.Any(n => !n.Submenu &&
@@ -50,7 +55,7 @@ internal sealed partial class PopupWindow
                      string.Equals(n.Name, _language["CopyAddress"], StringComparison.OrdinalIgnoreCase)));
                 remember?.Invoke(_scene, _paths, session.Root);
             }
-            ShowGroup(null);
+            RenderPage();
         }
         catch (Exception)
         {
@@ -66,7 +71,7 @@ internal sealed partial class PopupWindow
         _shellCopy = false;
         _pages.Clear();
         _nativeStatus = status;
-        ShowGroup(null);
+        RenderPage();
     }
 
     private void Notice(string key) => _list.Children.Add(new TextBlock
@@ -84,69 +89,42 @@ internal sealed partial class PopupWindow
         _original();
     }
 
-    private void AddNative(NativeNode node, MenuEntry? item = null)
+    private void AddNative(NativeNode node, MenuEntry item)
     {
-        string label = item?.Name ?? node.Name;
-        AddAction(label, ShellIcon.Native(node, _skin.IconSize), item, () =>
+        AddAction(item.Name, ShellIcon.Native(node, _skin.IconSize), item, () =>
         {
-            if (node.Submenu) Expand(node.Token, label);
+            if (node.Submenu) Expand(node.Token, item);
             else InvokeLeaf(node.Token);
         }, node);
     }
 
-    private async void Expand(int token, string label)
+    private async void Expand(int token, MenuEntry item)
     {
-        if (_session == null || _closing || _launching) return;
-        var page = new NativePage(token, label);
+        if (_session is not { } session || _inherited == null || _closing || _launching) return;
+        var scope = _inherited.Scope with { Branch = item.Id };
+        var page = new PageStep(item, _scroll.VerticalOffset);
         _pages.Push(page);
-        ShowPage(page);
+        RenderPage();
         try
         {
-            page.Children = await _session.ExpandAsync(token, _lifetime.Token);
+            var snapshot = await session.ExpandAsync(token, _lifetime.Token);
+            // Back can be pressed while a third-party extension is still
+            // populating its submenu. Never replace a newer visit with that result.
+            if (_closing || _launching || !_pages.TryPeek(out var top) || top != page) return;
+            page.Menu = InheritedMenu.ComposeBranch(_layout, scope, snapshot, _paths);
+            page.Snapshot = snapshot;
+            RenderPage();
         }
         catch (Exception)
         {
             // A failed pipe invalidates every token on the navigation stack.
             if (!_closing && !_launching && _session != null) Fallback("NativeFailed");
-            return;
         }
-        // Back can be pressed while a third-party extension is still
-        // populating its submenu. Never replace a newer visit with that result.
-        if (!_closing && !_launching && _pages.TryPeek(out var top) && top == page) ShowPage(page);
     }
 
-    private void ShowPage(NativePage page, int? restoreToken = null)
+    private void GoBack()
     {
-        _list.Children.Clear();
-        _actions.Clear();
-        AddAction(page.Title, Glyph("\uE72B"), null, BackFromNative);
-        Separator();
-        bool hasCommands = false, line = false;
-        foreach (var child in page.Children ?? [])
-        {
-            if (child.Separator) { line = hasCommands; continue; }
-            if (line) Separator();
-            line = false;
-            AddNative(child);
-            hasCommands = true;
-        }
-        if (!hasCommands)
-        {
-            Notice(page.Children == null ? "NativeLoading" : "NativeEmpty");
-            if (page.Children != null)
-            {
-                if (_original != null) AddAction(_language["OriginalMenu"], Glyph("\uE712"), null, ShowOriginal);
-                if (_edit != null) Notice("BypassShort");
-            }
-        }
-        FinishPage(_actions.Count > 1 ? 1 : 0, restoreToken);
-    }
-
-    private void BackFromNative()
-    {
-        if (!_pages.TryPop(out var current)) return;
-        if (_pages.TryPeek(out var parent)) ShowPage(parent, current.Token);
-        else ShowGroup(_group, restoreToken: current.Token);
+        if (_pages.TryPop(out var current)) RenderPage(current);
     }
 
     private async void InvokeLeaf(int token)
@@ -161,8 +139,8 @@ internal sealed partial class PopupWindow
         bool success;
         try
         {
-            success = token == InheritedMenu.ViewToken
-                ? _viewTarget != null && await _viewTarget.RunViewCommandAsync()
+            success = token is InheritedMenu.ViewToken or InheritedMenu.TabToken or InheritedMenu.WindowToken
+                ? _viewTarget != null && await _viewTarget.RunViewCommandAsync(token)
                 : await session.InvokeAsync(token, _lifetime.Token);
         }
         catch (Exception) { success = false; }

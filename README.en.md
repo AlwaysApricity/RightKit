@@ -40,11 +40,16 @@ By default, you can preview style changes before choosing **Apply changes**. Swi
 
 ## Organize inherited commands
 
-**Appearance → Inherit system menu** is on by default. In supported locations, RightKit asks Windows Shell for the current selection’s classic `IContextMenu` and loads dynamic submenus when you open them. Some commands depend on an Explorer view or appear only on the Windows 11 top-level menu. Choose **Show original menu** when available, or use **Shift + right-click** to open the full system menu.
+**Appearance → Inherit system menu** is on by default. RightKit reads the classic Windows menu for your selection and adds available Windows 11 top-level commands. Extensions supply dynamic entries as you open each submenu. Some commands require a specific Explorer view or custom drawing and may be missing. Choose **Show original menu** when available, or use **Shift + right-click**.
 
-Choose **Open editor** in the RightKit menu to edit the current selection. If the preview shows a sample, press **Ctrl+O**, choose a file and switch to **RightKit menu**. Drag top-level commands to reorder or group them. Select a command and press **F2** to set an alias or choose **Hide**. Extensions still control the contents of their submenus. Edits apply only to the current location in RightKit. For example, hiding Git Bash under **Selected folder** leaves **Folder background** unchanged. File type rules take precedence over all-file rules.
+1. Choose **Open editor** in the RightKit menu. If the preview uses a sample, press **Ctrl+O**, select a file or folder and switch to **RightKit menu**. The **Properties** pane follows the preview’s theme and accent color. The rest of the app keeps its own theme.
+2. Select an expandable item and choose **Edit submenu** in Properties or press **Right Arrow**. Repeat to go deeper, for example into **7-Zip → CRC SHA** if available. You can also right-click in Explorer, open a RightKit submenu and choose **Edit submenu** at the bottom to start at that level.
+3. On the main menu or within a submenu, drag commands to reorder or group them. Press **F2** to change a display name or choose **Hide**. Inside a native submenu you can add groups and separators, but you can’t add programs or move commands between native levels. Choose **Back to parent menu** to go up one level.
+4. By default, preview your edits and choose **Review changes → Apply changes**. Use **History** to undo applied changes.
 
-Choose **Reset native items** on the toolbar to restore the original names, visibility, order and grouping at this location. Your own commands and groups stay in place. By default, preview your edits, choose **Review changes → Apply changes**, and use **History** to undo applied changes. Turn off inheritance to use just your custom layout.
+Edits affect only the RightKit layout for this location. For example, hiding Git Bash under **Selected folder** leaves **Folder background** unchanged. File type rules take precedence over all-file rules. A saved rule applies only when the extension supplies that command. Commands identified by name alone may need to be edited again after an app update or a system language change.
+
+**Reset submenu** restores names, visibility, order and grouping at the current level only. It also removes groups and separators created at that level. **Reset native items** on the main menu resets this location and all its submenus, keeping your custom main-menu commands and groups. Turn off inheritance to use just your custom layout.
 
 ## Use your chosen menu at sign-in
 

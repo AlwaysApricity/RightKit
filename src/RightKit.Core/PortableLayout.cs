@@ -16,12 +16,13 @@ public sealed class PortableLayout
         Rule[]? NativeRules = null, Order[]? NativeOrder = null);
     // Stable hashes refer to existing Shell commands only. Local groups and
     // commands use row indexes because their IDs are regenerated on import.
-    private sealed record Rule(string Scene, string Extension, string Id, string Name, bool Hidden, int? Parent);
-    private sealed record Order(string Scene, string Extension, string[] Ids);
+    private sealed record Rule(string Scene, string Extension, string Id, string Name, bool Hidden, int? Parent,
+        string Branch = "");
+    private sealed record Order(string Scene, string Extension, string[] Ids, string Branch = "");
     private sealed record Skin(string Look, int Theme, int Color, int Radius, int Gap, int Transparency);
     // Parent is a zero-based row index. Group children need not be contiguous.
     private sealed record Row(string Scene, string Extension, string Kind, int? Parent, string Name,
-        bool Hidden, string Icon, string Program, string Arguments, string WorkingDirectory);
+        bool Hidden, string Icon, string Program, string Arguments, string WorkingDirectory, string Branch = "");
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -59,7 +60,8 @@ public sealed class PortableLayout
             if (scene is Scene.New or Scene.SendTo or Scene.OpenWith ||
                 (scene == Scene.Extension ? row.Extension.Length == 0 ||
                     ClassicMenus.FileType(row.Extension) != row.Extension : row.Extension.Length != 0) ||
-                kind is not (EntryKind.Custom or EntryKind.Group or EntryKind.Separator))
+                kind is not (EntryKind.Custom or EntryKind.Group or EntryKind.Separator) ||
+                row.Branch != "" && (kind == EntryKind.Custom || !NativeLayout.IsNativeId(row.Branch)))
                 throw new InvalidDataException();
 
             string parent = "";
@@ -67,7 +69,7 @@ public sealed class PortableLayout
             {
                 if (kind == EntryKind.Group || (uint)index >= ids.Length ||
                     data.Items[index] is not { Kind: nameof(EntryKind.Group) } group ||
-                    group.Scene != row.Scene || group.Extension != row.Extension)
+                    group.Scene != row.Scene || group.Extension != row.Extension || group.Branch != row.Branch)
                     throw new InvalidDataException();
                 parent = ids[index];
             }
@@ -78,7 +80,7 @@ public sealed class PortableLayout
             var item = new MenuEntry
             {
                 Id = ids[entries.Count], ParentId = parent, Name = row.Name, Hidden = row.Hidden,
-                Surface = Surface.RightKit, Scene = scene, Extension = row.Extension, Kind = kind,
+                Surface = Surface.RightKit, Scene = scene, Extension = row.Extension, Branch = row.Branch, Kind = kind,
                 Locations = [row.Scene], Icon = row.Icon, Program = row.Program, Arguments = row.Arguments,
                 WorkingDirectory = row.WorkingDirectory,
                 Caps = Capability.Move | Capability.Hide | (kind == EntryKind.Separator ? Capability.None :
@@ -98,14 +100,14 @@ public sealed class PortableLayout
             if (rule == null || rule.Parent is int index && (uint)index >= ids.Length)
                 throw new InvalidDataException();
             CheckText(rule.Name, 256);
-            var scope = new Scope(Named<Scene>(rule.Scene), Surface.RightKit, rule.Extension);
+            var scope = new Scope(Named<Scene>(rule.Scene), Surface.RightKit, rule.Extension, rule.Branch);
             rules.Add(new(scope, rule.Id, rule.Name, rule.Hidden, rule.Parent is int p ? ids[p] : ""));
         }
         var orders = new List<NativeOrder>();
         foreach (var order in data.NativeOrder ?? [])
         {
             if (order == null || order.Ids.Length == 0) throw new InvalidDataException();
-            var scope = new Scope(Named<Scene>(order.Scene), Surface.RightKit, order.Extension);
+            var scope = new Scope(Named<Scene>(order.Scene), Surface.RightKit, order.Extension, order.Branch);
             orders.Add(new(scope, order.Ids.Select(ResolveId).ToArray()));
         }
         NativeLayout.Validate(new() { Items = entries, NativeRules = rules, NativeOrder = orders });
@@ -129,13 +131,14 @@ public sealed class PortableLayout
         var ids = items.Select((item, index) => (item.Id, index)).ToDictionary(x => x.Id, x => x.index);
         var rows = items.Select(x => new Row(x.Scene.ToString(), x.Extension, x.Kind.ToString(),
             x.ParentId.Length == 0 ? null : ids.GetValueOrDefault(x.ParentId, -1),
-            x.Name, x.Hidden, x.Icon, x.Program, x.Arguments, x.WorkingDirectory)).ToArray();
+            x.Name, x.Hidden, x.Icon, x.Program, x.Arguments, x.WorkingDirectory, x.Branch)).ToArray();
         var s = layout.Style;
         var rules = layout.NativeRules.Select(r => new Rule(r.Scope.Scene.ToString(), r.Scope.Extension,
-            r.Id, r.Name, r.Hidden, r.ParentId == "" ? null : ids.GetValueOrDefault(r.ParentId, -1))).ToArray();
+            r.Id, r.Name, r.Hidden, r.ParentId == "" ? null : ids.GetValueOrDefault(r.ParentId, -1), r.Scope.Branch)).ToArray();
         var order = layout.NativeOrder.Select(o => new Order(o.Scope.Scene.ToString(), o.Scope.Extension,
             o.Ids.Select(id => NativeLayout.IsNativeId(id) ? id :
-                "@" + ids.GetValueOrDefault(id, -1).ToString(CultureInfo.InvariantCulture)).ToArray())).ToArray();
+                "@" + ids.GetValueOrDefault(id, -1).ToString(CultureInfo.InvariantCulture)).ToArray(),
+            o.Scope.Branch)).ToArray();
         var data = new Document(Format, 1,
             new(s.Look.ToString(), s.Theme, s.Color, s.Radius, s.Gap, s.Transparency), rows,
             layout.InheritNative, rules, order);

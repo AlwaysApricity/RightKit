@@ -299,9 +299,9 @@
   <data name="OriginalMenu" xml:space="preserve"><value>Hiện menu gốc</value></data>
   <data name="InheritNative" xml:space="preserve"><value>Kế thừa menu hệ thống</value></data>
   <data name="RestoreNative" xml:space="preserve"><value>Đặt lại mục hệ thống</value></data>
-  <data name="RestoreNativeHint" xml:space="preserve"><value>Khôi phục thứ tự, tên, nhóm và trạng thái hiển thị gốc tại đây. Giữ các lệnh và nhóm tự tạo.</value></data>
-  <data name="NativeHint" xml:space="preserve"><value>Hiện các lệnh từ menu cổ điển của Windows. Thay đổi chỉ áp dụng trong RightKit. Giữ Shift và nhấp chuột phải để mở menu gốc.</value></data>
-  <data name="NativeSubmenu" xml:space="preserve"><value>Bạn có thể sắp xếp mục này. Tiện ích sẽ tạo các lệnh con khi bạn mở menu trên mục đã chọn.</value></data>
+  <data name="RestoreNativeHint" xml:space="preserve"><value>Khôi phục các lệnh gốc và menu con tại đây. Giữ lại các lệnh và nhóm tùy chỉnh trên menu chính.</value></data>
+  <data name="NativeHint" xml:space="preserve"><value>Hiện các lệnh cổ điển và các lệnh cấp đầu của Windows 11 nếu có. Thay đổi chỉ áp dụng cho RightKit. Giữ Shift và nhấp chuột phải để mở menu gốc.</value></data>
+  <data name="NativeSubmenu" xml:space="preserve"><value>Bạn có thể chỉnh sửa các lệnh trong menu con. Tiện ích mở rộng cung cấp lệnh dựa trên mục đang chọn.</value></data>
   <data name="NativeSample" xml:space="preserve"><value>Ví dụ · Ctrl+O để chọn mục</value></data>
   <data name="NativeSelected" xml:space="preserve"><value>Menu hệ thống · Kéo để sắp xếp</value></data>
   <data name="NativeUnavailable" xml:space="preserve"><value>Không thể xem trước · Nhấn F5</value></data>
@@ -309,4 +309,10 @@
   <data name="NativeOverrides" xml:space="preserve"><value>Tùy chỉnh menu gốc</value></data>
   <data name="NativeOrder" xml:space="preserve"><value>Thứ tự tùy chỉnh</value></data>
   <data name="ViewRefresh" xml:space="preserve"><value>Làm mới</value></data>
+  <data name="EditSubmenu" xml:space="preserve"><value>Sửa menu con</value></data>
+  <data name="ParentMenu" xml:space="preserve"><value>Quay lại menu cha</value></data>
+  <data name="ResetSubmenu" xml:space="preserve"><value>Đặt lại menu con</value></data>
+  <data name="ResetSubmenuHint" xml:space="preserve"><value>Chỉ khôi phục thứ tự, nhóm, tên và trạng thái hiển thị ở cấp này.</value></data>
+  <data name="OpenFolderTab" xml:space="preserve"><value>Mở trong thẻ mới</value></data>
+  <data name="OpenFolderWindow" xml:space="preserve"><value>Mở trong cửa sổ mới</value></data>
 </root>

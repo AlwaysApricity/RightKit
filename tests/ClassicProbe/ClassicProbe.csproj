@@ -8,9 +8,13 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/RightKit.Core/RightKit.Core.csproj" />
-    <Compile Include="../../src/RightKit/ClassicShellMenu.cs" Link="ClassicShellMenu.cs" />
+    <Compile Include="../../src/RightKit/ClassicShellMenu*.cs" Link="%(Filename)%(Extension)" />
+    <Compile Include="../../src/RightKit/StartPinCommand.cs" Link="StartPinCommand.cs" />
+    <Compile Include="../../src/RightKit/NativeNode.cs" Link="NativeNode.cs" />
+    <Compile Include="../../src/RightKit/InheritedMenu.cs" Link="InheritedMenu.cs" />
     <Compile Include="../../src/RightKit/PopupPlacement.cs" Link="PopupPlacement.cs" />
     <Compile Include="../../src/RightKit/ExplorerTarget.cs" Link="ExplorerTarget.cs" />
+    <Compile Include="../../src/RightKit/ExplorerTarget.Tabs.cs" Link="ExplorerTarget.Tabs.cs" />
     <Compile Include="../../src/RightKit/ExplorerTarget.Interop.cs" Link="ExplorerTarget.Interop.cs" />
   </ItemGroup>
 </Project>

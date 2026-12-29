@@ -299,9 +299,9 @@
   <data name="OriginalMenu" xml:space="preserve"><value>Show original menu</value></data>
   <data name="InheritNative" xml:space="preserve"><value>Inherit system menu</value></data>
   <data name="RestoreNative" xml:space="preserve"><value>Reset native items</value></data>
-  <data name="RestoreNativeHint" xml:space="preserve"><value>Restore the original order, names, groups and visibility here. Your own commands and groups are kept.</value></data>
-  <data name="NativeHint" xml:space="preserve"><value>Show commands from the Windows classic menu. Edits affect only RightKit. Shift + right-click opens the original menu.</value></data>
-  <data name="NativeSubmenu" xml:space="preserve"><value>You can organize this submenu. Its commands are supplied by the extension when you open it on a real selection.</value></data>
+  <data name="RestoreNativeHint" xml:space="preserve"><value>Restore native commands and submenus here. Keep custom commands and groups on the main menu.</value></data>
+  <data name="NativeHint" xml:space="preserve"><value>Show classic commands and available Windows 11 top-level actions. Edits affect only RightKit. Shift + right-click opens the original menu.</value></data>
+  <data name="NativeSubmenu" xml:space="preserve"><value>Edit the commands inside this submenu. The extension supplies them for the current selection.</value></data>
   <data name="NativeSample" xml:space="preserve"><value>Sample · Ctrl+O to pick an item</value></data>
   <data name="NativeSelected" xml:space="preserve"><value>System menu · Drag to arrange</value></data>
   <data name="NativeUnavailable" xml:space="preserve"><value>Preview unavailable · F5 to retry</value></data>
@@ -309,4 +309,10 @@
   <data name="NativeOverrides" xml:space="preserve"><value>Native menu edits</value></data>
   <data name="NativeOrder" xml:space="preserve"><value>Custom order</value></data>
   <data name="ViewRefresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="EditSubmenu" xml:space="preserve"><value>Edit submenu</value></data>
+  <data name="ParentMenu" xml:space="preserve"><value>Back to parent menu</value></data>
+  <data name="ResetSubmenu" xml:space="preserve"><value>Reset submenu</value></data>
+  <data name="ResetSubmenuHint" xml:space="preserve"><value>Restore order, groups, names and visibility on this level only.</value></data>
+  <data name="OpenFolderTab" xml:space="preserve"><value>Open in new tab</value></data>
+  <data name="OpenFolderWindow" xml:space="preserve"><value>Open in new window</value></data>
 </root>

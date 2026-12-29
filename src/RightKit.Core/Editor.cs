@@ -54,9 +54,14 @@ public sealed record Layout
     public IEnumerable<MenuEntry> Entries(Scope scope) => Items.Where(x => Scope.Of(x) == scope);
 }
 
-public readonly record struct Scope(Scene Scene, Surface Surface, string Extension)
+// Use the optional argument for old layouts without Branch. A struct's
+// parameterless constructor would otherwise leave that property null.
+[method: JsonConstructor]
+public readonly record struct Scope(Scene Scene, Surface Surface, string Extension, string Branch = "")
 {
-    public static Scope Of(MenuEntry entry) => new(entry.Scene, entry.Surface, entry.Extension);
+    public static Scope Of(MenuEntry entry) => new(entry.Scene, entry.Surface, entry.Extension, entry.Branch);
+
+    internal bool Includes(Scope other) => this == other || Branch == "" && this == (other with { Branch = "" });
 }
 
 public record Change(string Action, string Name, Scene? Scene);
@@ -136,8 +141,11 @@ public sealed class Editor
         if (!CanRestoreNative(scope)) return;
         var layout = Current.Layout with
         {
-            NativeRules = Current.Layout.NativeRules.Where(r => r.Scope != scope).ToList(),
-            NativeOrder = Current.Layout.NativeOrder.Where(o => o.Scope != scope).ToList()
+            // Root groups belong to the user's independent layout. Branch
+            // groups and separators exist solely to organize these verbs.
+            Items = Current.Layout.Items.Where(i => i.Branch == "" || !scope.Includes(Scope.Of(i))).ToList(),
+            NativeRules = Current.Layout.NativeRules.Where(r => !scope.Includes(r.Scope)).ToList(),
+            NativeOrder = Current.Layout.NativeOrder.Where(o => !scope.Includes(o.Scope)).ToList()
         };
         Stage(Current with { Layout = layout }, new("RestoreNative", scope.Extension, scope.Scene));
     }
@@ -365,6 +373,7 @@ public sealed class Editor
             : NativeLayout.Merge(layout, scope, native).ToList();
         mutate(items);
         if (items.Any(i => !i.IsCustom || i.Id.Length == 0 || Scope.Of(i) != scope ||
+            i.Kind != EntryKind.Native && !NativeLayout.ValidItem(i) ||
             (i.ParentId != "" && (i.Kind == EntryKind.Group || !items.Any(p => p.Id == i.ParentId && p.Kind == EntryKind.Group)))))
             throw new InvalidOperationException("Invalid group");
         if (items.Where(i => i.OriginId.Length != 0).GroupBy(i => i.OriginId, StringComparer.OrdinalIgnoreCase)

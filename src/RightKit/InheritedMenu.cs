@@ -6,19 +6,30 @@ namespace RightKit;
 // identities, never numeric verb offsets from another application or file.
 internal sealed record InheritedMenu(MenuEntry[] Rows, Dictionary<string, NativeNode> Nodes, Scope Scope)
 {
-    // These two commands belong to Explorer's view, not its folder handler.
+    // These commands belong to Explorer's view, not its folder handler.
     // Shell tokens are strictly positive. Never pass a view action to COM as
     // a menu offset, or infer an action from a translated display name.
     public const int ViewToken = -1;
+    public const int TabToken = -3, WindowToken = -4;
 
-    public static NativeNode[] WithViewCommands(Scene scene, NativeNode[] snapshot, Language language)
+    public static NativeNode[] WithViewCommands(Scene scene, NativeNode[] snapshot, Language language,
+        bool hasTabStrip = true)
     {
         bool refresh = scene is Scene.Desktop or Scene.Background;
         if (!refresh && scene is not (Scene.File or Scene.Extension or Scene.Folder)) return snapshot;
         string verb = refresh ? "refresh" : "rename";
-        if (snapshot.Any(n => n.Verb.Equals(verb, StringComparison.OrdinalIgnoreCase))) return snapshot;
-        var action = new NativeNode(ViewToken, language[refresh ? "ViewRefresh" : "Rename"], verb);
+        bool Has(string value) => snapshot.Any(n => n.Verb.Equals(value, StringComparison.OrdinalIgnoreCase));
         var rows = snapshot.ToList();
+        if (scene == Scene.Folder && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
+        {
+            var index = rows.FindIndex(n => n.Verb.Equals("open", StringComparison.OrdinalIgnoreCase)) + 1;
+            if (hasTabStrip && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621) && !Has("opennewtab"))
+                rows.Insert(index++, new(TabToken, language["OpenFolderTab"], "opennewtab"));
+            if (!Has("opennewwindow"))
+                rows.Insert(index, new(WindowToken, language["OpenFolderWindow"], "opennewwindow"));
+        }
+        if (Has(verb)) return rows.ToArray();
+        var action = new NativeNode(ViewToken, language[refresh ? "ViewRefresh" : "Rename"], verb);
         if (refresh)
         {
             rows.Insert(0, new(-2, "", "", Enabled: false, Separator: true));
@@ -61,11 +72,17 @@ internal sealed record InheritedMenu(MenuEntry[] Rows, Dictionary<string, Native
     public static InheritedMenu Compose(Layout layout, Scene scene, string[] paths, NativeNode[] native)
     {
         var scope = NativeLayout.PopupScope(layout, scene, paths);
+        return ComposeBranch(layout, scope, native, paths);
+    }
+
+    internal static InheritedMenu ComposeBranch(Layout layout, Scope scope, NativeNode[] native, string[] paths)
+    {
         var commands = Describe(scope, native, out var nodes);
         var lines = Boundaries(native);
         var rows = new List<MenuEntry>();
         var hidden = MenuSearch.HiddenGroups(layout.Items);
-        var extras = MenuTarget.PopupItems(layout, scene, paths)
+        var selection = scope.Scene == Scene.Extension ? Scene.File : scope.Scene;
+        var extras = scope.Branch != "" ? [] : MenuTarget.PopupItems(layout, selection, paths)
             .Where(e => Scope.Of(e) != scope && !hidden.Contains(e.ParentId)).ToArray();
         if (scope.Scene == Scene.File) rows.AddRange(extras);
         NativeNode? previous = null;
@@ -77,7 +94,7 @@ internal sealed record InheritedMenu(MenuEntry[] Rows, Dictionary<string, Native
                 nodes.TryGetValue(entry.Id, out var current);
                 if (previous != null && current != null && lines.Contains((previous.Token, current.Token)))
                     rows.Add(new MenuEntry { Id = "sep:" + entry.Id, Name = "", Kind = EntryKind.Separator,
-                        Scene = scope.Scene, Surface = Surface.RightKit, Extension = scope.Extension });
+                        Scene = scope.Scene, Surface = Surface.RightKit, Extension = scope.Extension, Branch = scope.Branch });
                 previous = current;
             }
             rows.Add(entry);

@@ -5,14 +5,10 @@ using RightKit.Core;
 
 namespace RightKit;
 
-// Tokens never leave this invocation of QueryContextMenu. In particular,
-// there is no persisted command number, executable or command line to replay.
-internal sealed record NativeNode(int Token, string Name, string Verb, bool Submenu = false,
-    bool Enabled = true, bool Separator = false, bool Checked = false, string Icon = "");
-
 internal sealed class NativeSession : IDisposable
 {
-    private sealed record Selection(Scene Scene, string[] Paths);
+    private sealed record Selection(Scene Scene, string[] Paths, ModernMenus.Candidate[]? Commands = null);
+    private static int discovering;
     private readonly Process host;
     private readonly SemaphoreSlim gate = new(1);
     private readonly CancellationTokenSource closed = new();
@@ -22,15 +18,34 @@ internal sealed class NativeSession : IDisposable
 
     private NativeSession(Process process) => host = process;
 
+    // PackageManager queries cannot be cancelled. Allow at most one outstanding
+    // discovery, even if it stalls and the user repeatedly opens new menus.
+    private static async Task<ModernMenus.Candidate[]> CandidatesAsync(Scene scene, string[] paths,
+        CancellationToken cancel)
+    {
+        if (Interlocked.Exchange(ref discovering, 1) != 0) return [];
+        var scan = Task.Run(() =>
+        {
+            try { return ModernMenus.Candidates(scene, paths); }
+            catch (Exception) { return Array.Empty<ModernMenus.Candidate>(); }
+            finally { Volatile.Write(ref discovering, 0); }
+        });
+        try { return await scan.WaitAsync(TimeSpan.FromMilliseconds(350), cancel).ConfigureAwait(false); }
+        catch (TimeoutException) { return []; } // The classic menu remains available.
+    }
+
     // Anonymous pipes are private to a single child. All blocking I/O stays
     // off the dispatcher, including cancellation when an extension hangs.
     public static Task<NativeSession?> OpenAsync(Scene scene, string[] paths, CancellationToken cancel) =>
-        Task.Run<NativeSession?>(() =>
+        Task.Run<NativeSession?>(async () =>
         {
             if (cancel.IsCancellationRequested) return null;
             NativeSession? session = null;
             try
             {
+                var commands = await CandidatesAsync(scene, paths, cancel).ConfigureAwait(false);
+                cancel.ThrowIfCancellationRequested();
+                var request = JsonSerializer.Serialize(new Selection(scene, paths, commands));
                 var start = new ProcessStartInfo(Environment.ProcessPath!, "--native-session")
                 {
                     UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = AppContext.BaseDirectory,
@@ -38,7 +53,7 @@ internal sealed class NativeSession : IDisposable
                     StandardInputEncoding = new UTF8Encoding(false), StandardOutputEncoding = Encoding.UTF8
                 };
                 session = new NativeSession(Process.Start(start) ?? throw new InvalidOperationException());
-                session.Root = session.Read(JsonSerializer.Serialize(new Selection(scene, paths)), cancel);
+                session.Root = session.Read(request, cancel);
                 if (session.Root.Any(item => !item.Separator) && !cancel.IsCancellationRequested) return session;
             }
             catch (Exception) { /* Unsupported selection or an extension failed to load. */ }
@@ -52,7 +67,10 @@ internal sealed class NativeSession : IDisposable
         catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
     }
 
-    private NativeNode[] Read(string request, CancellationToken cancel)
+    private NativeNode[] Read(string request, CancellationToken cancel) =>
+        JsonSerializer.Deserialize<NativeNode[]>(Exchange(request, cancel)) ?? throw new InvalidDataException();
+
+    private string Exchange(string request, CancellationToken cancel)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancel, closed.Token);
         deadline.CancelAfter(TimeSpan.FromSeconds(5));
@@ -61,7 +79,7 @@ internal sealed class NativeSession : IDisposable
         host.StandardInput.WriteLine(request);
         var result = host.StandardOutput.ReadLine() ?? throw new EndOfStreamException();
         deadline.Token.ThrowIfCancellationRequested();
-        return JsonSerializer.Deserialize<NativeNode[]>(result) ?? throw new InvalidDataException();
+        return result;
     }
 
     public async Task<NativeNode[]> ExpandAsync(int token, CancellationToken cancel)
@@ -81,15 +99,16 @@ internal sealed class NativeSession : IDisposable
         try
         {
             if (closed.IsCancellationRequested || invoking) return false;
-            invoking = true;
-            // Shell verbs can own modal UI (properties, Open with, etc.).
-            // Never terminate an invocation because it outlives its popup.
             return await Task.Run(async () =>
             {
+                // State checks still have the short, cancellable RPC deadline.
+                // The helper cannot invoke until the kill guard has been removed.
+                if (Exchange($"invoke {token}", cancel) != "ready") return false;
                 if (closed.IsCancellationRequested || cancel.IsCancellationRequested) return false;
-                host.StandardInput.WriteLine($"invoke {token}");
-                // The helper writes just one short status and exits. Detach
-                // from a long-running dialog without killing or retrying it.
+                invoking = true;
+                host.StandardInput.WriteLine("commit");
+                // Only a committed Shell command may own long-running modal UI.
+                // Detach without killing it or retrying the operation.
                 using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(15));
                 try { await host.WaitForExitAsync(limit.Token).ConfigureAwait(false); }
                 catch (OperationCanceledException) { return true; }
@@ -135,6 +154,12 @@ internal sealed class NativeSession : IDisposable
         }
         else if (ExplorerTarget.Classify(target.Paths)?.Scene != target.Scene) return;
 
+        bool Ready()
+        {
+            output.WriteLine("ready");
+            return input.ReadLine() == "commit";
+        }
+
         ClassicShellMenu.Serve(target.Scene, target.Paths, (root, expand, invoke) =>
         {
             output.WriteLine(JsonSerializer.Serialize(root));
@@ -151,6 +176,6 @@ internal sealed class NativeSession : IDisposable
                 else return false;
             }
             return true;
-        });
+        }, target.Commands, Ready);
     }
 }

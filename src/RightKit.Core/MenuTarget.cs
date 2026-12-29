@@ -114,7 +114,7 @@ public sealed record MenuTarget(Scene[] Scenes, string Extension)
 
     public static MenuEntry[] PopupItems(Layout layout, Scene scene, string[] paths)
     {
-        var candidates = layout.Items.Where(i => i.Surface == Surface.RightKit && i.IsCustom &&
+        var candidates = layout.Items.Where(i => i.Surface == Surface.RightKit && i.Branch == "" && i.IsCustom &&
             i.Kind != EntryKind.Native && !i.Hidden);
         IEnumerable<MenuEntry> items = candidates.Where(i => i.Scene == scene);
         if (scene == Scene.File && paths.Length == 1)
@@ -128,11 +128,12 @@ public sealed record MenuTarget(Scene[] Scenes, string Extension)
     }
 
     public static bool HasCommands(MenuEntry[] items, MenuEntry group) =>
-        items.Any(e => e.ParentId == group.Id && e.Kind is EntryKind.Custom or EntryKind.Native);
+        !group.Hidden && items.Any(e => !e.Hidden && e.ParentId == group.Id && Scope.Of(e) == Scope.Of(group) &&
+            e.Kind is EntryKind.Custom or EntryKind.Native);
 
     // "Edit this menu" follows what was actually painted. The explicit
     // locator can still find a hidden rule when recovering it.
     public static string PopupExtension(MenuEntry[] items) =>
-        items.FirstOrDefault(e => e.Scene == Scene.Extension && e.ParentId.Length == 0 &&
+        items.FirstOrDefault(e => e.Scene == Scene.Extension && e.Branch == "" && !e.Hidden && e.ParentId.Length == 0 &&
             (e.Kind is EntryKind.Custom or EntryKind.Native || e.Kind == EntryKind.Group && HasCommands(items, e)))?.Extension ?? "";
 }

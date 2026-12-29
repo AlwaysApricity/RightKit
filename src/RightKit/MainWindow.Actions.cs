@@ -99,13 +99,17 @@ public sealed partial class MainWindow
     private FrameworkElement Inspector(MenuEntry item)
     {
         var panel = Stack(spacing: 12);
-        panel.Children.Add(Row(Text(T("Properties"), 18, true), Btn("Close", () =>
+        var card = ScrollCard(Scroll(panel), compact ? 16 : 20);
+        var colors = StyleInspector(card);
+        panel.Children.Add(Row(Text(T("Properties"), 18, true, colors.Text), Btn("Close", () =>
         {
             selected = null;
             DrawMenu();
         }, "\uE8BB", small: true)));
-        panel.Children.Add(Rule());
-        var name = Text(item.Kind == EntryKind.Separator ? T("Separator") : item.Name, 16, true, Ink, true);
+        var divider = Rule();
+        divider.Background = colors.Divider;
+        panel.Children.Add(divider);
+        var name = Text(item.Kind == EntryKind.Separator ? T("Separator") : item.Name, 16, true, colors.Text, true);
         var title = new Grid { ColumnSpacing = 12 };
         title.ColumnDefinitions.Add(new() { Width = new(28) });
         title.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
@@ -115,14 +119,19 @@ public sealed partial class MainWindow
         title.Children.Add(name);
         panel.Children.Add(title);
         panel.Children.Add(Text(T(item.Kind.ToString()) + "   ·   " + T(item.Surface.ToString()) +
-            (item.Extension.Length > 0 ? "   ·   " + item.Extension : ""), 13, false, Teal, true));
-
+            (item.Extension.Length > 0 ? "   ·   " + item.Extension : ""), 13, false, colors.Accent, true));
+        if (native is { Submenu: true, Enabled: true })
+        {
+            var explore = Btn("EditSubmenu", () => EnterSubmenu(item), "\uE76C", true);
+            explore.HorizontalAlignment = HorizontalAlignment.Stretch;
+            panel.Children.Add(explore);
+        }
         void Info(string key, string value)
         {
             if (string.IsNullOrWhiteSpace(value)) return;
             var block = Stack(false, 4);
-            block.Children.Add(Text(T(key), 13, false, Muted));
-            var valueText = Text(value, 14, false, Ink, true);
+            block.Children.Add(Text(T(key), 13, false, colors.Secondary));
+            var valueText = Text(value, 14, false, colors.Text, true);
             valueText.IsTextSelectionEnabled = true;
             block.Children.Add(valueText);
             panel.Children.Add(block);
@@ -130,14 +139,14 @@ public sealed partial class MainWindow
 
         if (item.Can(Capability.Block) || item.Kind == EntryKind.OpenWith && item.Can(Capability.Hide))
         {
-            panel.Children.Add(HistoryNote(T(item.Kind == EntryKind.OpenWith ? "OpenWithWarning" : "Shared"), true));
+            panel.Children.Add(InspectorNote(colors, T(item.Kind == EntryKind.OpenWith ? "OpenWithWarning" : "Shared"), true));
         }
         Info("Locations", lang.JoinList(item.Locations.Select(T)));
         if (rows.FirstOrDefault(r => r.Id == item.ParentId && r.Kind == EntryKind.Group && r.Hidden) is { } hiddenGroup)
         {
-            panel.Children.Add(HistoryNote(string.Format(lang.Culture, T("HiddenParent"), hiddenGroup.Name), true));
+            panel.Children.Add(InspectorNote(colors, string.Format(lang.Culture, T("HiddenParent"), hiddenGroup.Name), true));
             var parent = Btn("Parent", () => Locate(hiddenGroup), "\uE8F4");
-            parent.Content = Row(Text(GroupName(hiddenGroup), 14, true, Teal, true), Icon("\uE76C", 12, Teal));
+            parent.Content = Row(Text(GroupName(hiddenGroup), 14, true, colors.Accent, true), Icon("\uE76C", 12, colors.Accent));
             parent.HorizontalAlignment = parent.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             Describe(parent, $"{T("OpenEditor")} · {GroupName(hiddenGroup)}");
             panel.Children.Add(parent);
@@ -152,13 +161,14 @@ public sealed partial class MainWindow
             }, item.Hidden ? "\uE890" : "\uED1A");
             toggle.HorizontalAlignment = HorizontalAlignment.Stretch;
             panel.Children.Add(toggle);
-            if (key == "DeleteEntry") panel.Children.Add(Text(T("RemoveHint"), 13, false, Muted, true));
+            if (key == "DeleteEntry") panel.Children.Add(Text(T("RemoveHint"), 13, false, colors.Secondary, true));
         }
         if (item.Caps == Capability.None && !item.IsCustom)
-            panel.Children.Add(Text(T("Locked"), 14, false, Muted, true));
+            panel.Children.Add(Text(T("Locked"), 14, false, colors.Secondary, true));
         if (item.Can(Capability.Rename) || item.Can(Capability.Edit))
         {
-            var edit = Btn(item.Kind is EntryKind.Static or EntryKind.Native ? "Rename" : "Edit", () => EditDialog(item, false), "\uE70F", true);
+            var edit = Btn(item.Kind is EntryKind.Static or EntryKind.Native ? "Rename" : "Edit",
+                () => EditDialog(item, false), "\uE70F", native?.Submenu != true);
             edit.HorizontalAlignment = HorizontalAlignment.Stretch;
             panel.Children.Add(edit);
         }
@@ -180,7 +190,7 @@ public sealed partial class MainWindow
             if (item.Kind != EntryKind.Native) bar.Children.Add(Btn("Remove", () => RemoveFromMenu(item), "\uE74D"));
             panel.Children.Add(bar);
             if (surface == Surface.Classic && item.OriginId.Length > 0)
-                panel.Children.Add(Text(T("ImportedHint"), 13, false, Muted, true));
+                panel.Children.Add(Text(T("ImportedHint"), 13, false, colors.Secondary, true));
             var groups = Destinations(rows, item);
             if (groups.Count > 0 && item.Kind != EntryKind.Group)
             {
@@ -202,7 +212,7 @@ public sealed partial class MainWindow
                 if (editor.CanImport(item, Surface.Classic, true))
                     panel.Children.Add(Btn("ManageOne", () => Organize([item]), "\uE8CB"));
                 else if (item.Locations.Length > 1)
-                    panel.Children.Add(Text(T("SharedCopy"), 13, false, Muted, true));
+                    panel.Children.Add(Text(T("SharedCopy"), 13, false, colors.Secondary, true));
                 panel.Children.Add(Btn("CopyClassic", () => EditDialog(copy, true, item), "\uE8F4"));
             }
             if (editor.Imported(item, Surface.RightKit) is { } shortcut)
@@ -215,14 +225,14 @@ public sealed partial class MainWindow
             panel.Children.Add(Btn("AddAppCopy", () => EditDialog(app, true), "\uE8C8"));
         if (native != null)
         {
-            Info("Native", native.Name);
-            panel.Children.Add(HistoryNote(T(native.Submenu ? "NativeSubmenu" : "NativeHint"), false));
+            if (native.Name != item.Name) Info("Native", native.Name);
+            panel.Children.Add(InspectorNote(colors, T(native.Submenu ? "NativeSubmenu" : "NativeHint")));
         }
         Info("Program", item.Command.Length > 0 ? item.Command : item.Program);
         Info("Arguments", item.Arguments);
         Info("Source", item.Source);
         Info("CLSID", item.Clsid);
-        return ScrollCard(Scroll(panel), compact ? 16 : 20);
+        return card;
     }
 
     private static List<MenuEntry> Destinations(IEnumerable<MenuEntry> entries, MenuEntry item) =>
@@ -241,10 +251,11 @@ public sealed partial class MainWindow
 
     private void AddItem(EntryKind kind, string program = "")
     {
+        if (InBranch && kind is not (EntryKind.Group or EntryKind.Separator)) return;
         var item = new MenuEntry
         {
             Id = Guid.NewGuid().ToString("N"), Scene = scene, Surface = surface,
-            Extension = CurrentScope.Extension, Kind = kind, Program = program, Icon = program,
+            Extension = CurrentScope.Extension, Branch = CurrentScope.Branch, Kind = kind, Program = program, Icon = program,
             Name = kind == EntryKind.Separator ? T("Separator") : Path.GetFileNameWithoutExtension(program),
             ParentId = kind == EntryKind.Group ? "" : AddDestination,
             Caps = Capability.Move | Capability.Hide | (kind == EntryKind.Separator ? Capability.None :

@@ -133,7 +133,7 @@ internal sealed partial record ExplorerTarget(Scene Scene, string[] Paths)
     }
 
     private static ExplorerTarget? ReadView(nint root, nint target, bool desktop, Hit hit, long start,
-        ExplorerTarget? command = null)
+        ExplorerTarget? command = null, int token = 0)
     {
         var windows = (IShellWindows)new ShellWindows();
         try
@@ -166,7 +166,7 @@ internal sealed partial record ExplorerTarget(Scene Scene, string[] Paths)
                     // SHELLDLL_DefView under the physical point before reading data.
                     if (view.GetWindow() != target || view is not IFolderView folder) continue;
                     if (command?.Source is { } source)
-                        return RunViewCommand(source, view, folder, start) ? command : null;
+                        return RunViewCommand(source, view, folder, start, token, provider) ? command : null;
                     if (hit.Title == null) return ReadFolder(folder);
                     return ReadItems(folder, hit, start);
                 }
@@ -185,8 +185,10 @@ internal sealed partial record ExplorerTarget(Scene Scene, string[] Paths)
 
     // Only a physical hit can authorize an Explorer action. Reacquire COM
     // interfaces on a fresh STA; neither UI nor the mouse hook waits on RPC.
-    internal Task<bool> RunViewCommandAsync()
+    internal Task<bool> RunViewCommandAsync(int token)
     {
+        if (token != InheritedMenu.ViewToken && (Scene != Scene.Folder ||
+            token is not (InheritedMenu.TabToken or InheritedMenu.WindowToken))) return Task.FromResult(false);
         if (Source is not { } source || Paths.Length != 1 || Paths[0] != source.Path || Scene != source.Scene ||
             Scene is not (Scene.Desktop or Scene.Background or Scene.File or Scene.Folder))
             return Task.FromResult(false);
@@ -196,7 +198,7 @@ internal sealed partial record ExplorerTarget(Scene Scene, string[] Paths)
         {
             try
             {
-                result.TrySetResult(ReadView(source.Root, source.View, source.Desktop, default, start, this) != null);
+                result.TrySetResult(ReadView(source.Root, source.View, source.Desktop, default, start, this, token) != null);
             }
             catch (Exception ex) when (ex is not OutOfMemoryException) { result.TrySetResult(false); }
         }) { IsBackground = true };
@@ -205,7 +207,8 @@ internal sealed partial record ExplorerTarget(Scene Scene, string[] Paths)
         return result.Task;
     }
 
-    private static bool RunViewCommand(ViewSource source, IShellView view, IFolderView folder, long start)
+    private static bool RunViewCommand(ViewSource source, IShellView view, IFolderView folder, long start,
+        int token, IServiceProvider provider)
     {
         bool StillCurrent()
         {
@@ -239,6 +242,10 @@ internal sealed partial record ExplorerTarget(Scene Scene, string[] Paths)
                     // Skip virtual desktop objects without a filesystem path.
                     if (SHGetIDListFromObject(item, out pidl) != 0 || pidl == 0 ||
                         SHGetNameFromIDList(pidl, FileSystemPath, out var path) != 0 || path != source.Path) continue;
+                    if (token == InheritedMenu.TabToken)
+                        return StillCurrent() && OpenTab(source, pidl, StillCurrent);
+                    if (token == InheritedMenu.WindowToken)
+                        return StillCurrent() && OpenWindow(source, provider);
                     nint child = ILFindLastID(pidl);
                     // EDIT | DESELECTOTHERS | ENSUREVISIBLE | FOCUSED. Explorer
                     // owns the edit box; only the user can commit a new name.

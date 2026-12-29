@@ -359,6 +359,8 @@ public sealed partial class MainWindow
         {
             if (revision != generation) return;
             snapshot = null;
+            branchPreviews.Clear();
+            trail.Clear();
             CommitEdit(() => editor.SetInheritNative(inherit.IsOn));
         };
         provider.Children.Add(inherit);
@@ -572,7 +574,7 @@ public sealed partial class MainWindow
         }
         void Divider() => list.Children.Add(skin.Separator(frame.BorderBrush));
 
-        var scope = CurrentScope with { Surface = Surface.RightKit };
+        var scope = RootScope with { Surface = Surface.RightKit };
         var items = editor.Current.Layout.Entries(scope).Where(e => !e.Hidden).ToArray();
         var top = items.Where(e => e.ParentId == "" && (e.Kind != EntryKind.Group ||
             items.Any(child => child.ParentId == e.Id && child.Kind == EntryKind.Custom))).ToArray();

@@ -15,10 +15,36 @@ public sealed partial class MainWindow
     private Dictionary<string, NativeNode> nativeNodes = [];
     private HashSet<(int, int)> nativeLines = [];
     private string? exampleStatus;
+    private sealed record BranchPreview(string Name, NativeNode[] Nodes);
+    private readonly List<MenuEntry> trail = [];
+    private readonly Dictionary<Scope, BranchPreview> branchPreviews = [];
+    private bool InBranch => trail.Count != 0 && Scope.Of(trail[0]) == RootScope && editor.Current.Layout.InheritNative;
+
+    private void EnterSubmenu(MenuEntry item)
+    {
+        if (busy || trail.Count >= 12 || Scope.Of(item) != CurrentScope ||
+            !nativeNodes.TryGetValue(item.Id, out var node) || !node.Enabled || !node.Submenu) return;
+        trail.Add(item);
+        ClearRowSelection();
+        navigation.RememberOffset(CurrentScope, 0);
+        Navigate("Editor");
+    }
+
+    private void LeaveSubmenu()
+    {
+        if (!InBranch) return;
+        var parent = trail[^1];
+        trail.RemoveAt(trail.Count - 1);
+        filter = "";
+        selected = parent.Id;
+        opened = parent.ParentId;
+        Navigate("Editor");
+    }
 
     private void SetExample(Scene chosen, string[] paths, NativeNode[]? menu = null)
     {
         snapshot = null;
+        branchPreviews.Clear();
         lastExample = explicitExample = null;
         if (paths.Length == 0) return;
         var scope = new Scope(chosen, Surface.RightKit, chosen == Scene.Extension ? navigation.Extension : "");
@@ -65,14 +91,17 @@ public sealed partial class MainWindow
     {
         var layout = editor.Current.Layout;
         editor.SetNative(scope, []);
-        var example = ExampleFor(scope);
+        var root = scope with { Branch = "" };
+        var example = ExampleFor(root);
         if (!layout.InheritNative || example == null)
         {
             if (layout.InheritNative && scope.Scene == Scene.Extension) exampleStatus = "NativeChoose";
             return layout.Entries(scope).ToArray();
         }
-        if (snapshot == null || lastExample?.Scope != scope || !lastExample.Paths.SequenceEqual(example.Paths))
+        bool reload = snapshot == null || lastExample?.Scope != root || !lastExample.Paths.SequenceEqual(example.Paths);
+        if (reload || scope.Branch != "" && !branchPreviews.ContainsKey(scope))
         {
+            var parents = trail.ToArray();
             using var session = await NativeSession.OpenAsync(scope.Scene == Scene.Extension ? Scene.File : scope.Scene,
                 example.Paths, cancel);
             cancel.ThrowIfCancellationRequested();
@@ -81,14 +110,42 @@ public sealed partial class MainWindow
                 exampleStatus = "NativeUnavailable";
                 return layout.Entries(scope).ToArray();
             }
-            lastExample = example;
-            snapshot = session.Root;
+            if (reload)
+            {
+                branchPreviews.Clear();
+                lastExample = example;
+                snapshot = session.Root;
+            }
+            // Match each ancestor by ID in the new session. Never replay
+            // command offsets from an earlier preview on another selection.
+            var current = root;
+            var nodes = InheritedMenu.WithViewCommands(root.Scene, session.Root, lang);
+            foreach (var parent in parents)
+            {
+                InheritedMenu.Describe(current, nodes, out var available);
+                if (!available.TryGetValue(parent.Id, out var node) || !node.Submenu || !node.Enabled)
+                {
+                    exampleStatus = "NativeUnavailable";
+                    return [];
+                }
+                try { nodes = await session.ExpandAsync(node.Token, cancel); }
+                catch (Exception) when (!cancel.IsCancellationRequested)
+                {
+                    exampleStatus = "NativeUnavailable";
+                    return [];
+                }
+                cancel.ThrowIfCancellationRequested();
+                current = root with { Branch = parent.Id };
+                branchPreviews[current] = new(parent.Name, nodes);
+            }
         }
-        var preview = InheritedMenu.WithViewCommands(scope.Scene, snapshot, lang);
+        var preview = scope.Branch == "" ? InheritedMenu.WithViewCommands(root.Scene, snapshot!, lang)
+            : branchPreviews[scope].Nodes;
         var entries = InheritedMenu.Describe(scope, preview, out nativeNodes);
         nativeLines = InheritedMenu.Boundaries(preview);
         editor.SetNative(scope, entries);
-        exampleStatus = example.Sample && scope.Scene is not (Scene.Desktop or Scene.Drive) ? "NativeSample" : "NativeSelected";
+        exampleStatus = preview.Length == 0 ? "NativeEmpty" :
+            example.Sample && scope.Scene is not (Scene.Desktop or Scene.Drive) ? "NativeSample" : "NativeSelected";
         return NativeLayout.Merge(layout, scope, entries);
     }
 
@@ -96,7 +153,7 @@ public sealed partial class MainWindow
     {
         var scope = CurrentScope;
         if (busy || !editor.CanRestoreNative(scope)) return;
-        ResetSelection();
+        ClearRowSelection();
         showHidden = false;
         navigation.RememberOffset(scope, 0);
         CommitEdit(() => editor.RestoreNative(scope));

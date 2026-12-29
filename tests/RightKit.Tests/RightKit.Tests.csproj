@@ -10,6 +10,8 @@
     <Compile Include="../../src/RightKit/DirectMenuRequest.cs" Link="DirectMenuRequest.cs" />
     <Compile Include="../../src/RightKit/EditorNavigation.cs" Link="EditorNavigation.cs" />
     <Compile Include="../../src/RightKit/ExplorerMenuObservation.cs" Link="ExplorerMenuObservation.cs" />
+    <Compile Include="../../src/RightKit/InheritedMenu.cs" Link="InheritedMenu.cs" />
+    <Compile Include="../../src/RightKit/NativeNode.cs" Link="NativeNode.cs" />
     <Compile Include="../../src/RightKit/NativeMenuTransition.cs" Link="NativeMenuTransition.cs" />
     <Compile Include="../../src/RightKit/PopupPlacement.cs" Link="PopupPlacement.cs" />
     <Compile Include="../../src/RightKit/Preferences.cs" Link="Preferences.cs" />

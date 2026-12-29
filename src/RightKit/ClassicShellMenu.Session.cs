@@ -10,13 +10,14 @@ internal static partial class ClassicShellMenu
     // The extension, its menus and the corresponding command offsets all
     // belong to one disposable STA. The IPC peer receives only opaque tokens.
     internal static bool Serve(Scene scene, string[] paths,
-        Func<NativeNode[], Func<int, NativeNode[]>, Func<int, bool>, bool> serve)
+        Func<NativeNode[], Func<int, NativeNode[]>, Func<int, bool>, bool> serve,
+        ModernMenus.Candidate[]? commands = null, Func<bool>? ready = null)
     {
         if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA) return false;
         var owner = CreateWindowExW(0x80, "STATIC", null, 0x80000000, 0, 0,
             0, 0, 0, 0, GetModuleHandleW(null), 0);
         if (owner == 0) return false;
-        bool Read(IContextMenu context, string? directory)
+        bool Read(IContextMenu context, string? directory, IShellItemArray? items, StartPinCommand? pin)
         {
             var menu = CreatePopupMenu();
             if (menu == 0) return false;
@@ -26,8 +27,12 @@ internal static partial class ClassicShellMenu
                 uint flags = syncCascade | (scene is Scene.Background or Scene.Desktop ? 0 : itemMenu);
                 int hr = context.QueryContextMenu(menu, 0, First, Last, flags);
                 if (hr < 0 || (hr & 0xffff) == 0) return false;
-                var session = new ShellSession(context, owner, directory, (uint)(hr & 0xffff));
+                using var session = new ShellSession(context, owner, directory, (uint)(hr & 0xffff), items, ready);
                 var nodes = session.Read(menu, null);
+                if (items != null && nodes.Length > 0 && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
+                    nodes = session.Supplement(nodes, scene, paths, commands);
+                if (pin != null && nodes.Length > 0 && !ReferenceEquals(pin.Context, context))
+                    nodes = session.SupplementStartPin(nodes, pin);
                 return nodes.Any(n => !n.Separator) && serve(nodes, session.Expand, session.Run);
             }
             finally { DestroyMenu(menu); }
@@ -35,13 +40,14 @@ internal static partial class ClassicShellMenu
         try
         {
             return scene is Scene.Desktop or Scene.Background
-                ? WithBackground(scene, paths, owner, Read)
-                : WithSelection(scene, paths, Read);
+                ? WithBackground(scene, paths, owner, (context, path, _) => Read(context, path, null, null))
+                : WithSelection(scene, paths, Read, keepPin: true);
         }
         finally { DestroyWindow(owner); }
     }
 
-    private static bool WithBackground(Scene scene, string[] paths, nint owner, Func<IContextMenu, string?, bool> use)
+    private static bool WithBackground(Scene scene, string[] paths, nint owner,
+        Func<IContextMenu, string?, IShellItemArray?, bool> use)
     {
         if (paths.Length != 1 || ExplorerTarget.Classify(paths)?.Scene is not (Scene.Folder or Scene.Drive)) return false;
         string path = paths[0];
@@ -64,7 +70,7 @@ internal static partial class ClassicShellMenu
             // folder as a selected item instead would expose Delete on it.
             if (folder == null || folder.CreateViewObject(owner, typeof(IContextMenu).GUID, out context) < 0 ||
                 context == null) return false;
-            return use(context, path);
+            return use(context, path, null);
         }
         finally
         {
@@ -77,7 +83,8 @@ internal static partial class ClassicShellMenu
 
     private sealed record Slot(nint Menu, int Index, uint Id, nint Submenu, string Caption, Slot? Parent);
 
-    private sealed class ShellSession(IContextMenu context, nint owner, string? directory, uint count)
+    private sealed partial class ShellSession(IContextMenu context, nint owner, string? directory, uint count,
+        IShellItemArray? items, Func<bool>? ready) : IDisposable
     {
         private readonly Dictionary<int, Slot> entries = [];
         private readonly Dictionary<int, NativeNode[]> expanded = [];
@@ -106,7 +113,7 @@ internal static partial class ClassicShellMenu
                 bool submenu = item.Submenu != 0;
                 bool enabled = (item.State & 3) == 0 && (submenu || InRange(item.Id));
                 int token = ++serial;
-                string verb = InRange(item.Id) ? Verb(item.Id) : "";
+                string verb = InRange(item.Id) ? Verb(context, item.Id) : "";
                 if (enabled) entries.Add(token, new(menu, i, item.Id, item.Submenu, caption, parent));
                 nodes.Add(new(token, name, verb, submenu, enabled, Checked: (item.State & 8) != 0,
                     Icon: MenuIcon(item.Bitmap)));
@@ -115,7 +122,7 @@ internal static partial class ClassicShellMenu
             return [.. nodes];
         }
 
-        private string Verb(uint id)
+        internal static string Verb(IContextMenu source, uint id)
         {
             const int capacity = 512;
             var buffer = Marshal.AllocHGlobal(capacity * 2);
@@ -123,7 +130,7 @@ internal static partial class ClassicShellMenu
             {
                 Marshal.Copy(new byte[capacity * 2], 0, buffer, capacity * 2);
                 const uint verbW = 4;
-                if (context.GetCommandString(id - First, verbW, 0, buffer, capacity) != 0) return "";
+                if (source.GetCommandString(id - First, verbW, 0, buffer, capacity) != 0) return "";
                 string verb = Marshal.PtrToStringUni(buffer, capacity)?.Split('\0', 2)[0].Trim() ?? "";
                 return verb.Length < capacity - 1 && !verb.Any(char.IsControl) ? verb : "";
             }
@@ -145,6 +152,7 @@ internal static partial class ClassicShellMenu
 
         internal NativeNode[] Expand(int token)
         {
+            if (modern.TryGetValue(token, out var command)) return ExpandModern(token, command);
             if (!entries.TryGetValue(token, out var slot) || slot.Submenu == 0 || !Current(slot)) return [];
             if (expanded.TryGetValue(token, out var previous)) return previous;
             int depth = 0;
@@ -161,12 +169,25 @@ internal static partial class ClassicShellMenu
             return expanded[token] = Read(slot.Submenu, slot);
         }
 
+        private bool BeginInvoke()
+        {
+            if (invoked || ready?.Invoke() == false) return false;
+            invoked = true;
+            return true;
+        }
+
         internal bool Run(int token)
         {
-            if (!entries.TryGetValue(token, out var slot) || slot.Submenu != 0 ||
-                !InRange(slot.Id) || !Current(slot)) return false;
-            invoked = true;
-            if (!Invoke(context, owner, directory, slot.Id, null)) return false;
+            if (modern.TryGetValue(token, out var command)) return RunModern(command, owner);
+            if (!entries.TryGetValue(token, out var slot) || slot.Submenu != 0 || !Current(slot)) return false;
+            var source = context;
+            if (startPin is { } pin && ReferenceEquals(slot, pin.Entry))
+            {
+                if (Verb(pin.Context, slot.Id) != pin.Verb) return false;
+                source = pin.Context;
+            }
+            else if (!InRange(slot.Id)) return false;
+            if (!BeginInvoke() || !Invoke(source, owner, directory, slot.Id, null)) return false;
             KeepDialogAlive(owner);
             return true;
         }

@@ -71,6 +71,66 @@ public static class ModernMenus
 
     public static bool CanBlock(string clsid) => TryId(clsid, out var id) && ReadBlock(id).Editable;
 
+    // Only class and package identities cross into the disposable Shell process.
+    // Never send server paths, activation instructions or previously observed state.
+    public sealed record Candidate(string Clsid, string PackageFullName);
+
+    public static Candidate[] Candidates(Scene scene, string[] paths)
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ||
+            paths.Length is < 1 or > MenuTarget.MaxSelection || !Supports(scene) ||
+            scene is Scene.Background or Scene.Desktop) return [];
+        try
+        {
+            var types = SelectionTypes(scene, paths);
+            var matches = Catalog().Where(c => c.Verified && c.Accepts(types)).ToArray();
+            var blocks = ReadBlocks(matches.Select(c => c.Clsid));
+            return matches.Where(c => blocks[c.Clsid] == (false, true))
+                .Select(c => new Candidate(c.Clsid, c.PackageFullName)).ToArray();
+        }
+        catch (Exception ex) when (PackageUnavailable(ex) || ex is XmlException) { return []; }
+    }
+
+    private static string[] SelectionTypes(Scene scene, string[] paths) => scene switch
+    {
+        Scene.File or Scene.Extension or Scene.Multi or Scene.Mixed => paths.Select(path =>
+            scene == Scene.Mixed && Directory.Exists(path) ? nameof(Scene.Folder) :
+            NormalizeExtension(Path.GetExtension(path))).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+        _ => [scene.ToString()]
+    };
+
+    public static bool Enabled(string clsid, string? package = null) => TryId(clsid, out var id) &&
+        ReadBlock(id) == (false, true) && (package == null || HasUniqueOwner(id, package));
+
+    // A cached match may be stale. Re-read only those packages absent from the
+    // classic menu, using the registered identity instead of trusting IPC input.
+    public static IEnumerable<Candidate> Confirm(IEnumerable<Candidate> candidates, Scene scene, string[] paths)
+    {
+        if (paths.Length is < 1 or > MenuTarget.MaxSelection || !Supports(scene) ||
+            scene is Scene.Background or Scene.Desktop) yield break;
+        var types = SelectionTypes(scene, paths);
+        PackageManager? manager = null;
+        foreach (var group in candidates.Where(c => c != null && TryId(c.Clsid, out var id) && id == c.Clsid)
+            .DistinctBy(c => c.Clsid).GroupBy(c => c.PackageFullName))
+        {
+            var valid = group.Where(c => !string.IsNullOrEmpty(c.PackageFullName) &&
+                Enabled(c.Clsid, c.PackageFullName)).ToArray();
+            if (valid.Length == 0) continue;
+            IReadOnlyList<RegisteredCommand> commands;
+            try
+            {
+                manager ??= new PackageManager();
+                var package = manager.FindPackageForUser("", group.Key);
+                if (package == null || package.IsBundle || package.IsFramework || package.IsResourcePackage) continue;
+                using var manifest = File.OpenRead(Path.Combine(package.InstalledLocation.Path, "AppxManifest.xml"));
+                commands = ParseManifest(manifest, package.Id.FamilyName, package.Id.Name);
+            }
+            catch (Exception ex) when (PackageUnavailable(ex) || ex is XmlException) { continue; }
+            foreach (var entry in valid)
+                if (commands.Any(c => c.Clsid == entry.Clsid && c.Verified && c.Accepts(types))) yield return entry;
+        }
+    }
+
     public static IReadOnlyList<RegistryEdit> PlanBlock(MenuEntry original, bool hide)
     {
         if (original.Kind is not (EntryKind.Handler or EntryKind.Packaged) ||
@@ -142,6 +202,13 @@ public static class ModernMenus
         string Family, string Title, string Icon, string Clsid, string[] Locations, bool Verified, string? AppLabel)
     {
         internal string PackageFullName { get; init; } = "";
+
+        // A file-only registration cannot be used on a folder in a mixed
+        // selection, and every selected suffix must be explicitly supported.
+        internal bool Accepts(string[] types) => types.Length > 0 && types.All(type =>
+            type.Length == 0 || type.StartsWith('.')
+                ? Locations.Contains(nameof(Scene.File)) || Locations.Contains(type, StringComparer.OrdinalIgnoreCase)
+                : Locations.Contains(type));
 
         internal bool Matches(Scene scene, string extension)
         {
