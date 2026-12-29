@@ -8,6 +8,7 @@ public static class ClassicTests
     public static void Run()
     {
         ExistingCommand();
+        MergedRegistration();
         CustomTree();
         Placement();
         InputValidation();
@@ -57,6 +58,28 @@ public static class ClassicTests
         Invalid(() => ClassicMenus.Plan(source with { Id = @"classic:CLSID\bad\shell\Sample" }, hidden));
     }
 
+    private static void MergedRegistration()
+    {
+        var original = Existing() with { Command = "\"C:\\Apps\\Sample.exe\" \"%1\"", Icon = @"C:\Apps\A.ico" };
+        var updated = original with { Name = "A & B", Hidden = true, Icon = @"C:\Apps\B.ico" };
+        var change = new EditPair(original, updated);
+        ClassicMenus.VerifyEffective(change, false, original);
+        ClassicMenus.VerifyEffective(change, true, updated);
+        Invalid(() => ClassicMenus.VerifyEffective(change, false, null));
+        Invalid(() => ClassicMenus.VerifyEffective(change, true, original));
+        Invalid(() => ClassicMenus.VerifyEffective(change, false, original with { Command = "new command" }));
+        Invalid(() => ClassicMenus.VerifyEffective(change, true, updated with { Command = "" }));
+        Invalid(() => ClassicMenus.VerifyEffective(change, true, updated with { Name = original.Name }));
+        Invalid(() => ClassicMenus.VerifyEffective(change, true, updated with { Icon = original.Icon }));
+        Invalid(() => ClassicMenus.VerifyEffective(change, true, updated with { Hidden = false }));
+        Invalid(() => ClassicMenus.VerifyEffective(change, true, updated with { Caps = Capability.None }));
+        Invalid(() => ClassicMenus.VerifyEffective(change, true, updated with { Source = "HKCU" }));
+        var reset = new EditPair(original, updated with { Icon = "" });
+        ClassicMenus.VerifyEffective(reset, true, updated with { Icon = original.Icon }, original.Icon);
+        Invalid(() => ClassicMenus.VerifyEffective(reset, true, updated, original.Icon));
+        ClassicMenus.Verify(new(original with { Kind = EntryKind.New }, updated), false);
+    }
+
     private static void CustomTree()
     {
         var group = Item("开发工具", kind: EntryKind.Group);
@@ -104,6 +127,8 @@ public static class ClassicTests
             Check(changes.All(e => e.Path.StartsWith($@"Software\Classes\{path}\shell\")), "placement");
             var args = changes.Single(x => x.Name == "").Value!;
             Check(args.Contains(scene is Scene.Background or Scene.Desktop ? "%V" : "%1"), "selection placeholder");
+            if (scene is Scene.Background or Scene.Desktop)
+                Check(args.EndsWith("\"%V\\.\""), "background paths with trailing separators");
         }
     }
 

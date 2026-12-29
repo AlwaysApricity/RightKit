@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="Desktop" xml:space="preserve"><value>桌面空白处</value></data>
+  <data name="Background" xml:space="preserve"><value>文件夹空白处</value></data>
+  <data name="Folder" xml:space="preserve"><value>选中文件夹</value></data>
+  <data name="File" xml:space="preserve"><value>普通文件</value></data>
+  <data name="Files" xml:space="preserve"><value>文件与多选</value></data>
+  <data name="Extension" xml:space="preserve"><value>指定扩展名</value></data>
+  <data name="Drive" xml:space="preserve"><value>磁盘驱动器</value></data>
+  <data name="Computer" xml:space="preserve"><value>此电脑</value></data>
+  <data name="RecycleBin" xml:space="preserve"><value>回收站</value></data>
+  <data name="Multi" xml:space="preserve"><value>多选文件</value></data>
+  <data name="Mixed" xml:space="preserve"><value>文件与文件夹混选</value></data>
+  <data name="New" xml:space="preserve"><value>新建</value></data>
+  <data name="SendTo" xml:space="preserve"><value>发送到</value></data>
+  <data name="OpenWith" xml:space="preserve"><value>打开方式</value></data>
+  <data name="Scenes" xml:space="preserve"><value>右键位置</value></data>
+  <data name="Submenus" xml:space="preserve"><value>子菜单</value></data>
+  <data name="Appearance" xml:space="preserve"><value>菜单外观</value></data>
+  <data name="History" xml:space="preserve"><value>历史记录</value></data>
+  <data name="Settings" xml:space="preserve"><value>设置</value></data>
+  <data name="Classic" xml:space="preserve"><value>经典菜单</value></data>
+  <data name="Modern" xml:space="preserve"><value>Win 11 首层</value></data>
+  <data name="RightKit" xml:space="preserve"><value>RightKit 菜单</value></data>
+  <data name="AddCommand" xml:space="preserve"><value>添加命令</value></data>
+  <data name="NewGroup" xml:space="preserve"><value>新建分组</value></data>
+  <data name="Separator" xml:space="preserve"><value>分隔线</value></data>
+  <data name="ShowHidden" xml:space="preserve"><value>显示已隐藏项</value></data>
+  <data name="Refresh" xml:space="preserve"><value>重新扫描</value></data>
+  <data name="Undo" xml:space="preserve"><value>撤销</value></data>
+  <data name="Redo" xml:space="preserve"><value>重做</value></data>
+  <data name="Search" xml:space="preserve"><value>搜索菜单项</value></data>
+  <data name="Preview" xml:space="preserve"><value>仅预览结构</value></data>
+  <data name="ApplyMode" xml:space="preserve"><value>生效方式</value></data>
+  <data name="Staged" xml:space="preserve"><value>预览后应用</value></data>
+  <data name="Instant" xml:space="preserve"><value>即时生效</value></data>
+  <data name="Pending" xml:space="preserve"><value>有 {0} 项待应用</value></data>
+  <data name="OnePending" xml:space="preserve"><value>有 {0} 项待应用</value></data>
+  <data name="Clean" xml:space="preserve"><value>没有待应用的更改</value></data>
+  <data name="Discard" xml:space="preserve"><value>放弃更改</value></data>
+  <data name="Review" xml:space="preserve"><value>查看更改</value></data>
+  <data name="Apply" xml:space="preserve"><value>应用更改</value></data>
+  <data name="Close" xml:space="preserve"><value>关闭</value></data>
+  <data name="Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Save" xml:space="preserve"><value>保存</value></data>
+  <data name="Back" xml:space="preserve"><value>返回编辑</value></data>
+  <data name="Hidden" xml:space="preserve"><value>已隐藏</value></data>
+  <data name="Reveal" xml:space="preserve"><value>恢复显示</value></data>
+  <data name="Hide" xml:space="preserve"><value>隐藏</value></data>
+  <data name="Block" xml:space="preserve"><value>整体禁用</value></data>
+  <data name="Unblock" xml:space="preserve"><value>解除整体禁用</value></data>
+  <data name="Shared" xml:space="preserve"><value>同一扩展的入口会一起变化，其他位置也可能受影响。</value></data>
+  <data name="OpenWithWarning" xml:space="preserve"><value>更改此应用在所有文件类型中的候选状态，不更改默认程序。</value></data>
+  <data name="Locations" xml:space="preserve"><value>已知影响范围</value></data>
+  <data name="Locked" xml:space="preserve"><value>此来源暂时只读，以保留原有菜单行为。</value></data>
+  <data name="Properties" xml:space="preserve"><value>命令属性</value></data>
+  <data name="Name" xml:space="preserve"><value>显示名称</value></data>
+  <data name="Icon" xml:space="preserve"><value>图标路径</value></data>
+  <data name="Source" xml:space="preserve"><value>来源</value></data>
+  <data name="Program" xml:space="preserve"><value>程序</value></data>
+  <data name="Arguments" xml:space="preserve"><value>参数</value></data>
+  <data name="PathHint" xml:space="preserve"><value>用 {path} 传入选中对象或当前目录，自动处理路径引号。</value></data>
+  <data name="PathsHint" xml:space="preserve"><value>多选时使用 {paths} 传入全部对象。</value></data>
+  <data name="Choose" xml:space="preserve"><value>浏览</value></data>
+  <data name="Move" xml:space="preserve"><value>移动</value></data>
+  <data name="Up" xml:space="preserve"><value>上移</value></data>
+  <data name="Down" xml:space="preserve"><value>下移</value></data>
+  <data name="Parent" xml:space="preserve"><value>所属分组</value></data>
+  <data name="TopLevel" xml:space="preserve"><value>主菜单</value></data>
+  <data name="Remove" xml:space="preserve"><value>移除</value></data>
+  <data name="Rename" xml:space="preserve"><value>重命名</value></data>
+  <data name="Edit" xml:space="preserve"><value>编辑</value></data>
+  <data name="Add" xml:space="preserve"><value>添加</value></data>
+  <data name="Import" xml:space="preserve"><value>复制到 RightKit 菜单</value></data>
+  <data name="CopyHint" xml:space="preserve"><value>创建可排序的独立命令。请核对程序与参数，原入口保持不变。</value></data>
+  <data name="DragHint" xml:space="preserve"><value>拖动自定义命令排序或移入分组</value></data>
+  <data name="NoItems" xml:space="preserve"><value>此位置没有可显示的注册项</value></data>
+  <data name="NoItemsHint" xml:space="preserve"><value>这里只列出可识别的注册项。系统内置和动态命令可能不会出现。</value></data>
+  <data name="PrivateEmpty" xml:space="preserve"><value>开始整理你的菜单</value></data>
+  <data name="PrivateHint" xml:space="preserve"><value>添加命令或分组，也可从经典菜单复制已有命令。</value></data>
+  <data name="BadInput" xml:space="preserve"><value>请填写名称，选择本机的 .exe 文件，并检查参数。</value></data>
+  <data name="BadExtension" xml:space="preserve"><value>请输入有效的文件扩展名，例如 .md</value></data>
+  <data name="ChangeList" xml:space="preserve"><value>待应用的更改</value></data>
+  <data name="Safety" xml:space="preserve"><value>写入前自动备份。完成后可从历史记录撤销这一批更改。</value></data>
+  <data name="Writes" xml:space="preserve"><value>当前用户的注册表变更</value></data>
+  <data name="Applied" xml:space="preserve"><value>已保存。部分菜单需等待资源管理器刷新。</value></data>
+  <data name="LocalOnly" xml:space="preserve"><value>独立布局只保存在本机。可在设置中添加经典菜单入口。</value></data>
+  <data name="DraftPrompt" xml:space="preserve"><value>请先处理待应用的更改。</value></data>
+  <data name="Error" xml:space="preserve"><value>操作未完成，请检查输入或访问权限。</value></data>
+  <data name="Conflict" xml:space="preserve"><value>状态已变化或操作受限。请重新扫描并核对，避免覆盖其他软件的更改。</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>无法读取已保存的数据，已停止写入。</value></data>
+  <data name="Records" xml:space="preserve"><value>应用记录</value></data>
+  <data name="Restore" xml:space="preserve"><value>撤销该次更改</value></data>
+  <data name="RestoreAll" xml:space="preserve"><value>恢复全部更改</value></data>
+  <data name="RestoreHint" xml:space="preserve"><value>将从最新一批开始恢复。遇到外部冲突时停止，不覆盖其他软件的修改。</value></data>
+  <data name="Undone" xml:space="preserve"><value>已撤销</value></data>
+  <data name="EmptyHistory" xml:space="preserve"><value>尚无应用记录</value></data>
+  <data name="Language" xml:space="preserve"><value>界面语言</value></data>
+  <data name="Follow" xml:space="preserve"><value>跟随系统</value></data>
+  <data name="LanguageHint" xml:space="preserve"><value>只更改 RightKit 自有界面。自定义名称和第三方命令保留原文。</value></data>
+  <data name="Compatibility" xml:space="preserve"><value>菜单兼容性</value></data>
+  <data name="Keep" xml:space="preserve"><value>保留现有菜单外观</value></data>
+  <data name="Coexist" xml:space="preserve"><value>保留当前的外观和弹出方式。RightKit 不接管系统右键，也不修改其他菜单软件的设置。</value></data>
+  <data name="Detected" xml:space="preserve"><value>检测到安装记录，实际显示方式以资源管理器为准。</value></data>
+  <data name="NoTools" xml:space="preserve"><value>未检测到已知的菜单美化软件</value></data>
+  <data name="EnableLauncher" xml:space="preserve"><value>添加 RightKit 入口</value></data>
+  <data name="DisableLauncher" xml:space="preserve"><value>移除 RightKit 入口</value></data>
+  <data name="LauncherHint" xml:space="preserve"><value>可选。通过经典菜单中的 RightKit 打开独立菜单。仅支持单选文件、文件夹、磁盘和目录空白处。移动程序前请先移除入口。</value></data>
+  <data name="Style" xml:space="preserve"><value>菜单样式</value></data>
+  <data name="Theme" xml:space="preserve"><value>明暗模式</value></data>
+  <data name="Light" xml:space="preserve"><value>浅色</value></data>
+  <data name="Dark" xml:space="preserve"><value>深色</value></data>
+  <data name="Accent" xml:space="preserve"><value>强调色</value></data>
+  <data name="Radius" xml:space="preserve"><value>圆角</value></data>
+  <data name="Gap" xml:space="preserve"><value>菜单项间距</value></data>
+  <data name="Transparency" xml:space="preserve"><value>背景透明度</value></data>
+  <data name="Reset" xml:space="preserve"><value>还原默认样式</value></data>
+  <data name="StyleHint" xml:space="preserve"><value>仅用于 RightKit 独立菜单，不改变系统或 StartAllBack 的外观。</value></data>
+  <data name="OnlyPreview" xml:space="preserve"><value>可预览配置。此位置暂不支持独立菜单入口。</value></data>
+  <data name="Registered" xml:space="preserve"><value>注册项</value></data>
+  <data name="Custom" xml:space="preserve"><value>自定义命令</value></data>
+  <data name="Group" xml:space="preserve"><value>分组</value></data>
+  <data name="Static" xml:space="preserve"><value>静态命令</value></data>
+  <data name="Handler" xml:space="preserve"><value>经典扩展</value></data>
+  <data name="Packaged" xml:space="preserve"><value>应用包扩展</value></data>
+  <data name="ChooseFile" xml:space="preserve"><value>选择文件</value></data>
+  <data name="Menu" xml:space="preserve"><value>菜单</value></data>
+  <data name="Mode" xml:space="preserve"><value>菜单显示方式</value></data>
+  <data name="OpenEditor" xml:space="preserve"><value>打开菜单编辑器</value></data>
+  <data name="Disabled" xml:space="preserve"><value>已关闭</value></data>
+  <data name="Enabled" xml:space="preserve"><value>已启用</value></data>
+  <data name="EmptyGroup" xml:space="preserve"><value>拖入命令或添加新命令</value></data>
+  <data name="Working" xml:space="preserve"><value>正在加载菜单…</value></data>
+  <data name="BeforeValue" xml:space="preserve"><value>操作前</value></data>
+  <data name="AfterValue" xml:space="preserve"><value>应用后</value></data>
+  <data name="CurrentValue" xml:space="preserve"><value>当前状态</value></data>
+  <data name="NotPresent" xml:space="preserve"><value>不存在</value></data>
+  <data name="CopyClassic" xml:space="preserve"><value>复制到经典菜单分组</value></data>
+  <data name="CustomHint" xml:space="preserve"><value>分组和排序仅影响自建命令。共享注册项会影响多个位置。</value></data>
+  <data name="ChooseTarget" xml:space="preserve"><value>添加到</value></data>
+  <data name="NoGroup" xml:space="preserve"><value>未分组</value></data>
+  <data name="Drop" xml:space="preserve"><value>拖到这里移出分组</value></data>
+  <data name="FileType" xml:space="preserve"><value>文件类型</value></data>
+  <data name="Select" xml:space="preserve"><value>选择</value></data>
+  <data name="Reload" xml:space="preserve"><value>加载</value></data>
+  <data name="Empty" xml:space="preserve"><value>未选择命令</value></data>
+  <data name="Details" xml:space="preserve"><value>详情</value></data>
+  <data name="ControlAll" xml:space="preserve"><value>影响所有适用的文件类型</value></data>
+  <data name="PathError" xml:space="preserve"><value>该程序不存在，或参数与当前选择类型不匹配。</value></data>
+  <data name="SampleMenu" xml:space="preserve"><value>菜单示例</value></data>
+  <data name="DevTools" xml:space="preserve"><value>开发工具</value></data>
+  <data name="Open" xml:space="preserve"><value>打开</value></data>
+  <data name="OpenTerminal" xml:space="preserve"><value>在终端中打开</value></data>
+  <data name="CopyAddress" xml:space="preserve"><value>复制文件地址</value></data>
+  <data name="DropFiles" xml:space="preserve"><value>将选区拖到 RightKit.exe 打开独立菜单</value></data>
+  <data name="Visible" xml:space="preserve"><value>已显示</value></data>
+  <data name="Changes" xml:space="preserve"><value>变更详情</value></data>
+</root>

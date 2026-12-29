@@ -1,0 +1,169 @@
+using RightKit.Core;
+using System.Text.RegularExpressions;
+
+namespace RightKit.Tests;
+
+internal static class EditorTests
+{
+    public static void Run()
+    {
+        Languages();
+        SelectionArguments();
+        var directory = Directory.CreateTempSubdirectory("RightKit-editor-");
+        try
+        {
+            var store = new TransactionStore(directory.FullName, new NoRegistry());
+            LayoutRoundTrip(store);
+            BlockPreview(store);
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    private static void Check(bool condition, string description)
+    {
+        if (!condition) throw new Exception("Editor test: " + description);
+    }
+
+    private static void Throws<T>(Action action) where T : Exception
+    {
+        try { action(); }
+        catch (T) { return; }
+        throw new Exception("Expected " + typeof(T).Name);
+    }
+
+    private static void Languages()
+    {
+        var english = new Language("en");
+        Check(english.Code == "en" && english.Strings.Count > 0, "English resource set");
+        Check(Language.Resolve("en-US") == "en" && Language.Resolve("de-DE") == "en", "fallback");
+        Check(Language.Resolve("zh-CN") == "zh-Hans" && Language.Resolve("zh-Hans-HK") == "zh-Hans", "simplified");
+        foreach (var region in new[] { "zh-Hant", "zh-TW", "zh-HK", "zh-MO" })
+            Check(Language.Resolve(region) == "zh-Hant", "traditional " + region);
+        Check(english.Count(1) != english.Count(2).Replace("2", "1"), "singular vs plural");
+        foreach (string tag in new[] { "en", "zh-Hans", "zh-Hant" })
+        {
+            var language = new Language(tag);
+            Check(language.Code == tag, tag + " explicit preference");
+            Check(english.Strings.Keys.ToHashSet().SetEquals(language.Strings.Keys), tag + " keys");
+            foreach (var (key, value) in language.Strings)
+            {
+                Check(!string.IsNullOrWhiteSpace(value), tag + " empty " + key);
+                Check(Tokens(value).SequenceEqual(Tokens(english[key])), tag + " token mismatch in " + key);
+            }
+            foreach (int count in new[] { 0, 1, 2, 100 })
+                Check(language.Count(count).Contains(count.ToString()), tag + " numeric substitution");
+        }
+
+        static IEnumerable<string> Tokens(string text) =>
+            Regex.Matches(text, @"\{[^{}]+\}").Select(m => m.Value).Order(StringComparer.Ordinal);
+    }
+
+    private static MenuEntry Entry(string name, EntryKind kind = EntryKind.Custom) => new()
+    {
+        Id = Guid.NewGuid().ToString("N"), Name = name, Scene = Scene.Folder, Surface = Surface.RightKit,
+        Kind = kind, Caps = Capability.Move | Capability.Hide | Capability.Rename | Capability.Edit,
+        Program = Environment.ProcessPath!, Arguments = "{path}"
+    };
+
+    private static void SelectionArguments()
+    {
+        var item = Entry("test");
+        string[] selection = [@"C:\工作 目录\A & B.md", @"C:\项目 (1)\数据"];
+        // Inspect ProcessStartInfo only. Never call Process.Start.
+        var info = Launcher.Prepare(item with { Arguments = "--flag \"two words\" {paths}" }, selection);
+        Check(!info.UseShellExecute && info.ArgumentList.SequenceEqual(["--flag", "two words", .. selection]),
+            "all paths retained as distinct arguments");
+        var exe = Environment.ProcessPath!;
+        var folder = AppContext.BaseDirectory;
+        Check(Launcher.Classify([exe]) == Scene.File, "drop file");
+        Check(Launcher.Classify([folder]) == Scene.Folder, "drop folder");
+        Check(Launcher.Classify([exe, exe]) == Scene.Multi, "drop files");
+        Check(Launcher.Classify([exe, folder]) == Scene.Mixed, "drop mixed");
+        Check(Launcher.Classify([exe, @"\\host\app.exe"]) == null, "reject incomplete selections");
+        Check(Launcher.Prepare(item with { Arguments = "--cd={path}" }, [selection[0]])
+            .ArgumentList.Single() == "--cd=" + selection[0], "Git directory parameter");
+        Throws<ArgumentException>(() => Launcher.Prepare(item, selection));
+        Throws<ArgumentException>(() => Launcher.Prepare(item, []));
+        Throws<ArgumentException>(() => Launcher.Prepare(item with { Arguments = "partial={path}" }, [selection[0]]));
+        Throws<InvalidOperationException>(() => Launcher.Prepare(item with { Hidden = true }, [selection[0]]));
+        Throws<InvalidOperationException>(() => Launcher.Prepare(item with { Program = @"\\host\app.exe" }, selection));
+    }
+
+    private static void LayoutRoundTrip(TransactionStore store)
+    {
+        var editor = new Editor(store);
+        var group = Entry("开发工具", EntryKind.Group);
+        var first = Entry("編輯器");
+        var second = Entry("Second");
+        var other = Entry("Desktop") with { Scene = Scene.Desktop };
+        foreach (var row in new[] { group, first, second, other }) editor.Add(row);
+        editor.Move(first, group.Id);
+        editor.Move(second, group.Id, first.Id);
+        IEnumerable<string> Order() => editor.Current.Layout.Entries(Scope.Of(group))
+            .Where(r => r.ParentId == group.Id).Select(r => r.Id);
+        Check(Order().SequenceEqual([second.Id, first.Id]), "drop before item");
+        editor.Undo();
+        Check(editor.CanRedo && Order().SequenceEqual([first.Id]), "undo");
+        editor.Redo();
+        editor.Move(second, group.Id, first.Id, below: true);
+        Check(Order().SequenceEqual([first.Id, second.Id]), "drop after item");
+        Throws<InvalidOperationException>(() => editor.Move(first, other.Id));
+        Throws<InvalidOperationException>(() => editor.Add(first));
+        editor.Remove(group);
+        Check(!editor.Current.Layout.Items.Any(x => x.ParentId == group.Id), "ungroup children");
+        editor.Undo();
+        var style = new Appearance(2, 1, 16, 8, 12);
+        editor.SetStyle(style);
+        Check(!editor.CanRedo && editor.Dirty && editor.Current.Writes.Count == 0, "private draft");
+        Check(store.ReadLayout().Length == 0 && store.History().Count == 0, "no early writes");
+        editor.Apply();
+        var restored = new Editor(store);
+        var saved = restored.Applied;
+        Check(saved.Style == style && saved.Entries(Scope.Of(other)).Single().Id == other.Id, "restart");
+        Check(saved.Items.Single(r => r.Id == first.Id) is { Name: "編輯器", Arguments: "{path}" },
+            "verbatim user data");
+        Check(!restored.Dirty && store.History().Count == 1, "one batch");
+        restored.Update(group, group with { Name = "temporary" }, "Rename");
+        restored.Discard();
+        Check(restored.Current.Layout.Items.Single(i => i.Id == group.Id).Name == group.Name, "discard");
+        store.Undo(store.History().Single().Id);
+        restored.Reload();
+        Check(restored.Applied.Items.Count == 0 && store.History().Single().Undone, "restore original layout");
+        Throws<InvalidDataException>(() => Layout.Parse("""{"Version":999}"""));
+    }
+
+    private static void BlockPreview(TransactionStore store)
+    {
+        // Use a fresh ID only for a read-only block-state check. The draft is discarded.
+        var editor = new Editor(store);
+        var original = Entry("A", EntryKind.Handler) with
+        {
+            Surface = Surface.Classic, Clsid = Guid.NewGuid().ToString("D"), Caps = Capability.Block
+        };
+        var second = original with { Id = "other", Name = "B", Scene = Scene.File, Surface = Surface.Modern };
+        editor.Update(original, original with { Hidden = true }, "Block");
+        Check(editor.Preview(second) is { Name: "B", Hidden: true }, "shared block preview");
+        Check(editor.Current.Writes.Count == 1, "one CLSID switch");
+        editor.Undo();
+        Check(!editor.Preview(second).Hidden && !editor.Dirty, "undo shared block");
+        editor.Discard();
+        var verb = Entry("Repo", EntryKind.Static) with
+        {
+            Surface = Surface.Classic, Scene = Scene.File, Id = @"classic:*\shell\RightKitFixture",
+            Source = @"HKCU\Software\Classes\*\shell\RightKitFixture", Caps = Capability.Rename
+        };
+        editor.Update(verb, verb with { Name = "Renamed" }, "Edit");
+        var byType = verb with { Extension = ".md", Scene = Scene.Extension };
+        Check(editor.Preview(byType) is { Extension: ".md", Scene: Scene.Extension, Name: "Renamed" },
+            "cross-scene overlay preserves the selected file type");
+        editor.Discard();
+    }
+
+    private sealed class NoRegistry : ITransactionRegistry
+    {
+        public RegistrySnapshot Read(string path, string name) => throw new InvalidOperationException("Unexpected registry read.");
+        public bool KeyExists(string path) => throw new InvalidOperationException("Unexpected registry lookup.");
+        public void Write(string path, string name, RegistrySnapshot value) => throw new InvalidOperationException("Unexpected registry write.");
+        public void PruneEmptyKey(string path) => throw new InvalidOperationException("Unexpected registry cleanup.");
+    }
+}

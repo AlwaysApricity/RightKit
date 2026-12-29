@@ -1,0 +1,223 @@
+using System.Text.Json;
+
+namespace RightKit.Core;
+
+public sealed record Appearance(int Theme = 0, int Color = 0, int Radius = 12, int Gap = 6, int Transparency = 6);
+
+public sealed record Layout
+{
+    public int Version { get; init; } = 1;
+    public Appearance Style { get; init; } = new();
+    public List<MenuEntry> Items { get; init; } = [];
+    public string Launcher { get; init; } = "";
+
+    public static Layout Parse(string json)
+    {
+        if (string.IsNullOrEmpty(json)) return new();
+        var layout = JsonSerializer.Deserialize<Layout>(json);
+        if (layout is not { Version: 1, Style: not null, Items: not null })
+            throw new InvalidDataException("Layout");
+        return layout;
+    }
+
+    public IEnumerable<MenuEntry> Entries(Scope scope) => Items.Where(x => Scope.Of(x) == scope);
+}
+
+public readonly record struct Scope(Scene Scene, Surface Surface, string Extension)
+{
+    public static Scope Of(MenuEntry entry) => new(entry.Scene, entry.Surface, entry.Extension);
+}
+
+public record Change(string Action, string Name, Scene? Scene);
+public record EditPair(MenuEntry Before, MenuEntry After);
+public sealed record Draft(Layout Layout, Dictionary<string, EditPair> Changes, List<Change> Steps)
+{
+    public IReadOnlyList<RegistryEdit> Writes { get; init; } = [];
+}
+
+/// <summary>Stages menu operations without modifying Explorer. All persistence goes through TransactionStore.</summary>
+public sealed class Editor
+{
+    private readonly TransactionStore store;
+    private readonly Stack<Draft> undo = new();
+    private readonly Stack<Draft> redo = new();
+    private Layout applied;
+    private string originalJson;
+    public Draft Current { get; private set; }
+    public bool Dirty => Current.Steps.Count > 0;
+    public bool CanRedo => redo.Count > 0;
+    public Layout Applied => applied;
+
+    public Editor(TransactionStore store)
+    {
+        this.store = store;
+        originalJson = store.ReadLayout();
+        applied = Layout.Parse(originalJson);
+        Current = new(applied, new(StringComparer.OrdinalIgnoreCase), []);
+    }
+
+    public void Reload()
+    {
+        var text = store.ReadLayout();
+        var layout = Layout.Parse(text);
+        originalJson = text;
+        applied = layout;
+        Discard();
+    }
+
+    public void Discard()
+    {
+        Current = new(applied, new(StringComparer.OrdinalIgnoreCase), []);
+        undo.Clear();
+        redo.Clear();
+    }
+
+    public void Undo()
+    {
+        if (!undo.TryPop(out var old)) return;
+        redo.Push(Current);
+        Current = old;
+    }
+
+    public void Redo()
+    {
+        if (!redo.TryPop(out var next)) return;
+        undo.Push(Current);
+        Current = next;
+    }
+
+    public static string Identity(MenuEntry item) =>
+        item.Can(Capability.Block) && Guid.TryParse(item.Clsid, out var id) ? "block:" + id.ToString("N") : item.Id;
+
+    public MenuEntry Preview(MenuEntry item)
+    {
+        if (!Current.Changes.TryGetValue(Identity(item), out var pair)) return item;
+        return item.Can(Capability.Block)
+            ? item with { Hidden = pair.After.Hidden }
+            : item with { Hidden = pair.After.Hidden, Name = pair.After.Name, Icon = pair.After.Icon };
+    }
+
+    public void Update(MenuEntry before, MenuEntry after, string action)
+    {
+        if (before.Id != after.Id || before.Kind != after.Kind || before.Surface != after.Surface)
+            throw new ArgumentException(nameof(after));
+        if (before == after) return;
+        if (before.IsCustom)
+        {
+            Replace(Scope.Of(before), items =>
+            {
+                var index = items.FindIndex(i => i.Id == before.Id);
+                if (index < 0) throw new InvalidOperationException("Missing");
+                items[index] = after;
+            }, new(action, after.Name, after.Scene));
+            return;
+        }
+        var changes = new Dictionary<string, EditPair>(Current.Changes, StringComparer.OrdinalIgnoreCase);
+        var key = Identity(before);
+        var source = changes.TryGetValue(key, out var pending) ? pending.Before : before;
+        var target = source with { Hidden = after.Hidden, Name = after.Name, Icon = after.Icon };
+        if (source.Can(Capability.Block)) target = source with { Hidden = after.Hidden };
+        if (target == source) changes.Remove(key);
+        else changes[key] = new(source, target);
+        Stage(Current with { Changes = changes }, new(action, before.Name, before.Scene));
+    }
+
+    public void SetStyle(Appearance style)
+    {
+        if (style == Current.Layout.Style) return;
+        Stage(Current with { Layout = Current.Layout with { Style = style } }, new("Appearance", "", null));
+    }
+
+    public void SetLauncher(string program)
+    {
+        if (program == Current.Layout.Launcher) return;
+        Stage(Current with { Layout = Current.Layout with { Launcher = program } },
+            new(program.Length > 0 ? "EnableLauncher" : "DisableLauncher", "", null));
+    }
+
+    public void Add(MenuEntry item) => Replace(Scope.Of(item), items => items.Add(item), new("Add", item.Name, item.Scene));
+
+    public void Remove(MenuEntry item) => Replace(Scope.Of(item), items =>
+    {
+        for (int i = 0; i < items.Count; i++)
+            if (items[i].ParentId == item.Id) items[i] = items[i] with { ParentId = "" };
+        items.RemoveAll(i => i.Id == item.Id);
+    }, new("Remove", item.Name, item.Scene));
+
+    public void Move(MenuEntry item, string parent, string? targetId = null, bool below = false)
+    {
+        if (item.Id == targetId || item.Id == parent) return;
+        Replace(Scope.Of(item), items =>
+        {
+            var existing = items.Single(i => i.Id == item.Id);
+            items.Remove(existing);
+            var index = targetId == null ? items.Count : items.FindIndex(i => i.Id == targetId && i.ParentId == parent);
+            if (index < 0) throw new InvalidOperationException("Missing");
+            items.Insert(index + (below && index < items.Count ? 1 : 0), existing with { ParentId = parent });
+        }, new("Move", item.Name, item.Scene));
+    }
+
+    private void Replace(Scope scope, Action<List<MenuEntry>> mutate, Change step)
+    {
+        var items = Current.Layout.Entries(scope).ToList();
+        mutate(items);
+        if (items.Any(i => !i.IsCustom || i.Id.Length == 0 || Scope.Of(i) != scope ||
+            (i.ParentId != "" && (i.Kind == EntryKind.Group || !items.Any(p => p.Id == i.ParentId && p.Kind == EntryKind.Group)))))
+            throw new InvalidOperationException("Invalid group");
+        var all = Current.Layout.Items.Where(i => Scope.Of(i) != scope).Concat(items).ToList();
+        if (all.Select(x => x.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count() != all.Count)
+            throw new InvalidOperationException("Duplicate ID");
+        Stage(Current with { Layout = Current.Layout with { Items = all } }, step);
+    }
+
+    private void Stage(Draft next, Change step)
+    {
+        var plans = new List<RegistryEdit>();
+        foreach (var pair in next.Changes.Values)
+            plans.AddRange(pair.Before.Can(Capability.Block)
+                ? ModernMenus.PlanBlock(pair.Before, pair.After.Hidden)
+                : ClassicMenus.Plan(pair.Before, pair.After));
+
+        foreach (var scope in applied.Items.Concat(next.Layout.Items).Select(Scope.Of).Distinct())
+        {
+            if (scope.Surface != Surface.Classic) continue;
+            var before = applied.Entries(scope).ToArray();
+            var after = next.Layout.Entries(scope).ToArray();
+            if (!before.SequenceEqual(after)) plans.AddRange(ClassicMenus.PlanCustom(scope.Scene, scope.Extension, before, after));
+        }
+        if (next.Layout.Launcher != applied.Launcher)
+            plans.AddRange(Launcher.Plan(applied.Launcher, next.Layout.Launcher));
+
+        // Keep the first observed value even if the user re-edits the same field.
+        var old = Current.Writes.ToDictionary(Key, StringComparer.OrdinalIgnoreCase);
+        var writes = plans.GroupBy(Key, StringComparer.OrdinalIgnoreCase).Select(group =>
+        {
+            var edit = group.Last();
+            if (group.Any(other => other.Value != edit.Value || other.Expand != edit.Expand || other.DWord != edit.DWord))
+                throw new InvalidOperationException("Conflicting edits");
+            return old.TryGetValue(group.Key, out var captured)
+                ? captured with { Value = edit.Value, Expand = edit.Expand, DWord = edit.DWord } : TransactionStore.Capture(edit);
+        }).ToArray();
+
+        undo.Push(Current);
+        redo.Clear();
+        Current = next with { Steps = [.. Current.Steps, step], Writes = writes };
+    }
+
+    private static string Key(RegistryEdit edit) => edit.Path + "\0" + edit.Name;
+
+    public void Apply()
+    {
+        if (!Dirty) return;
+        string updated = Current.Layout == applied ? originalJson : JsonSerializer.Serialize(Current.Layout);
+        if (updated != originalJson || Current.Writes.Count > 0)
+        {
+            foreach (var pair in Current.Changes.Values) ClassicMenus.Verify(pair, false);
+            store.Apply(JsonSerializer.Serialize(Current.Steps), originalJson, updated, Current.Writes, () =>
+            {
+                foreach (var pair in Current.Changes.Values) ClassicMenus.Verify(pair, true);
+            });
+        }
+        Reload();
+    }
+}

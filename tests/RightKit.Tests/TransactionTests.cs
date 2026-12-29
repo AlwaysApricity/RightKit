@@ -20,6 +20,17 @@ public static class TransactionTests
         Isolated(RecoverAfterCommit);
         Isolated(RejectBadPlans);
         Isolated(BackupRequired);
+        Isolated(FailedEffectiveCheck);
+    }
+
+    private static void FailedEffectiveCheck(TransactionStore store, MemoryRegistry registry, string path)
+    {
+        registry.Write(Verb, "MUIVerb", new("Original"));
+        Throws<InvalidOperationException>(() => store.Apply("merged view", "", "{}",
+            [new(Verb, "MUIVerb", "Edited")], () => throw new InvalidOperationException("Masked")));
+        Equal(new RegistrySnapshot("Original"), registry.Read(Verb, "MUIVerb"));
+        Equal("", store.ReadLayout());
+        Equal(0, store.History().Count);
     }
 
     private static void ApplyUndo(TransactionStore store, MemoryRegistry registry, string path)

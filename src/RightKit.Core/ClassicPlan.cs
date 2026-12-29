@@ -25,7 +25,7 @@ public static partial class ClassicMenus
             (original.Icon != updated.Icon && !original.Can(Capability.Icon)))
             throw new InvalidOperationException(nameof(Capability));
 
-        if (original.Kind is EntryKind.New or EntryKind.OpenWith)
+        if (original.Kind is EntryKind.New or EntryKind.OpenWith or EntryKind.SendTo)
             return PlanSpecial(original, updated);
 
         const string prefix = "classic:";
@@ -235,7 +235,9 @@ public static partial class ClassicMenus
                 throw new ArgumentException(nameof(row.Arguments));
             string parameter = scene switch
             {
-                Scene.Desktop or Scene.Background => "\"%V\"",
+                // A trailing backslash can escape the closing quote during argv parsing.
+                // Append the current-directory segment for both root and non-root paths.
+                Scene.Desktop or Scene.Background => "\"%V\\.\"",
                 Scene.Drive => "\"%1.\"",
                 _ => "\"%1\""
             };

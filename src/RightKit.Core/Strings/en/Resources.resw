@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="Desktop" xml:space="preserve"><value>Desktop background</value></data>
+  <data name="Background" xml:space="preserve"><value>Folder background</value></data>
+  <data name="Folder" xml:space="preserve"><value>Selected folder</value></data>
+  <data name="File" xml:space="preserve"><value>All files</value></data>
+  <data name="Files" xml:space="preserve"><value>Files and selections</value></data>
+  <data name="Extension" xml:space="preserve"><value>File type</value></data>
+  <data name="Drive" xml:space="preserve"><value>Drives</value></data>
+  <data name="Computer" xml:space="preserve"><value>This PC</value></data>
+  <data name="RecycleBin" xml:space="preserve"><value>Recycle Bin</value></data>
+  <data name="Multi" xml:space="preserve"><value>Multiple files</value></data>
+  <data name="Mixed" xml:space="preserve"><value>Files and folders</value></data>
+  <data name="New" xml:space="preserve"><value>New</value></data>
+  <data name="SendTo" xml:space="preserve"><value>Send to</value></data>
+  <data name="OpenWith" xml:space="preserve"><value>Open with</value></data>
+  <data name="Scenes" xml:space="preserve"><value>Locations</value></data>
+  <data name="Submenus" xml:space="preserve"><value>Submenus</value></data>
+  <data name="Appearance" xml:space="preserve"><value>Appearance</value></data>
+  <data name="History" xml:space="preserve"><value>History</value></data>
+  <data name="Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Classic" xml:space="preserve"><value>Classic</value></data>
+  <data name="Modern" xml:space="preserve"><value>Win 11 top level</value></data>
+  <data name="RightKit" xml:space="preserve"><value>RightKit menu</value></data>
+  <data name="AddCommand" xml:space="preserve"><value>Add command</value></data>
+  <data name="NewGroup" xml:space="preserve"><value>New group</value></data>
+  <data name="Separator" xml:space="preserve"><value>Separator</value></data>
+  <data name="ShowHidden" xml:space="preserve"><value>Show hidden</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Rescan</value></data>
+  <data name="Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="Redo" xml:space="preserve"><value>Redo</value></data>
+  <data name="Search" xml:space="preserve"><value>Search commands</value></data>
+  <data name="Preview" xml:space="preserve"><value>Structure preview</value></data>
+  <data name="ApplyMode" xml:space="preserve"><value>Apply mode</value></data>
+  <data name="Staged" xml:space="preserve"><value>Review first</value></data>
+  <data name="Instant" xml:space="preserve"><value>Apply immediately</value></data>
+  <data name="Pending" xml:space="preserve"><value>{0} changes pending</value></data>
+  <data name="OnePending" xml:space="preserve"><value>{0} change pending</value></data>
+  <data name="Clean" xml:space="preserve"><value>No pending changes</value></data>
+  <data name="Discard" xml:space="preserve"><value>Discard</value></data>
+  <data name="Review" xml:space="preserve"><value>Review changes</value></data>
+  <data name="Apply" xml:space="preserve"><value>Apply changes</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Back" xml:space="preserve"><value>Back to editor</value></data>
+  <data name="Hidden" xml:space="preserve"><value>Hidden</value></data>
+  <data name="Reveal" xml:space="preserve"><value>Show</value></data>
+  <data name="Hide" xml:space="preserve"><value>Hide</value></data>
+  <data name="Block" xml:space="preserve"><value>Disable entire extension</value></data>
+  <data name="Unblock" xml:space="preserve"><value>Enable entire extension</value></data>
+  <data name="Shared" xml:space="preserve"><value>This affects all commands from the same extension, possibly in other locations.</value></data>
+  <data name="OpenWithWarning" xml:space="preserve"><value>Affects all file types without changing the default app.</value></data>
+  <data name="Locations" xml:space="preserve"><value>Known locations</value></data>
+  <data name="Locked" xml:space="preserve"><value>Read-only to preserve existing menu behavior.</value></data>
+  <data name="Properties" xml:space="preserve"><value>Properties</value></data>
+  <data name="Name" xml:space="preserve"><value>Display name</value></data>
+  <data name="Icon" xml:space="preserve"><value>Icon path</value></data>
+  <data name="Source" xml:space="preserve"><value>Source</value></data>
+  <data name="Program" xml:space="preserve"><value>Program</value></data>
+  <data name="Arguments" xml:space="preserve"><value>Arguments</value></data>
+  <data name="PathHint" xml:space="preserve"><value>Use {path} for the selection or current folder. Quoting is automatic.</value></data>
+  <data name="PathsHint" xml:space="preserve"><value>Use {paths} to pass the entire selection.</value></data>
+  <data name="Choose" xml:space="preserve"><value>Browse</value></data>
+  <data name="Move" xml:space="preserve"><value>Move</value></data>
+  <data name="Up" xml:space="preserve"><value>Move up</value></data>
+  <data name="Down" xml:space="preserve"><value>Move down</value></data>
+  <data name="Parent" xml:space="preserve"><value>Group</value></data>
+  <data name="TopLevel" xml:space="preserve"><value>Top level</value></data>
+  <data name="Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="Rename" xml:space="preserve"><value>Rename</value></data>
+  <data name="Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="Add" xml:space="preserve"><value>Add</value></data>
+  <data name="Import" xml:space="preserve"><value>Copy to RightKit menu</value></data>
+  <data name="CopyHint" xml:space="preserve"><value>Review the program and arguments. The original command stays in place.</value></data>
+  <data name="DragHint" xml:space="preserve"><value>Drag your commands to reorder or group them</value></data>
+  <data name="NoItems" xml:space="preserve"><value>No matching registrations</value></data>
+  <data name="NoItemsHint" xml:space="preserve"><value>Only recognized registrations are listed. Built-in or dynamic commands may be absent.</value></data>
+  <data name="PrivateEmpty" xml:space="preserve"><value>Build your menu</value></data>
+  <data name="PrivateHint" xml:space="preserve"><value>Add a command or group, or copy a command from Classic.</value></data>
+  <data name="BadInput" xml:space="preserve"><value>Enter a name, choose a local .exe file and check the arguments.</value></data>
+  <data name="BadExtension" xml:space="preserve"><value>Enter a file extension such as .md</value></data>
+  <data name="ChangeList" xml:space="preserve"><value>Pending changes</value></data>
+  <data name="Safety" xml:space="preserve"><value>A backup is created before applying. You can undo the batch in History.</value></data>
+  <data name="Writes" xml:space="preserve"><value>Current user registry changes</value></data>
+  <data name="Applied" xml:space="preserve"><value>Saved. Some menus may need Explorer to refresh.</value></data>
+  <data name="LocalOnly" xml:space="preserve"><value>Local layout only. Add the Classic menu shortcut in Settings.</value></data>
+  <data name="DraftPrompt" xml:space="preserve"><value>Resolve pending changes first.</value></data>
+  <data name="Error" xml:space="preserve"><value>Operation failed. Check the values or access permissions.</value></data>
+  <data name="Conflict" xml:space="preserve"><value>The state changed or this action is restricted. Rescan before retrying.</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>Saved data could not be read. Writes are disabled.</value></data>
+  <data name="Records" xml:space="preserve"><value>Applied changes</value></data>
+  <data name="Restore" xml:space="preserve"><value>Undo this change</value></data>
+  <data name="RestoreAll" xml:space="preserve"><value>Restore all changes</value></data>
+  <data name="RestoreHint" xml:space="preserve"><value>Restore newest first. Stop on conflicts without overwriting other changes.</value></data>
+  <data name="Undone" xml:space="preserve"><value>Undone</value></data>
+  <data name="EmptyHistory" xml:space="preserve"><value>No changes applied yet</value></data>
+  <data name="Language" xml:space="preserve"><value>Display language</value></data>
+  <data name="Follow" xml:space="preserve"><value>Use system language</value></data>
+  <data name="LanguageHint" xml:space="preserve"><value>Only RightKit text changes. Custom names and third-party titles are preserved.</value></data>
+  <data name="Compatibility" xml:space="preserve"><value>Menu compatibility</value></data>
+  <data name="Keep" xml:space="preserve"><value>Keep current menu appearance</value></data>
+  <data name="Coexist" xml:space="preserve"><value>Keep the existing look and behavior. RightKit does not intercept right-clicks or change other menu tools.</value></data>
+  <data name="Detected" xml:space="preserve"><value>Installation detected. Explorer determines the actual appearance.</value></data>
+  <data name="NoTools" xml:space="preserve"><value>No known menu customization tools detected</value></data>
+  <data name="EnableLauncher" xml:space="preserve"><value>Add RightKit shortcut</value></data>
+  <data name="DisableLauncher" xml:space="preserve"><value>Remove RightKit shortcut</value></data>
+  <data name="LauncherHint" xml:space="preserve"><value>Optional Classic menu shortcut for a file, folder, drive or folder background. Remove it before moving the app.</value></data>
+  <data name="Style" xml:space="preserve"><value>Menu style</value></data>
+  <data name="Theme" xml:space="preserve"><value>Theme</value></data>
+  <data name="Light" xml:space="preserve"><value>Light</value></data>
+  <data name="Dark" xml:space="preserve"><value>Dark</value></data>
+  <data name="Accent" xml:space="preserve"><value>Accent color</value></data>
+  <data name="Radius" xml:space="preserve"><value>Corner radius</value></data>
+  <data name="Gap" xml:space="preserve"><value>Item spacing</value></data>
+  <data name="Transparency" xml:space="preserve"><value>Background transparency</value></data>
+  <data name="Reset" xml:space="preserve"><value>Reset style</value></data>
+  <data name="StyleHint" xml:space="preserve"><value>Applies only to the RightKit menu. Windows and StartAllBack keep their appearance.</value></data>
+  <data name="OnlyPreview" xml:space="preserve"><value>Preview only. The separate shortcut is unavailable here.</value></data>
+  <data name="Registered" xml:space="preserve"><value>Registrations</value></data>
+  <data name="Custom" xml:space="preserve"><value>Custom command</value></data>
+  <data name="Group" xml:space="preserve"><value>Group</value></data>
+  <data name="Static" xml:space="preserve"><value>Static command</value></data>
+  <data name="Handler" xml:space="preserve"><value>Classic extension</value></data>
+  <data name="Packaged" xml:space="preserve"><value>Packaged extension</value></data>
+  <data name="ChooseFile" xml:space="preserve"><value>Choose file</value></data>
+  <data name="Menu" xml:space="preserve"><value>Menu</value></data>
+  <data name="Mode" xml:space="preserve"><value>Menu display mode</value></data>
+  <data name="OpenEditor" xml:space="preserve"><value>Open editor</value></data>
+  <data name="Disabled" xml:space="preserve"><value>Off</value></data>
+  <data name="Enabled" xml:space="preserve"><value>On</value></data>
+  <data name="EmptyGroup" xml:space="preserve"><value>Drag in or add a command</value></data>
+  <data name="Working" xml:space="preserve"><value>Loading menus…</value></data>
+  <data name="BeforeValue" xml:space="preserve"><value>Before</value></data>
+  <data name="AfterValue" xml:space="preserve"><value>After</value></data>
+  <data name="CurrentValue" xml:space="preserve"><value>Current</value></data>
+  <data name="NotPresent" xml:space="preserve"><value>Not present</value></data>
+  <data name="CopyClassic" xml:space="preserve"><value>Copy into a Classic group</value></data>
+  <data name="CustomHint" xml:space="preserve"><value>Reorder your own commands. Shared registrations affect several locations.</value></data>
+  <data name="ChooseTarget" xml:space="preserve"><value>Add to</value></data>
+  <data name="NoGroup" xml:space="preserve"><value>Ungrouped</value></data>
+  <data name="Drop" xml:space="preserve"><value>Drop here to ungroup</value></data>
+  <data name="FileType" xml:space="preserve"><value>File type</value></data>
+  <data name="Select" xml:space="preserve"><value>Select</value></data>
+  <data name="Reload" xml:space="preserve"><value>Load</value></data>
+  <data name="Empty" xml:space="preserve"><value>No command selected</value></data>
+  <data name="Details" xml:space="preserve"><value>Details</value></data>
+  <data name="ControlAll" xml:space="preserve"><value>All applicable file types</value></data>
+  <data name="PathError" xml:space="preserve"><value>The program is missing or the arguments do not match this selection.</value></data>
+  <data name="SampleMenu" xml:space="preserve"><value>Sample menu</value></data>
+  <data name="DevTools" xml:space="preserve"><value>Developer tools</value></data>
+  <data name="Open" xml:space="preserve"><value>Open</value></data>
+  <data name="OpenTerminal" xml:space="preserve"><value>Open in Terminal</value></data>
+  <data name="CopyAddress" xml:space="preserve"><value>Copy as path</value></data>
+  <data name="DropFiles" xml:space="preserve"><value>Drop your selection onto RightKit.exe</value></data>
+  <data name="Visible" xml:space="preserve"><value>Visible</value></data>
+  <data name="Changes" xml:space="preserve"><value>Change details</value></data>
+</root>

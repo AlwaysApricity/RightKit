@@ -70,7 +70,8 @@ public sealed class TransactionStore
         return result;
     }
 
-    public void Apply(string label, string expectedLayout, string newLayout, IReadOnlyList<RegistryEdit> edits)
+    public void Apply(string label, string expectedLayout, string newLayout, IReadOnlyList<RegistryEdit> edits,
+        Action? verify = null)
     {
         ArgumentNullException.ThrowIfNull(label);
         ArgumentNullException.ThrowIfNull(expectedLayout);
@@ -111,7 +112,7 @@ public sealed class TransactionStore
         var item = new HistoryItem(id, label, DateTimeOffset.UtcNow, false, changes.Count + (layoutChanged ? 1 : 0));
         var batch = new Backup(item, [.. changes], layoutChanged ? expectedLayout : null,
             layoutChanged ? newLayout : null, Missing(changes));
-        Execute(new(batch, false, 0, batch.CreatedKeys), records);
+        Execute(new(batch, false, 0, batch.CreatedKeys), records, verify);
     }
 
     public void Undo(string id)
@@ -185,7 +186,7 @@ public sealed class TransactionStore
             throw Conflict(change.Path, change.Name);
     }
 
-    private void Execute(Journal journal, List<Backup> history)
+    private void Execute(Journal journal, List<Backup> history, Action? verify = null)
     {
         var steps = Steps(journal);
         var batch = journal.Batch;
@@ -221,6 +222,9 @@ public sealed class TransactionStore
                 WriteLayout(newLayout);
                 if (ReadLayout() != newLayout) throw Conflict(_layout);
             }
+            // A valid HKCU write can still be masked in the merged shell view.
+            // Verify the visible registration while rollback is still possible.
+            verify?.Invoke();
             Save(target, committed);
         }
         catch
