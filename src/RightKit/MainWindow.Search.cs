@@ -21,7 +21,7 @@ public sealed partial class MainWindow
     private async void FindMenus()
     {
         var token = BeginRead();
-        var page = new Grid { RowSpacing = 11 };
+        var page = new Grid { RowSpacing = 12 };
         page.RowDefinitions.Add(new() { Height = GridLength.Auto });
         page.RowDefinitions.Add(new() { Height = GridLength.Auto });
         page.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) });
@@ -75,7 +75,7 @@ public sealed partial class MainWindow
         fileControls.Children.Add(Btn("Reload", SetType, "\uE72A", small: true));
         PageTitle.Children.Add(fileControls);
 
-        var content = HistoryColumns(Card(list, 6), Card(details, compact ? 13 : 18), .46);
+        var content = HistoryColumns(Card(list, 8), Card(details, compact ? 16 : 20), .46);
         Grid.SetRow(content, 2);
         page.Children.Add(content);
         var progress = new ProgressRing { IsActive = true, Width = 36, Height = 36 };
@@ -160,43 +160,44 @@ public sealed partial class MainWindow
         try
         {
             var draft = editor.Current;
-            var panel = Stack();
-            var options = Stack(spacing: 5);
+            var panel = Stack(spacing: 12);
+            var options = Stack(spacing: 8);
+            var scroll = Scroll(options);
             var choices = new List<(CheckBox Box, MenuEntry Entry)>();
-            var dialog = new ContentDialog
-            {
-                XamlRoot = Root.XamlRoot, Title = T("FindBatch"), CloseButtonText = T("Cancel"),
-                PrimaryButtonText = T("Review"), DefaultButton = ContentDialogButton.Close
-            };
+            var dialog = CreateDialog(T("FindBatch"), T("Review"), panel,
+                defaultButton: ContentDialogButton.Close, choices: scroll);
             bool hide = candidates.Any(e => !e.Hidden);
             void ShowChoices()
             {
                 choices.Clear();
                 options.Children.Clear();
+                if (scroll.IsLoaded) scroll.ChangeView(null, 0, null, true);
                 dialog.IsPrimaryButtonEnabled = false;
                 foreach (var entry in candidates.Where(e => e.Hidden != hide))
                 {
-                    var info = Stack(spacing: 3);
-                    info.Children.Add(Text(entry.Name, 15, true, Ink, true));
-                    info.Children.Add(Text(string.Join(" / ", entry.Locations.Select(T)), 13, false, Teal, true));
-                    info.Children.Add(Text(entry.Source, 12, false, Muted, true));
-                    var box = new CheckBox { Content = info, HorizontalAlignment = HorizontalAlignment.Stretch };
-                    Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, entry.Name + " " + entry.Source);
+                    var info = Stack(spacing: 4);
+                    var locations = string.Join(" / ", entry.Locations.Select(T));
+                    info.Children.Add(DialogText(entry.Name, true));
+                    info.Children.Add(DialogText(locations, color: Teal));
+                    info.Children.Add(DialogText(entry.Source, color: Muted));
+                    var box = new CheckBox
+                    {
+                        Content = info, HorizontalAlignment = HorizontalAlignment.Stretch,
+                        HorizontalContentAlignment = HorizontalAlignment.Stretch
+                    };
+                    Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, $"{entry.Name} · {locations} · {entry.Source}");
                     box.Click += (_, _) => dialog.IsPrimaryButtonEnabled = choices.Any(c => c.Box.IsChecked == true);
                     options.Children.Add(box);
                     choices.Add((box, entry));
                 }
             }
-            panel.Children.Add(Text(T("BatchHint"), 14, false, Muted, true));
+            panel.Children.Add(DialogText(T("BatchHint"), color: Muted));
             var mode = Combo([T("BatchHide"), T("BatchReveal")], hide ? 0 : 1, i => { hide = i == 0; ShowChoices(); });
+            mode.HorizontalAlignment = HorizontalAlignment.Stretch;
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(mode, T("FindBatch"));
             mode.IsEnabled = candidates.Any(e => e.Hidden) && candidates.Any(e => !e.Hidden);
             panel.Children.Add(mode);
-            var scroll = Scroll(options);
-            scroll.MaxHeight = Math.Clamp(Root.ActualHeight - 390, 110, 380);
-            panel.Children.Add(scroll);
             ShowChoices();
-            dialog.Content = panel;
             if (await dialog.ShowAsync() != ContentDialogResult.Primary || !ReferenceEquals(editor.Current, draft)) return;
             var selectedRows = choices.Where(c => c.Box.IsChecked == true).Select(c => c.Entry).ToArray();
             editor.SetVisibility(selectedRows, hide);
@@ -208,9 +209,9 @@ public sealed partial class MainWindow
 
     private FrameworkElement SearchDetails(MenuMatch match)
     {
-        var panel = Stack(spacing: 11);
+        var panel = Stack(spacing: 12);
         var first = match.Entries[0];
-        panel.Children.Add(Text(first.Name, 19, true, Ink, true));
+        panel.Children.Add(Text(first.Name, 18, true, Ink, true));
         if (first.Can(Capability.Block)) panel.Children.Add(HistoryNote(T("Shared"), true));
         if (first.Kind == EntryKind.OpenWith && first.Can(Capability.Hide))
             panel.Children.Add(HistoryNote(T("OpenWithWarning"), true));

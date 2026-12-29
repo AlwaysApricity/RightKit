@@ -264,4 +264,5 @@
   <data name="BatchHint" xml:space="preserve"><value>僅列出可還原的傳統靜態命令。勾選的命令將在列出的所有位置一起變更。擴充功能和系統子選單請逐項檢視。</value></data>
   <data name="BatchHide" xml:space="preserve"><value>批次隱藏</value></data>
   <data name="BatchReveal" xml:space="preserve"><value>批次還原顯示</value></data>
+  <data name="PreferencesAndBackup" xml:space="preserve"><value>語言與備份</value></data>
 </root>

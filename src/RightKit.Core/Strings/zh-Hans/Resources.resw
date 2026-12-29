@@ -264,4 +264,5 @@
   <data name="BatchHint" xml:space="preserve"><value>仅列出可恢复的经典静态命令。选中的命令将在列出的所有位置一起更改。扩展和系统子菜单请逐项查看。</value></data>
   <data name="BatchHide" xml:space="preserve"><value>批量隐藏</value></data>
   <data name="BatchReveal" xml:space="preserve"><value>批量恢复显示</value></data>
+  <data name="PreferencesAndBackup" xml:space="preserve"><value>语言与备份</value></data>
 </root>

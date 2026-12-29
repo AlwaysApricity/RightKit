@@ -13,7 +13,7 @@ public sealed partial class MainWindow
     {
         Bottom.Children.Clear();
         Bottom.Visibility = Visibility.Visible;
-        var left = Stack(true, 10);
+        var left = Stack(true, 12);
         if (!narrow) left.Children.Add(Text(T("ApplyMode"), 14, false, Muted));
         left.Children.Add(Combo([T("Staged"), T("Instant")], prefs.Instant ? 1 : 0, async index =>
         {
@@ -31,7 +31,7 @@ public sealed partial class MainWindow
             Describe(label, status);
             left.Children.Add(label);
         }
-        var right = Stack(true, 7);
+        var right = Stack(true, 8);
         if (editor.Dirty || editor.CanRedo)
         {
             var undoButton = Btn("Undo", () => { editor.Undo(); Navigate(screen); }, "\uE7A7", small: true);
@@ -56,7 +56,9 @@ public sealed partial class MainWindow
             right.Children.Add(Icon("\uE73E", 15, Teal));
             right.Children.Add(Text(T("Clean"), 14, false, Muted));
         }
-        Bottom.Children.Add(Row(left, right));
+        var bar = Row(left, right);
+        bar.MaxWidth = Body.MaxWidth;
+        Bottom.Children.Add(bar);
     }
 
     private bool ApplyChanges()
@@ -82,12 +84,8 @@ public sealed partial class MainWindow
         busy = true;
         try
         {
-            var dialog = new ContentDialog
-            {
-                XamlRoot = Root.XamlRoot, Title = T("DraftPrompt"),
-                Content = lang.Count(editor.Current.Steps.Count) + "\n" + T("Safety"),
-                PrimaryButtonText = T("Apply"), SecondaryButtonText = T("Discard"), CloseButtonText = T("Cancel")
-            };
+            var dialog = CreateDialog(T("DraftPrompt"), T("Apply"),
+                DialogSummary(lang.Count(editor.Current.Steps.Count), T("Safety")), T("Discard"));
             var result = await dialog.ShowAsync();
             if (result == ContentDialogResult.Primary) return ApplyChanges();
             if (result != ContentDialogResult.Secondary) return false;
@@ -100,14 +98,14 @@ public sealed partial class MainWindow
 
     private FrameworkElement Inspector(MenuEntry item)
     {
-        var panel = Stack(false, 13);
-        panel.Children.Add(Row(Text(T("Properties"), 19, true), Btn("Close", () =>
+        var panel = Stack(spacing: 12);
+        panel.Children.Add(Row(Text(T("Properties"), 18, true), Btn("Close", () =>
         {
             selected = null;
             DrawMenu();
         }, "\uE8BB", small: true)));
         panel.Children.Add(Rule());
-        var name = Text(item.Kind == EntryKind.Separator ? T("Separator") : item.Name, 17, true, Ink, true);
+        var name = Text(item.Kind == EntryKind.Separator ? T("Separator") : item.Name, 16, true, Ink, true);
         var title = new Grid { ColumnSpacing = 12 };
         title.ColumnDefinitions.Add(new() { Width = new(28) });
         title.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
@@ -130,9 +128,7 @@ public sealed partial class MainWindow
 
         if (item.Can(Capability.Block) || item.Kind == EntryKind.OpenWith && item.Can(Capability.Hide))
         {
-            var notice = Card(Text(T(item.Kind == EntryKind.OpenWith ? "OpenWithWarning" : "Shared"), 14, false, "714E16", true), 12);
-            notice.Background = Brush("FFF2DC");
-            panel.Children.Add(notice);
+            panel.Children.Add(HistoryNote(T(item.Kind == EntryKind.OpenWith ? "OpenWithWarning" : "Shared"), true));
         }
         Info("Locations", string.Join("、", item.Locations.Select(T)));
         if (item.Can(Capability.Hide) || item.Can(Capability.Block))
@@ -211,7 +207,7 @@ public sealed partial class MainWindow
         Info("Arguments", item.Arguments);
         Info("Source", item.Source);
         Info("CLSID", item.Clsid);
-        return Card(Scroll(panel), 18);
+        return Card(Scroll(panel), compact ? 16 : 20);
     }
 
     private void AddItem(EntryKind kind)
@@ -238,9 +234,8 @@ public sealed partial class MainWindow
         {
             var panel = Stack(false, 12);
             var heading = adding ? item.Kind == EntryKind.Group ? "NewGroup" : "AddCommand" : "Properties";
-            panel.MinWidth = 350;
-            panel.Children.Add(Text(T(item.Scene.ToString()) + "   /   " + T(item.Surface.ToString()), 14, true, Teal));
-            if (source != null) panel.Children.Add(Text(T("CopyCheck"), 14, false, Muted, true));
+            panel.Children.Add(DialogText($"{T(item.Scene.ToString())}  /  {T(item.Surface.ToString())}", true, Teal));
+            if (source != null) panel.Children.Add(DialogText(T("CopyCheck"), color: Muted));
             var name = new TextBox { Header = T("Name"), Text = item.Name, MaxLength = 256 };
             panel.Children.Add(name);
             var file = new TextBox { Header = T("Program"), Text = item.Program, PlaceholderText = @"C:\…\App.exe" };
@@ -265,14 +260,19 @@ public sealed partial class MainWindow
                     }
                     catch (Exception error) { Fail(error); }
                 }, "\uE8B7", small: true);
+                Describe(button, $"{T("Choose")} · {target.Header}");
                 button.VerticalAlignment = VerticalAlignment.Bottom;
-                panel.Children.Add(Row(target, button));
+                var field = Row(target, button);
+                field.ColumnSpacing = 8;
+                panel.Children.Add(field);
             }
             if (item.Kind == EntryKind.Custom)
             {
                 FileField(file, true);
-                panel.Children.Add(args);
-                panel.Children.Add(Text(T(item.Scene is Scene.Multi or Scene.Mixed ? "PathsHint" : "PathHint"), 13, false, Muted, true));
+                var arguments = Stack(spacing: 4);
+                arguments.Children.Add(args);
+                arguments.Children.Add(DialogText(T(item.Scene is Scene.Multi or Scene.Mixed ? "PathsHint" : "PathHint"), color: Muted));
+                panel.Children.Add(arguments);
             }
             if (item.Can(Capability.Icon)) FileField(icon, false);
             var groups = editor.Current.Layout.Entries(Scope.Of(item)).Where(x => x.Kind == EntryKind.Group).ToList();
@@ -296,10 +296,12 @@ public sealed partial class MainWindow
                 Sync();
                 panel.Children.Add(hideOriginal);
             }
-            var error = Text("", 14, false, "9F3D19", true);
+            var error = DialogText("", color: "9F3D19");
+            error.Visibility = Visibility.Collapsed;
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetLiveSetting(error,
+                Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Assertive);
             panel.Children.Add(error);
-            var dialog = new ContentDialog { XamlRoot = Root.XamlRoot, Title = T(heading), Content = Scroll(panel),
-                PrimaryButtonText = T("Save"), CloseButtonText = T("Cancel") };
+            var dialog = CreateDialog(T(heading), T("Save"), panel);
             dialog.Opened += (_, _) => { name.Focus(FocusState.Programmatic); name.SelectAll(); };
             MenuEntry? result = null;
             dialog.PrimaryButtonClick += (_, e) =>
@@ -326,8 +328,10 @@ public sealed partial class MainWindow
                 }
                 catch (Exception ex)
                 {
-                    error.Text = T(ex is ArgumentException ? "BadInput" : "Conflict");
                     e.Cancel = true;
+                    error.Text = T(ex is ArgumentException ? "BadInput" : "Conflict");
+                    error.Visibility = Visibility.Visible;
+                    DispatcherQueue.TryEnqueue(() => { if (error.IsLoaded) error.StartBringIntoView(); });
                 }
             };
             await dialog.ShowAsync();

@@ -1,0 +1,72 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using RightKit.Core;
+
+namespace RightKit;
+
+public sealed partial class MainWindow
+{
+    // The native template owns the title, 24-DIP insets, command bar and focus
+    // handling. Constrain only the body so its buttons always stay in view.
+    private ContentDialog CreateDialog(string title, string primary, FrameworkElement content,
+        string? secondary = null, ContentDialogButton defaultButton = ContentDialogButton.None,
+        FrameworkElement? choices = null)
+    {
+        FrameworkElement body;
+        if (choices == null) body = Scroll(content);
+        else
+        {
+            // Keep search and mode controls fixed. A ListView scrolls itself.
+            var grid = new Grid { RowSpacing = 12 };
+            grid.RowDefinitions.Add(new() { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) });
+            grid.Children.Add(content);
+            Grid.SetRow(choices, 1);
+            grid.Children.Add(choices);
+            body = grid;
+        }
+        var dialog = new ContentDialog
+        {
+            XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme, CornerRadius = PanelCorners,
+            Title = title, Content = body, PrimaryButtonText = primary, SecondaryButtonText = secondary ?? "",
+            CloseButtonText = T("Cancel"), DefaultButton = defaultButton
+        };
+        void FitBody()
+        {
+            body.Width = Math.Clamp(Root.ActualWidth - 96, 0, 448);
+            body.MaxHeight = Math.Clamp(Root.ActualHeight - 224, 96, 520);
+        }
+        void ResizeBody(object sender, SizeChangedEventArgs args) => FitBody();
+        FitBody();
+        dialog.Opened += (_, _) => Root.SizeChanged += ResizeBody;
+        dialog.Closed += (_, _) => Root.SizeChanged -= ResizeBody;
+        return dialog;
+    }
+
+    private static TextBlock DialogText(string text, bool strong = false, string color = Ink)
+    {
+        var block = Text(text, 14, strong, color, true);
+        block.TextTrimming = TextTrimming.None;
+        return block;
+    }
+
+    private static StackPanel DialogSummary(string summary, string description)
+    {
+        var panel = Stack(spacing: 8);
+        panel.Children.Add(DialogText(summary, true));
+        panel.Children.Add(DialogText(description, color: Muted));
+        return panel;
+    }
+
+    private static Grid DialogAppLabel(MenuEntry item)
+    {
+        var label = new Grid { ColumnSpacing = 12 };
+        label.ColumnDefinitions.Add(new() { Width = new(20) });
+        label.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
+        label.Children.Add(ShellIcon.Create(item, 20));
+        var name = DialogText(item.Name);
+        Grid.SetColumn(name, 1);
+        label.Children.Add(name);
+        return label;
+    }
+}

@@ -9,6 +9,17 @@ namespace RightKit;
 public sealed partial class MainWindow
 {
     private const string Ink = "172631", Teal = "006C68", Muted = "536675";
+    private const string Hairline = "DCE4E7";
+    private const double SettingsMaxWidth = 1080;
+
+    // Use the geometry of the installed XamlControlsResources for programmatic
+    // content too. The fallback matches the Windows 11 baseline in DIPs.
+    private static CornerRadius Corners(string resource, double fallback) =>
+        Application.Current.Resources.TryGetValue(resource, out var value) && value is CornerRadius radius
+            ? radius : new(fallback);
+    private static CornerRadius PanelCorners { get; } = Corners("OverlayCornerRadius", 8);
+    private static CornerRadius ControlCorners { get; } = Corners("ControlCornerRadius", 4);
+
     private static SolidColorBrush Brush(string hex, byte alpha = 255)
     {
         int rgb = Convert.ToInt32(hex, 16);
@@ -22,9 +33,9 @@ public sealed partial class MainWindow
 
     private static FontIcon Icon(string glyph, double size = 16, string color = Ink) =>
         new() { Glyph = glyph, FontSize = size, Foreground = Brush(color) };
-    private static StackPanel Stack(bool horizontal = false, double spacing = 10) =>
+    private static StackPanel Stack(bool horizontal = false, double spacing = 8) =>
         new() { Orientation = horizontal ? Orientation.Horizontal : Orientation.Vertical, Spacing = spacing };
-    private static Border Rule() => new() { Height = 1, Background = Brush("D3DFE3"), Margin = new(5, 6, 5, 6) };
+    private static Border Rule() => new() { Height = 1, Background = Brush(Hairline), Margin = new(0, 4, 0, 4) };
     private static ScrollViewer Scroll(UIElement child) => new()
     {
         Content = child, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollMode = ScrollMode.Disabled,
@@ -32,8 +43,32 @@ public sealed partial class MainWindow
     };
     private static Border Card(UIElement child, double pad = 20) => new()
     {
-        Background = Brush("FFFFFF", 250), BorderBrush = Brush("D4DFE3"), BorderThickness = new(1),
-        CornerRadius = new(11), Padding = new(pad), Child = child
+        Background = Brush("FFFFFF"), BorderBrush = Brush(Hairline), BorderThickness = new(1),
+        CornerRadius = PanelCorners, Padding = new(pad), Child = child
+    };
+
+    private static Border SegmentBar(UIElement child) => new()
+    {
+        Child = child, Padding = new(4), CornerRadius = PanelCorners, Background = Brush("E7EDEF")
+    };
+
+    private static Button Segment(string label, bool active, double inset)
+    {
+        var button = new Button
+        {
+            Content = Text(label, 14, active, active ? Teal : Muted),
+            Background = Brush("FFFFFF", active ? (byte)255 : (byte)0),
+            BorderThickness = new(0), CornerRadius = ControlCorners, MinHeight = 32,
+            HorizontalAlignment = HorizontalAlignment.Stretch, Padding = new(inset, 4, inset, 4)
+        };
+        Describe(button, label);
+        return button;
+    }
+
+    private static Border PreviewCaption(UIElement child) => new()
+    {
+        Background = Brush("133D50", 217), CornerRadius = ControlCorners, Padding = new(12, 8, 12, 8),
+        Child = child, HorizontalAlignment = Left, VerticalAlignment = VerticalAlignment.Bottom
     };
 
     private static Grid Row(FrameworkElement start, FrameworkElement end)
@@ -57,11 +92,12 @@ public sealed partial class MainWindow
     {
         var label = T(key);
         var content = Stack(true, 8);
-        var color = primary ? "FFFFFF" : Ink;
-        if (glyph != null) content.Children.Add(Icon(glyph, 16, color));
-        if (!small) content.Children.Add(Text(label, 14, false, color));
-        var button = new Button { Content = content, Padding = new(small ? 8 : 13, 7, small ? 8 : 13, 7),
-            CornerRadius = new(6), MinHeight = 34, VerticalContentAlignment = VerticalAlignment.Center };
+        // Let the Button template supply foreground for hover, disabled and contrast states.
+        if (glyph != null) content.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16 });
+        if (!small) content.Children.Add(new TextBlock { Text = label, FontSize = 14,
+            VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+        var button = new Button { Content = content, Padding = new(small ? 8 : 12, 4, small ? 8 : 12, 4),
+            CornerRadius = ControlCorners, MinHeight = 32, VerticalContentAlignment = VerticalAlignment.Center };
         AutomationProperties.SetName(button, label);
         if (primary) button.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
         if (small) Describe(button, label);
@@ -71,7 +107,8 @@ public sealed partial class MainWindow
 
     private static ComboBox Combo(string[] items, int index, Action<int> changed)
     {
-        var combo = new ComboBox { ItemsSource = items, SelectedIndex = index, MinWidth = 108 };
+        var combo = new ComboBox { ItemsSource = items, SelectedIndex = index, MinWidth = 108,
+            CornerRadius = ControlCorners, VerticalAlignment = VerticalAlignment.Center };
         combo.SelectionChanged += (_, _) => { if (combo.SelectedIndex >= 0) changed(combo.SelectedIndex); };
         return combo;
     }

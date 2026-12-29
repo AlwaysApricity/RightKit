@@ -33,16 +33,11 @@ public sealed partial class MainWindow
         rows = [];
         if (!Special)
         {
-            var tabs = Stack(true, 3);
+            var tabs = Stack(true, 4);
             foreach (Surface kind in Enum.GetValues<Surface>())
             {
                 bool active = surface == kind;
-                var b = new Button
-                {
-                    Content = Text(T(kind.ToString()), 14, active, active ? Teal : Muted),
-                    Background = Brush("FFFFFF", active ? (byte)255 : (byte)0),
-                    BorderThickness = new(0), CornerRadius = new(6), Padding = new(narrow ? 9 : 17, 6, narrow ? 9 : 17, 6)
-                };
+                var b = Segment(T(kind.ToString()), active, narrow ? 8 : 16);
                 b.Click += (_, _) =>
                 {
                     surface = kind;
@@ -52,18 +47,19 @@ public sealed partial class MainWindow
                 };
                 tabs.Children.Add(b);
             }
-            PageTitle.Children.Add(new Border { Background = Brush("E5ECEE"), Padding = new(3),
-                Child = tabs, HorizontalAlignment = Right, CornerRadius = new(8) });
+            var bar = SegmentBar(tabs);
+            bar.HorizontalAlignment = Right;
+            PageTitle.Children.Add(bar);
         }
 
-        var shell = new Grid { RowSpacing = 13 };
+        var shell = new Grid { RowSpacing = 12 };
         shell.RowDefinitions.Add(new() { Height = GridLength.Auto });
         shell.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) });
         shell.Children.Add(Toolbar());
-        var area = new Grid { CornerRadius = new(13) };
+        var area = new Grid { CornerRadius = PanelCorners };
         Grid.SetRow(area, 1);
         area.Children.Add(new Landscape { Night = DarkMenu });
-        menuHost = new Grid { Margin = new(narrow ? 12 : 22, 18, narrow ? 12 : 20, 18) };
+        menuHost = new Grid { Margin = new(narrow ? 12 : 20, 16, narrow ? 12 : 20, 16) };
         menuHost.Children.Add(new ProgressRing { IsActive = true, Width = 38, Height = 38 });
         area.Children.Add(menuHost);
         shell.Children.Add(area);
@@ -87,8 +83,8 @@ public sealed partial class MainWindow
 
     private FrameworkElement Toolbar()
     {
-        var left = Stack(true, 7);
-        var right = Stack(true, 6);
+        var left = Stack(true, 8);
+        var right = Stack(true, 8);
         if (FileScene)
         {
             Scene[] scenes = [Scene.File, Scene.Extension, Scene.Multi, Scene.Mixed];
@@ -169,7 +165,7 @@ public sealed partial class MainWindow
             empty.Children.Add(Text(T(ShadowMenu ? "PrivateHint" : "NoItemsHint"), 15, false, Muted, true));
             if (CustomSupported) empty.Children.Add(Btn("Software", AddSoftware, "\uE710", true));
             if (CanOrganize) empty.Children.Add(Btn("ManageApps", () => Organize(), "\uE8CB"));
-            var card = Card(empty, 25);
+            var card = Card(empty, 24);
             card.MaxWidth = 375;
             area.Children.Add(card);
         }
@@ -189,7 +185,7 @@ public sealed partial class MainWindow
             }
         }
         left.Children.Add(area);
-        var info = Stack(true, 7);
+        var info = Stack(true, 8);
         var hint = ShadowMenu
             ? scene is Scene.Computer or Scene.RecycleBin ? "OnlyPreview" :
               scene is Scene.Multi or Scene.Mixed ? "DropFiles" : "DragHint"
@@ -199,8 +195,8 @@ public sealed partial class MainWindow
         info.Children.Add(Text(T(hint) + "   ·   " + visible.Count, 13, false, "F5FEFF"));
         dragHint = (TextBlock)info.Children[1];
         defaultHint = dragHint.Text;
-        var tip = new Border { Background = Brush("133D50", 217), CornerRadius = new(6), Padding = new(12, 7, 12, 7),
-            Child = info, HorizontalAlignment = Left, Margin = new(0, 12, 0, 0) };
+        var tip = PreviewCaption(info);
+        tip.Margin = new(0, 12, 0, 0);
         Grid.SetRow(tip, 1);
         ToolTipService.SetToolTip(tip, T(surface == Surface.Modern ? "NoItemsHint" : ShadowMenu ? "GroupDrop" : "BatchNote"));
         left.Children.Add(tip);
@@ -208,7 +204,7 @@ public sealed partial class MainWindow
         menuHost.Children.Add(left);
         if (selection != null)
         {
-            menuHost.ColumnSpacing = compact ? 16 : 26;
+            menuHost.ColumnSpacing = compact ? 16 : 24;
             menuHost.ColumnDefinitions.Add(new() { Width = new(narrow ? 300 : 350) });
             var props = Inspector(selection);
             Grid.SetColumn(props, 1);
@@ -285,7 +281,7 @@ public sealed partial class MainWindow
                 BorderThickness = new(focused ? 3 : 0, 0, 0, 0),
                 BorderBrush = marker,
                 Padding = new(focused ? Math.Max(0, inset - 3) : inset, 0, inset, 0),
-                CornerRadius = new(preset ? skin.RowRadius : 5),
+                CornerRadius = ShadowMenu ? new(skin.RowRadius) : ControlCorners,
                 Height = row.Kind == EntryKind.Separator ? 21 : preset ? skin.RowHeight : ShadowMenu ? 31 + style.Gap : 38,
                 Opacity = row.Hidden ? 0.61 : 1
             };
@@ -351,20 +347,13 @@ public sealed partial class MainWindow
         var frame = Card(scroll, preset ? skin.Padding : 7);
         frame.VerticalAlignment = VerticalAlignment.Center;
         frame.Width = parent != null || opened != null && opened != "" ? narrow ? 294 : 300 : narrow ? 315 : 387;
-        if (preset)
+        if (ShadowMenu)
         {
-            frame.CornerRadius = new(skin.Radius);
-            frame.Background = Brush(skin.Fill, 235);
-            frame.BorderBrush = Brush(skin.Stroke);
-            frame.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
+            var contrast = new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast;
+            skin.ApplyFrame(frame, true, contrast);
+            if (preset && !contrast) frame.Background = Brush(skin.Fill, 235);
         }
-        else
-        {
-            frame.CornerRadius = new(ShadowMenu ? style.Radius : 10);
-            frame.Background = Brush(dark ? "172437" : "FCFDFE",
-                ShadowMenu ? (byte)Math.Clamp(255 - style.Transparency * 2.55, 128, 255) : (byte)249);
-            if (dark) frame.RequestedTheme = ElementTheme.Dark;
-        }
+        else frame.Background = Brush("FCFDFE", 249);
         frame.Shadow = new ThemeShadow();
         frame.Translation = new(0, 0, 22);
         return frame;

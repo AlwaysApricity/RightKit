@@ -26,7 +26,7 @@ public sealed partial class MainWindow
             Navigate(editor.Dirty ? "Review" : "Editor");
         }, "\uE7A7");
         undo.IsEnabled = editor.Dirty;
-        changes.Children.Add(Row(Text(T("ChangeList"), 19, true), undo));
+        changes.Children.Add(Row(Text(T("ChangeList"), 18, true), undo));
         foreach (var step in draft.Steps)
         {
             changes.Children.Add(Rule());
@@ -39,7 +39,7 @@ public sealed partial class MainWindow
             edit.Expected ?? new(null), edit.Value == null ? new(null) :
                 new(edit.Value, edit.Expand, edit.DWord), null))
             .Where(w => w.Before != w.After).ToArray();
-        var summary = Stack(false, 13);
+        var summary = Stack(spacing: 12);
         summary.Children.Add(Text(T("Locations"), 18, true));
         if (draft.Steps.Any(s => s.Action == "PortableImport")) summary.Children.Add(HistoryNote(T("PortableWarn"), true));
         var locations = draft.Steps.Where(s => s.Scene.HasValue).Select(s => T(s.Scene.ToString()!))
@@ -89,8 +89,8 @@ public sealed partial class MainWindow
 
         if (narrow)
         {
-            main.Children.Add(Card(changes, 15));
-            main.Children.Add(Card(summary, 15));
+            main.Children.Add(Card(changes, 16));
+            main.Children.Add(Card(summary, 16));
         }
         else main.Children.Add(HistoryColumns(Card(changes), Card(summary), .60));
         if (writes.Length != 0) main.Children.Add(RegistryDetails(writes, false));
@@ -98,7 +98,7 @@ public sealed partial class MainWindow
         Body.Children.Add(Scroll(main));
 
         Bottom.Visibility = Visibility.Visible;
-        var buttons = Stack(true, 10);
+        var buttons = Stack(true, 8);
         buttons.Children.Add(Btn("Cancel", () => Navigate("Editor")));
         var apply = Btn("Apply", () => { if (ApplyChanges()) Navigate("Editor"); }, primary: true);
         apply.IsEnabled = editor.Dirty;
@@ -155,7 +155,7 @@ public sealed partial class MainWindow
         var image = new Border
         {
             Width = 44, Height = 44, Background = Brush("E9F4F3"),
-            CornerRadius = new(8), Child = Icon(glyph, 20, Teal)
+            CornerRadius = PanelCorners, Child = Icon(glyph, 20, Teal)
         };
         var info = Stack(false, 4);
         info.VerticalAlignment = VerticalAlignment.Center;
@@ -170,7 +170,7 @@ public sealed partial class MainWindow
         return new Border
         {
             Background = Brush(warning ? "FFF3DD" : "E8F4F2"),
-            CornerRadius = new(8), Padding = new(16, 14, 16, 14),
+            CornerRadius = PanelCorners, Padding = new(16, 12, 16, 12),
             Child = WithHistoryIcon(Icon(warning ? "\uE7BA" : "\uE81C", 18, color),
                 Text(message, 14, false, color, true))
         };
@@ -180,6 +180,7 @@ public sealed partial class MainWindow
     {
         var details = new Expander
         {
+            CornerRadius = PanelCorners,
             Header = Text($"{T("Changes")}  ·  {edits.Count}", 14, true),
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
@@ -255,7 +256,7 @@ public sealed partial class MainWindow
         {
             SelectionMode = ListViewSelectionMode.Single, HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
-        var left = new Grid { RowSpacing = 10 };
+        var left = new Grid { RowSpacing = 12 };
         left.RowDefinitions.Add(new() { Height = GridLength.Auto });
         left.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) });
         left.Children.Add(Text(T("Records"), 18, true));
@@ -280,8 +281,8 @@ public sealed partial class MainWindow
             if (historySelection == record.Id) selectedIndex = batches.Items.Count;
             batches.Items.Add(item);
         }
-        var pane = Card(new Grid(), narrow ? 14 : 22);
-        Body.Children.Add(HistoryColumns(Card(left, narrow ? 10 : 16), pane, narrow ? .38 : .33));
+        var pane = Card(new Grid(), compact ? 16 : 20);
+        Body.Children.Add(HistoryColumns(Card(left, narrow ? 12 : 16), pane, narrow ? .38 : .33));
         batches.SelectionChanged += (_, _) =>
         {
             int index = batches.SelectedIndex;
@@ -302,7 +303,7 @@ public sealed partial class MainWindow
     private StackPanel HistoryDetail(HistoryItem record)
     {
         var edits = store.Describe(record.Id);
-        var body = Stack(false, 15);
+        var body = Stack(spacing: 16);
         var steps = HistorySteps(record);
         body.Children.Add(Text(HistoryTime(record), 18, true));
         if (record.Undone) body.Children.Add(Text(T("Undone"), 14, true, Teal));
@@ -339,12 +340,11 @@ public sealed partial class MainWindow
             var first = targets[0];
             string what = id == null ? $"{T("Records")}  ·  {targets.Length}" :
                 $"{HistoryTime(first)}\n{(HistorySteps(first).FirstOrDefault() is { } step ? ChangeLabel(step) : first.Label)}";
-            var dialog = new ContentDialog
-            {
-                XamlRoot = Root.XamlRoot, RequestedTheme = Root.RequestedTheme, Title = title,
-                Content = Text($"{what}\n\n{T("RestoreHint")}", 15, false, Ink, true),
-                PrimaryButtonText = title, CloseButtonText = T("Cancel"), DefaultButton = ContentDialogButton.Close
-            };
+            var summary = DialogSummary(what, T("RestoreHint"));
+            var progress = new ProgressRing { IsActive = false, Width = 32, Height = 32, Visibility = Visibility.Collapsed };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(progress, title);
+            summary.Children.Add(progress);
+            var dialog = CreateDialog(title, title, summary, defaultButton: ContentDialogButton.Close);
             Exception? problem = null;
             string? lastAttempt = null;
             dialog.PrimaryButtonClick += async (_, args) =>
@@ -353,7 +353,8 @@ public sealed partial class MainWindow
                 try
                 {
                     dialog.IsPrimaryButtonEnabled = false;
-                    dialog.Content = new ProgressRing { IsActive = true, Width = 30, Height = 30 };
+                    progress.Visibility = Visibility.Visible;
+                    progress.IsActive = true;
                     await Task.Run(() =>
                     {
                         foreach (var record in targets)

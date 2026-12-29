@@ -12,15 +12,13 @@ public sealed partial class MainWindow
 {
     private void Settings()
     {
-        var stack = Stack(spacing: 12);
-        var resident = Stack(spacing: compact ? 5 : 9);
-        stack.Children.Add(Text(T("Resident"), 19, true));
+        var stack = Stack(spacing: 24);
         ToggleSwitch Toggle(string label, bool on, Action<bool> handler)
         {
             var control = new ToggleSwitch
             {
                 IsOn = on, OnContent = T("Enabled"), OffContent = T("Disabled"),
-                MinWidth = 119
+                MinWidth = 120, VerticalAlignment = VerticalAlignment.Center
             };
             AutomationProperties.SetName(control, T(label));
             control.Toggled += (_, _) =>
@@ -32,9 +30,7 @@ public sealed partial class MainWindow
             return control;
         }
 
-        resident.Children.Add(SettingRow("\uE962", T("DefaultDirect"), T("DefaultDirectHint"),
-            Toggle("DefaultDirect", prefs.DefaultDirect, SetDefaultDirect)));
-        resident.Children.Add(Rule());
+        var directSwitch = Toggle("DefaultDirect", prefs.DefaultDirect, SetDefaultDirect);
         var state = LoginStatus.Conflict;
         bool readable = Attempt(() => state = login.Status);
         var loginHint = !readable ? T("LoginError") : state switch
@@ -52,8 +48,6 @@ public sealed partial class MainWindow
         var loginSwitch = Toggle("Login", state == LoginStatus.Enabled, SetLogin);
         loginSwitch.IsEnabled = readable && state is not (LoginStatus.Conflict or LoginStatus.Disabled);
         loginControls.Children.Add(loginSwitch);
-        resident.Children.Add(SettingRow("\uE7E8", T("Login"), loginHint, loginControls));
-        resident.Children.Add(Rule());
         var trayControls = Stack(true, 12);
         if (prefs.MinimizeToTray)
             trayControls.Children.Add(Btn("TrayExit", () => ExitManager(), "\uE7E8"));
@@ -61,34 +55,21 @@ public sealed partial class MainWindow
         var trayHint = T("TrayHint");
         if (prefs.MinimizeToTray)
             trayHint += "\n" + T(tray?.HasShellIcon == true ? "TrayReady" : "TrayRestore");
-        resident.Children.Add(SettingRow("\uE896", T("Tray"), trayHint, trayControls));
-        stack.Children.Add(Card(resident, compact ? 15 : 20));
-        stack.Children.Add(PortablePanel());
+        stack.Children.Add(SettingsGroup(T("Resident"),
+            SettingRow("\uE962", T("DefaultDirect"), T("DefaultDirectHint"), directSwitch),
+            SettingRow("\uE7E8", T("Login"), loginHint, loginControls),
+            SettingRow("\uE896", T("Tray"), trayHint, trayControls)));
 
-        var title = Text(T("Compatibility"), 19, true);
-        title.Margin = new(0, 7, 0, 0);
-        stack.Children.Add(title);
-
-        var details = Stack(spacing: compact ? 6 : 10);
-        var status = Stack(true, 9);
-        status.Children.Add(Icon("\uE73E", 15, Teal));
-        status.Children.Add(Text(T(direct == null ? "Keep" : "DirectOn"), 14, true, Teal));
-        details.Children.Add(SettingRow("\uE790", T("Mode"), T(direct == null ? "Coexist" : "Bypass"), new Border
+        var status = Stack(true);
+        status.Children.Add(Icon("\uE73E", 14, Teal));
+        status.Children.Add(Text(T(direct == null ? "Keep" : "DirectOn"), 13, true, Teal));
+        var badge = new Border
         {
-            Background = Brush("E1F3EF"), Padding = new(13, 9, 13, 9), CornerRadius = new(7),
+            Background = Brush("E1F3EF"), Padding = new(12, 8, 12, 8), CornerRadius = ControlCorners,
             VerticalAlignment = VerticalAlignment.Center, Child = status
-        }));
-        details.Children.Add(Rule());
-        details.Children.Add(SettingRow("\uE962", T("Direct"), T("DirectHint"),
-            Btn(direct == null ? "StartDirect" : "StopDirect", SwitchDirect, "\uE7E8", direct == null)));
-        details.Children.Add(Rule());
-        details.Children.Add(SettingRow("\uE8FD", T("MenuProvider"), ProviderHint(), ProviderPicker()));
-        if (ExplorerSource && direct != null) details.Children.Add(ObservationLabel());
-        details.Children.Add(Rule());
+        };
         var installed = tools.Count == 0 ? T("NoTools") :
             string.Join("   ·   ", tools.Select(tool => $"{tool.Name}  {tool.Version}".TrimEnd()));
-        details.Children.Add(SettingRow("\uE770", installed, tools.Count == 0 ? "" : T("Detected"),
-            Btn("Refresh", Detect, "\uE72C")));
 
         // This is an optional verb, not a replacement for the shell's popup.
         var enabled = editor.Current.Layout.Launcher.Length != 0;
@@ -98,16 +79,14 @@ public sealed partial class MainWindow
         var registration = Btn(enabled ? "DisableLauncher" : "EnableLauncher",
             () => CommitEdit(() => editor.SetLauncher(enabled ? "" : Environment.ProcessPath!)),
             enabled ? "\uE738" : "\uE710");
-        details.Children.Add(new Border
-        {
-            Background = Brush("EBF5F4"), CornerRadius = new(8), Padding = new(15),
-            Child = SettingRow("\uE946", launcherName, T("LauncherHint"), registration)
-        });
-        stack.Children.Add(Card(details, compact ? 16 : 23));
+        stack.Children.Add(SettingsGroup(T("Compatibility"),
+            SettingRow("\uE790", T("Mode"), T(direct == null ? "Coexist" : "Bypass"), badge),
+            SettingRow("\uE962", T("Direct"), T("DirectHint"),
+                Btn(direct == null ? "StartDirect" : "StopDirect", SwitchDirect, "\uE7E8", direct == null)),
+            ProviderRow(),
+            SettingRow("\uE770", installed, tools.Count == 0 ? "" : T("Detected"), Btn("Refresh", Detect, "\uE72C")),
+            SettingRow("\uE946", launcherName, T("LauncherHint"), registration)));
 
-        var language = Text(T("Language"), 19, true);
-        language.Margin = new(0, compact ? 2 : 16, 0, 0);
-        stack.Children.Add(language);
         var choices = Combo([T("Follow"), "简体中文", "繁體中文", "English"],
             Array.IndexOf(Language.Tags, prefs.Language) + 1, index =>
             {
@@ -120,26 +99,78 @@ public sealed partial class MainWindow
                 UpdateTray();
                 Navigate("Settings");
             });
-        choices.Width = narrow ? 208 : 259;
+        choices.Width = SettingsPickerWidth;
         AutomationProperties.SetName(choices, T("Language"));
-        stack.Children.Add(Card(SettingRow("\uE774", T("Language"), T("LanguageHint"), choices), compact ? 16 : 23));
-        Body.Children.Add(Scroll(stack));
+        stack.Children.Add(SettingsGroup(T("PreferencesAndBackup"),
+            SettingRow("\uE774", T("Language"), T("LanguageHint"), choices), PortablePanel()));
+        Body.Children.Add(OptionsScroll(stack));
         Footer();
     }
 
-    private static Grid SettingRow(string glyph, string title, string hint, FrameworkElement control)
+    private double SettingsPickerWidth => narrow ? 224 : 264;
+
+    private Grid ProviderRow()
     {
-        var description = Stack(spacing: 6);
-        description.Children.Add(Text(title, 16, true, wrap: true));
-        if (hint.Length != 0) description.Children.Add(Text(hint, 14, false, Muted, true));
-        var left = new Grid { ColumnSpacing = 14, VerticalAlignment = VerticalAlignment.Center };
-        left.ColumnDefinitions.Add(new() { Width = new(28) });
+        var picker = ProviderPicker();
+        picker.Width = SettingsPickerWidth;
+        return SettingRow("\uE8FD", T("MenuProvider"), ProviderHint(), picker,
+            screen == "Settings" && ExplorerSource && direct != null ? ObservationLabel() : null);
+    }
+
+    private static StackPanel SettingsGroup(string heading, params FrameworkElement[] rows)
+    {
+        var group = Stack();
+        var label = Text(heading, 16, true, wrap: true);
+        AutomationProperties.SetHeadingLevel(label, Microsoft.UI.Xaml.Automation.Peers.AutomationHeadingLevel.Level2);
+        group.Children.Add(label);
+        var body = Stack(spacing: 0);
+        foreach (var row in rows)
+        {
+            if (body.Children.Count != 0)
+                body.Children.Add(new Border { Height = 1, Background = Brush(Hairline), Margin = new(56, 0, 20, 0) });
+            body.Children.Add(row);
+        }
+        group.Children.Add(Card(body, 0));
+        return group;
+    }
+
+    private static Grid SettingRow(string glyph, string title, string hint, FrameworkElement control,
+        FrameworkElement? extra = null)
+    {
+        var description = Stack(spacing: 4);
+        description.Children.Add(Text(title, 14, true, wrap: true));
+        if (hint.Length != 0) description.Children.Add(Text(hint, 13, false, Muted, true));
+        if (extra != null) description.Children.Add(extra);
+        var left = new Grid { ColumnSpacing = 16, VerticalAlignment = VerticalAlignment.Center };
+        left.ColumnDefinitions.Add(new() { Width = new(20) });
         left.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
-        left.Children.Add(Icon(glyph, 21, Teal));
+        left.Children.Add(Icon(glyph, 20, Teal));
         Grid.SetColumn(description, 1);
         left.Children.Add(description);
         control.VerticalAlignment = VerticalAlignment.Center;
-        return Row(left, control);
+        var row = Row(left, control);
+        row.Padding = new(20, 12, 20, 12);
+        row.MinHeight = 72;
+        row.ColumnSpacing = 24;
+        return row;
+    }
+
+    private ScrollViewer? optionsViewer;
+    private double optionsOffset;
+
+    private ScrollViewer OptionsScroll(UIElement content)
+    {
+        var view = Scroll(content);
+        optionsViewer = view;
+        if (optionsOffset > 0)
+        {
+            double offset = optionsOffset;
+            view.Loaded += (_, _) =>
+            {
+                if (view == optionsViewer) view.ChangeView(null, Math.Min(offset, view.ScrollableHeight), null, true);
+            };
+        }
+        return view;
     }
 
     private bool ExplorerSource => prefs.Provider is MenuProvider.Explorer or MenuProvider.ExplorerClassic;
@@ -180,15 +211,10 @@ public sealed partial class MainWindow
 
     private void NativePage()
     {
-        var options = Stack(spacing: 12);
-        options.Children.Add(Text(T("MenuProvider"), 16, true));
-        options.Children.Add(ProviderPicker());
-        options.Children.Add(Text(ProviderHint(), 14, false, Muted, true));
-        options.Children.Add(Rule());
-        options.Children.Add(SettingRow("\uE962", T("Direct"), T("DirectHint"),
-            Btn(direct == null ? "StartDirect" : "StopDirect", SwitchDirect, "\uE7E8", direct == null)));
         var stack = Stack(spacing: 16);
-        stack.Children.Add(Card(options));
+        stack.Children.Add(SettingsGroup(T("Compatibility"), ProviderRow(),
+            SettingRow("\uE962", T("Direct"), T("DirectHint"),
+                Btn(direct == null ? "StartDirect" : "StopDirect", SwitchDirect, "\uE7E8", direct == null))));
         if (ExplorerSource)
         {
             var test = Stack(spacing: 9);
@@ -213,7 +239,7 @@ public sealed partial class MainWindow
             }
         }
         stack.Children.Add(Text(T("NativeStyleHint"), 14, false, Muted, true));
-        Body.Children.Add(Scroll(stack));
+        Body.Children.Add(OptionsScroll(stack));
         Footer();
     }
 
@@ -258,48 +284,51 @@ public sealed partial class MainWindow
         if (prefs.Provider != MenuProvider.Layout) { NativePage(); return; }
         var style = editor.Current.Layout.Style;
         var dark = style.Theme == 2 || (style.Theme == 0 && Application.Current.RequestedTheme == ApplicationTheme.Dark);
-        var grid = new Grid { RowSpacing = 15, ColumnSpacing = 18 };
+        var grid = new Grid { RowSpacing = 16, ColumnSpacing = 16 };
         grid.RowDefinitions.Add(new() { Height = GridLength.Auto });
         grid.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new() { Width = new(narrow ? 322 : 372) });
-        var intro = Row(Text(T("StyleHint"), 15, false, Muted, true),
+        grid.ColumnDefinitions.Add(new() { Width = new(narrow ? 324 : 372) });
+        var intro = Row(Text(T("StyleHint"), 14, false, Muted, true),
             Btn("Settings", () => Navigate("Settings"), "\uE713"));
         Grid.SetColumnSpan(intro, 2);
         grid.Children.Add(intro);
 
-        var preview = new Grid { CornerRadius = new(13) };
+        var preview = new Grid { CornerRadius = PanelCorners };
         preview.Children.Add(new Landscape { Night = dark });
         var menu = StyleSample(style, dark, out var menuRows, out var caption);
         var sample = Scroll(menu);
-        sample.Margin = new(12, 15, 12, 56);
+        sample.Margin = new(12, 16, 12, 56);
         menu.VerticalAlignment = VerticalAlignment.Center;
         menu.Shadow = new Microsoft.UI.Xaml.Media.ThemeShadow();
         menu.Translation = new(0, 0, 22);
         sample.VerticalContentAlignment = VerticalAlignment.Center;
         preview.Children.Add(sample);
-        preview.Children.Add(new Border
-        {
-            Background = Brush("173846", 202), CornerRadius = new(7), Padding = new(13, 7, 13, 7),
-            Margin = new(17), HorizontalAlignment = Left, VerticalAlignment = VerticalAlignment.Bottom,
-            Child = Text(caption, 13, false, "FFFFFF")
-        });
+        var captionBox = PreviewCaption(Text(caption, 13, false, "F5FEFF"));
+        captionBox.Margin = new(20, 16, 20, 16);
+        preview.Children.Add(captionBox);
         Grid.SetRow(preview, 1);
         grid.Children.Add(preview);
 
-        var options = Stack(spacing: compact ? 11 : 17);
-        options.Children.Add(Text(T("MenuProvider"), 16, true));
-        options.Children.Add(ProviderPicker());
-        options.Children.Add(Text(ProviderHint(), 13, false, Muted, true));
+        var options = Stack(spacing: compact ? 12 : 16);
+        var provider = Stack();
+        provider.Children.Add(Text(T("MenuProvider"), 16, true));
+        provider.Children.Add(ProviderPicker());
+        provider.Children.Add(Text(ProviderHint(), 13, false, Muted, true));
+        options.Children.Add(provider);
         options.Children.Add(Rule());
-        options.Children.Add(Text(T("MenuLook"), 18, true));
-        options.Children.Add(LookOptions(style, dark));
-        options.Children.Add(Text(T("Theme"), 14, false, Muted));
-        options.Children.Add(ThemeButtons(style));
+        void Field(string title, FrameworkElement control, bool section = false)
+        {
+            var field = Stack();
+            field.Children.Add(Text(title, section ? 16 : 14, section));
+            field.Children.Add(control);
+            options.Children.Add(field);
+        }
+        Field(T("MenuLook"), LookOptions(style, dark), true);
+        Field(T("Theme"), ThemeButtons(style));
         if (style.ActiveLook == MenuLook.Custom)
         {
-            options.Children.Add(Text(T("Accent"), 14, false, Muted));
-            options.Children.Add(PaletteButtons(style));
+            Field(T("Accent"), PaletteButtons(style));
         }
         else options.Children.Add(Text(T("LookHint"), 14, false, Muted, true));
 
@@ -322,9 +351,9 @@ public sealed partial class MainWindow
             var unit = key == "Transparency" ? "%" : " px";
             var slider = new Slider { Minimum = 0, Maximum = max, StepFrequency = 1, Value = Math.Clamp(value, 0, max) };
             AutomationProperties.SetName(slider, T(key));
-            var current = Text($"{slider.Value}{unit}", 15, true, Teal);
-            var block = Stack(spacing: 1);
-            block.Children.Add(Row(Text(T(key), 15), current));
+            var current = Text($"{slider.Value}{unit}", 14, true, Teal);
+            var block = Stack(spacing: 0);
+            block.Children.Add(Row(Text(T(key), 14), current));
             block.Children.Add(slider);
             options.Children.Add(block);
             slider.ValueChanged += (_, args) =>
@@ -358,7 +387,7 @@ public sealed partial class MainWindow
             options.Children.Add(Btn("Reset", () => CommitEdit(() => editor.SetStyle(new())), "\uE72C"));
         }
         Preview();
-        var panel = Card(Scroll(options), narrow ? 16 : 22);
+        var panel = Card(OptionsScroll(options), narrow ? 16 : 20);
         Grid.SetRow(panel, 1);
         Grid.SetColumn(panel, 1);
         grid.Children.Add(panel);
@@ -368,14 +397,14 @@ public sealed partial class MainWindow
 
     private Grid LookOptions(Appearance style, bool dark)
     {
-        var grid = new Grid { ColumnSpacing = 6 };
+        var grid = new Grid { ColumnSpacing = 8 };
         (MenuLook Look, string Key)[] choices = [(MenuLook.Windows11, "LookWindows11"),
             (MenuLook.Classic, "LookClassic"), (MenuLook.Custom, "LookCustom")];
         foreach (var (look, key) in choices)
         {
             bool chosen = look == style.ActiveLook;
             var skin = new MenuSkin(style with { Look = look }, dark);
-            var content = Stack(spacing: 6);
+            var content = Stack();
             var lines = Stack(spacing: look == MenuLook.Classic ? 2 : 4);
             for (int i = 0; i < (look == MenuLook.Classic ? 4 : 3); ++i)
             {
@@ -395,7 +424,8 @@ public sealed partial class MainWindow
             var button = new Button
             {
                 Content = content, HorizontalAlignment = HorizontalAlignment.Stretch,
-                Padding = new(1, 8, 1, 7), CornerRadius = new(8), BorderThickness = new(chosen ? 2 : 1),
+                Padding = chosen ? new(0, 7, 0, 7) : new(1, 8, 1, 8),
+                CornerRadius = PanelCorners, BorderThickness = new(chosen ? 2 : 1),
                 Background = Brush(chosen ? "EBF8F7" : "F6F8F9"), BorderBrush = Brush(chosen ? Teal : "D4DFE3")
             };
             Describe(button, T(key));
@@ -411,9 +441,9 @@ public sealed partial class MainWindow
         return grid;
     }
 
-    private Grid ThemeButtons(Appearance style)
+    private Border ThemeButtons(Appearance style)
     {
-        var themes = new Grid { Background = Brush("E7EDEE"), CornerRadius = new(8), Padding = new(3) };
+        var themes = new Grid { ColumnSpacing = 4 };
         string[] keys = ["FollowTheme", "Light", "Dark"];
         for (int i = 0; i < keys.Length; i++)
         {
@@ -421,13 +451,7 @@ public sealed partial class MainWindow
             themes.ColumnDefinitions.Add(new() { Width = new(i == 0 ? 1.65 : 1, GridUnitType.Star) });
             bool selectedTheme = style.Theme == i;
             var label = T(keys[i]);
-            var option = new Button
-            {
-                Content = Text(label, 14, selectedTheme, selectedTheme ? Teal : Ink),
-                HorizontalAlignment = HorizontalAlignment.Stretch, Padding = new(4, 6, 4, 6), CornerRadius = new(6),
-                BorderThickness = new(0), Background = Brush("FFFFFF", selectedTheme ? (byte)255 : (byte)0)
-            };
-            Describe(option, label);
+            var option = Segment(label, selectedTheme, 4);
             option.Click += (_, _) =>
             {
                 if (!selectedTheme) CommitEdit(() => editor.SetStyle(style with { Theme = index }));
@@ -435,7 +459,7 @@ public sealed partial class MainWindow
             Grid.SetColumn(option, i);
             themes.Children.Add(option);
         }
-        return themes;
+        return SegmentBar(themes);
     }
 
     private Grid PaletteButtons(Appearance style)

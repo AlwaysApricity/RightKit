@@ -6,7 +6,7 @@
     <Grid x:Name="Root" RequestedTheme="Light">
         <Grid.Resources>
             <DataTemplate x:Key="SearchResult" x:DataType="local:MenuResultRow">
-                <Grid Margin="5,9" RowSpacing="3" AutomationProperties.Name="{x:Bind Description}">
+                <Grid Margin="4,8" RowSpacing="4" AutomationProperties.Name="{x:Bind Description}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
@@ -29,12 +29,12 @@
             </LinearGradientBrush>
         </Grid.Background>
         <Grid.RowDefinitions>
-            <RowDefinition Height="46"/>
+            <RowDefinition Height="48"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <Grid x:Name="TitleArea">
-            <StackPanel Orientation="Horizontal" Spacing="10" Margin="18,0" VerticalAlignment="Center">
-                <Image Width="23" Height="23" Source="ms-appx:///Assets/RightKit.png"/>
+            <StackPanel Orientation="Horizontal" Spacing="12" Margin="20,0" VerticalAlignment="Center">
+                <Image Width="24" Height="24" Source="ms-appx:///Assets/RightKit.png"/>
                 <TextBlock FontSize="16" FontWeight="SemiBold" Text="RightKit" VerticalAlignment="Center"/>
             </StackPanel>
         </Grid>
@@ -43,29 +43,30 @@
                 <ColumnDefinition x:Name="NavWidth" Width="202"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            <Grid Margin="10,4,10,12">
+            <Grid Margin="8,4,8,12">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel x:Name="Nav" Spacing="3"/>
+                    <StackPanel x:Name="Nav" Spacing="4"/>
                 </ScrollViewer>
-                <StackPanel x:Name="Utilities" Grid.Row="1" Spacing="3"/>
+                <StackPanel x:Name="Utilities" Grid.Row="1" Spacing="4"/>
             </Grid>
             <Grid x:Name="Workspace" Grid.Column="1" Background="#F8FAFB" BorderBrush="#D5DFE2"
-                  BorderThickness="1,1,0,0" CornerRadius="12,0,0,0">
+                  BorderThickness="1,1,0,0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <Grid x:Name="PageTitle" Margin="26,19,26,13"/>
-                <InfoBar x:Name="Notice" Grid.Row="1" Margin="25,0,25,10" IsOpen="False"/>
-                <Grid x:Name="Body" Grid.Row="2" Margin="26,0,26,18"/>
+                <Grid x:Name="PageTitle" Margin="24,20,24,16"/>
+                <InfoBar x:Name="Notice" Grid.Row="1" Margin="24,0,24,12" IsOpen="False"
+                         CornerRadius="{ThemeResource OverlayCornerRadius}"/>
+                <Grid x:Name="Body" Grid.Row="2" Margin="24,0,24,16"/>
                 <Grid x:Name="Bottom" Grid.Row="3" BorderBrush="#DCE4E6" BorderThickness="0,1,0,0"
-                      Padding="25,14,26,14"/>
+                      Padding="24,12"/>
             </Grid>
         </Grid>
     </Grid>

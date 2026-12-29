@@ -43,6 +43,7 @@ public sealed partial class MainWindow : Window
         store.Recover();
         editor = new(store);
         InitializeComponent();
+        Workspace.CornerRadius = new(PanelCorners.TopLeft, 0, 0, 0);
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleArea);
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "RightKit.ico"));
@@ -166,6 +167,8 @@ public sealed partial class MainWindow : Window
     private void Navigate(string next)
     {
         CancelRead();
+        optionsOffset = next == screen ? optionsViewer?.VerticalOffset ?? 0 : 0;
+        optionsViewer = null;
         screen = next;
         generation++;
         observationLabel = observationAdvice = null;
@@ -177,7 +180,9 @@ public sealed partial class MainWindow : Window
         Bottom.Children.Clear();
         Bottom.Visibility = Visibility.Collapsed;
         var name = screen == "Editor" ? FileScene ? "Files" : scene.ToString() : next;
-        PageTitle.Children.Add(Text(T(name), narrow ? 23 : 28, true));
+        bool settingsPage = screen == "Settings" || screen == "Appearance" && prefs.Provider != MenuProvider.Layout;
+        PageTitle.MaxWidth = Body.MaxWidth = Notice.MaxWidth = settingsPage ? SettingsMaxWidth : double.PositiveInfinity;
+        PageTitle.Children.Add(Text(T(name), narrow ? 24 : 28, true));
         switch (next)
         {
             case "Editor": LoadEditor(); break;
@@ -196,8 +201,8 @@ public sealed partial class MainWindow : Window
         void Label(string key)
         {
             if (compact) return;
-            var label = Text(T(key), 13, true, "617380");
-            label.Margin = new(12, 12, 0, 7);
+            var label = Text(T(key), 12, true, Muted);
+            label.Margin = new(12, 12, 0, 4);
             Nav.Children.Add(label);
         }
         void Link(string name, string glyph, Scene? target = null)
@@ -205,14 +210,15 @@ public sealed partial class MainWindow : Window
             bool active = target.HasValue
                 ? (screen is "Editor" or "Review") && (target == scene || target == Scene.File && FileScene)
                 : screen == name;
-            var content = Stack(true, 14);
-            content.Children.Add(Icon(glyph, 17, active ? Teal : Ink));
-            if (!compact) content.Children.Add(Text(T(name), 15, active, active ? Teal : Ink));
+            var content = Stack(true, 12);
+            content.Children.Add(Icon(glyph, 16, active ? Teal : Ink));
+            if (!compact) content.Children.Add(Text(T(name), 14, active, active ? Teal : Ink));
             var btn = new Button
             {
                 Content = content, Background = Brush(active ? "D0E6E5" : "000000", active ? (byte)255 : (byte)0),
-                BorderThickness = new(0), HorizontalAlignment = HorizontalAlignment.Stretch, CornerRadius = new(6),
-                HorizontalContentAlignment = Left, Height = compact ? 34 : 38, Padding = new(12, 0, 4, 0)
+                BorderThickness = new(0), HorizontalAlignment = HorizontalAlignment.Stretch, CornerRadius = ControlCorners,
+                HorizontalContentAlignment = compact ? Center : Left, MinHeight = compact ? 32 : 36,
+                Padding = compact ? new(4) : new(12, 4, 4, 4)
             };
             btn.Click += (_, _) =>
             {

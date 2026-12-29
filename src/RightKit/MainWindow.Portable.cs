@@ -10,10 +10,10 @@ public sealed partial class MainWindow
 {
     private FrameworkElement PortablePanel()
     {
-        var buttons = Stack(!compact);
+        var buttons = Stack(!narrow || lang.Code != "en");
         buttons.Children.Add(Btn("PortableExport", () => TransferLayout(false), "\uE74E"));
         buttons.Children.Add(Btn("PortableImport", () => TransferLayout(true), "\uE8E5"));
-        return Card(SettingRow("\uE8B7", T("PortableTitle"), T("PortableHint"), buttons), compact ? 16 : 23);
+        return SettingRow("\uE8B7", T("PortableTitle"), T("PortableHint"), buttons);
     }
 
     private async void TransferLayout(bool import)
@@ -55,11 +55,8 @@ public sealed partial class MainWindow
             if (file == null) return;
             var backup = await Task.Run(() => PortableLayout.Read(file.Path));
             if (!ReferenceEquals(editor.Current, draft) || closing) return;
-            var dialog = new ContentDialog
-            {
-                XamlRoot = Root.XamlRoot, Title = T("PortableImport"), Content = PortablePreview(backup),
-                PrimaryButtonText = T("Review"), CloseButtonText = T("Cancel"), DefaultButton = ContentDialogButton.Close
-            };
+            var dialog = CreateDialog(T("PortableImport"), T("Review"), PortablePreview(backup),
+                defaultButton: ContentDialogButton.Close);
             if (await dialog.ShowAsync() != ContentDialogResult.Primary || !ReferenceEquals(editor.Current, draft)) return;
             editor.ImportPortable(backup);
             ResetSelection();
@@ -72,17 +69,17 @@ public sealed partial class MainWindow
     // Render plain text only. Icons and executable metadata are not loaded for preview.
     private FrameworkElement PortablePreview(PortableLayout backup)
     {
-        var panel = Stack();
-        panel.Children.Add(Text(T("PortableWarn"), 14, true, wrap: true));
+        var panel = Stack(spacing: 12);
+        panel.Children.Add(DialogText(T("PortableWarn")));
         var style = backup.Style;
         var look = style.Look switch
         {
             MenuLook.Windows11 => T("LookWindows11"), MenuLook.Classic => T("LookClassic"), _ => T("LookCustom")
         };
         var theme = style.Theme switch { 1 => T("Light"), 2 => T("Dark"), _ => T("FollowTheme") };
-        panel.Children.Add(Text($"{look} · {theme} · #{Palette[style.Color]} · {T("Radius")} {style.Radius} px · " +
-            $"{T("Gap")} {style.Gap} px · {T("Transparency")} {style.Transparency}%", 14, false, Muted, true));
-        if (backup.Items.Count == 0) panel.Children.Add(Text(T("PortableEmpty"), 14, true, wrap: true));
+        panel.Children.Add(DialogText($"{look} · {theme} · #{Palette[style.Color]} · {T("Radius")} {style.Radius} px · " +
+            $"{T("Gap")} {style.Gap} px · {T("Transparency")} {style.Transparency}%", color: Muted));
+        if (backup.Items.Count == 0) panel.Children.Add(DialogText(T("PortableEmpty"), true));
         var groups = backup.Items.Where(x => x.Kind == EntryKind.Group).ToDictionary(x => x.Id, x => x.Name);
         foreach (var item in backup.Items)
         {
@@ -94,14 +91,11 @@ public sealed partial class MainWindow
             if (item.Arguments.Length > 0) line.Append($"\n{T("Arguments")}  {item.Arguments}");
             if (item.WorkingDirectory.Length > 0) line.Append($"\n{T("PortableFolder")}  {item.WorkingDirectory}");
             if (item.Icon.Length > 0) line.Append($"\n{T("Icon")}  {item.Icon}");
-            var detail = Text(line.ToString(), wrap: true);
-            detail.TextTrimming = TextTrimming.None;
+            var detail = DialogText(line.ToString());
             detail.IsTextSelectionEnabled = true;
             panel.Children.Add(Rule());
             panel.Children.Add(detail);
         }
-        var scroll = Scroll(panel);
-        scroll.MaxHeight = 420;
-        return scroll;
+        return panel;
     }
 }
