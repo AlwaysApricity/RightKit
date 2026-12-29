@@ -17,17 +17,22 @@ public static class ModernMenus
     private const string BlockedPath = UserMenuRegistry.Blocked;
     private const string DesktopSchema = "http://schemas.microsoft.com/appx/manifest/desktop/windows10/";
     private const string ComSchema = "http://schemas.microsoft.com/appx/manifest/com/windows10";
-    private static readonly object Sync = new();
-    private static RegisteredCommand[]? _catalog;
+    private static Lazy<RegisteredCommand[]> _catalog = NewCatalog();
+    private static Lazy<RegisteredCommand[]> NewCatalog() => new(() => Discover().ToArray());
 
-    public static void Invalidate()
-    {
-        lock (Sync) _catalog = null;
-    }
+    // Discovery reads many manifests. A refresh on the UI thread must neither
+    // wait for that I/O nor let an older scan repopulate the new catalog.
+    public static void Invalidate() => Interlocked.Exchange(ref _catalog, NewCatalog());
 
     private static RegisteredCommand[] Catalog()
     {
-        lock (Sync) return _catalog ??= Discover().ToArray();
+        var current = Volatile.Read(ref _catalog);
+        try { return current.Value; }
+        catch
+        {
+            Interlocked.CompareExchange(ref _catalog, NewCatalog(), current);
+            throw;
+        }
     }
 
     public static IReadOnlyList<MenuEntry> Scan(Scene scene, string extension)
@@ -35,11 +40,12 @@ public static class ModernMenus
         if (scene is Scene.New or Scene.SendTo or Scene.OpenWith or Scene.Computer or Scene.RecycleBin)
             return [];
 
-        var entries = new List<MenuEntry>();
-        foreach (var command in Catalog())
+        var matches = Catalog().Where(command => command.Matches(scene, extension)).ToArray();
+        var states = ReadBlocks(matches.Select(command => command.Clsid));
+        var entries = new List<MenuEntry>(matches.Length);
+        foreach (var command in matches)
         {
-            if (!command.Matches(scene, extension)) continue;
-            var status = ReadBlock(command.Clsid);
+            var status = states[command.Clsid];
             entries.Add(new MenuEntry
             {
                 Id = "packaged:" + command.Clsid,
@@ -52,7 +58,7 @@ public static class ModernMenus
                 Extension = scene == Scene.Extension ? NormalizeExtension(extension) : "",
                 Kind = EntryKind.Packaged,
                 Caps = command.Verified && status.Editable ? Capability.Block : Capability.None,
-                Locations = [.. command.Locations],
+                Locations = command.AffectedLocations(),
                 Hidden = status.Hidden
             });
         }
@@ -68,8 +74,12 @@ public static class ModernMenus
         if (original.Kind is not (EntryKind.Handler or EntryKind.Packaged) ||
             !original.Can(Capability.Block) || !TryId(original.Clsid, out var id))
             throw new InvalidOperationException("InvalidHandler");
-        if (original.Kind == EntryKind.Packaged && !Catalog().Any(x => x.Clsid == id && x.Verified))
-            throw new InvalidOperationException("UnverifiedHandler");
+        if (original.Kind == EntryKind.Packaged)
+        {
+            var owner = Catalog().FirstOrDefault(x => x.Clsid == id && x.Verified && x.Family == original.Source);
+            if (owner == null || !HasUniqueOwner(id, owner.PackageFullName))
+                throw new InvalidOperationException("UnverifiedHandler");
+        }
 
         var current = ReadBlock(id);
         if (!current.Editable || current.Hidden != original.Hidden)
@@ -77,23 +87,39 @@ public static class ModernMenus
         return hide == current.Hidden ? [] : [new(BlockedPath, id, hide ? "" : null)];
     }
 
-    private static (bool Hidden, bool Editable) ReadBlock(string id)
+    private static (bool Hidden, bool Editable) ReadBlock(string id) => ReadBlocks([id])[id];
+
+    // The Blocked keys apply across every package and scene. Enumerate each
+    // hive once per scan, but always take a fresh snapshot before planning.
+    internal static IReadOnlyDictionary<string, (bool Hidden, bool Editable)> ReadBlocks(IEnumerable<string> clsids)
     {
+        var result = new Dictionary<string, (bool Hidden, bool Editable)>(StringComparer.OrdinalIgnoreCase);
+        foreach (var id in clsids) result.TryAdd(id, (false, false));
+        if (result.Count == 0) return result;
         try
         {
             using var machine = Registry.LocalMachine.OpenSubKey(BlockedPath);
             using var user = Registry.CurrentUser.OpenSubKey(BlockedPath);
-            if (machine?.GetValueNames().Contains(id, StringComparer.OrdinalIgnoreCase) == true)
-                return (true, false);
-            if (user?.GetValueNames().Contains(id, StringComparer.OrdinalIgnoreCase) != true)
-                return (false, true);
-            return (true, user.GetValueKind(id) == RegistryValueKind.String);
+            var machineNames = machine?.GetValueNames().ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var userNames = user?.GetValueNames().ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var id in result.Keys)
+            {
+                if (machineNames?.Contains(id) == true) result[id] = (true, false);
+                else if (user != null && userNames!.Contains(id))
+                {
+                    // A concurrent deletion or non-string value is never editable.
+                    result[id] = (true, false);
+                    try { result[id] = (true, user.GetValueKind(id) == RegistryValueKind.String); }
+                    catch (Exception ex) when (Compatibility.ReadFailed(ex)) { }
+                }
+                else result[id] = (false, true);
+            }
         }
         catch (Exception ex) when (Compatibility.ReadFailed(ex))
         {
-            // Access denied or a concurrent deletion. Never offer to overwrite such a value.
-            return (false, false);
+            // An inaccessible hive leaves all entries read-only.
         }
+        return result;
     }
 
     private static bool TryId(string? text, out string id)
@@ -108,19 +134,19 @@ public static class ModernMenus
         return false;
     }
 
-    private static string NormalizeExtension(string extension)
-    {
-        var suffix = extension.Trim().TrimStart('.');
-        return suffix.Length > 0 ? "." + suffix.ToLowerInvariant() : "";
-    }
+    private static string NormalizeExtension(string extension) => ClassicMenus.FileType(extension);
 
     internal sealed record RegisteredCommand(
         string Family, string Title, string Icon, string Clsid, string[] Locations, bool Verified, string? AppLabel)
     {
+        internal string PackageFullName { get; init; } = "";
+
         internal bool Matches(Scene scene, string extension)
         {
             var files = Locations.Contains(nameof(Scene.File));
-            var specific = Locations.Contains(NormalizeExtension(extension), StringComparer.OrdinalIgnoreCase);
+            var specific = scene is Scene.Mixed or Scene.Multi && string.IsNullOrWhiteSpace(extension)
+                ? Locations.Any(x => x.StartsWith('.'))
+                : Locations.Contains(NormalizeExtension(extension), StringComparer.OrdinalIgnoreCase);
             return scene switch
             {
                 Scene.Extension or Scene.Multi => files || specific,
@@ -128,17 +154,34 @@ public static class ModernMenus
                 _ => Locations.Contains(scene.ToString())
             };
         }
+
+        // Keep declared types separate from derived views. E.g. a PDF-only verb
+        // may appear in a multi-selection, but never in the .txt view.
+        internal string[] AffectedLocations()
+        {
+            var all = new HashSet<string>(Locations, StringComparer.OrdinalIgnoreCase);
+            if (all.Contains(nameof(Scene.File))) all.Add(nameof(Scene.Extension));
+            if (Matches(Scene.Multi, "")) all.Add(nameof(Scene.Multi));
+            if (Matches(Scene.Mixed, "")) all.Add(nameof(Scene.Mixed));
+            return [.. all];
+        }
     }
 
     private static IEnumerable<RegisteredCommand> Discover()
     {
         // Only the current user's live registrations are considered. An elevated
         // process must not discover a different user's staged package as active.
-        using var key = Registry.ClassesRoot.OpenSubKey(@"PackagedCom\Package");
-        var packageNames = key?.GetSubKeyNames();
+        string[]? packageNames = null;
+        try
+        {
+            using var key = Registry.ClassesRoot.OpenSubKey(@"PackagedCom\Package");
+            packageNames = key?.GetSubKeyNames();
+        }
+        catch (Exception ex) when (Compatibility.ReadFailed(ex)) { }
         var manager = new PackageManager();
         var commands = new List<RegisteredCommand>();
-        packageNames ??= manager.FindPackagesForUser("").Select(p => p.Id.FullName).ToArray();
+        if (packageNames is not { Length: > 0 })
+            packageNames = manager.FindPackagesForUser("").Select(p => p.Id.FullName).ToArray();
         foreach (var name in packageNames)
         {
             try
@@ -159,6 +202,8 @@ public static class ModernMenus
                     var title = info.Count == 1 ? label : $"{label} · {item.Title}";
                     commands.Add(item with
                     {
+                        PackageFullName = name,
+                        Verified = item.Verified && HasUniqueOwner(item.Clsid, name),
                         Icon = icon.Length > 0 ? icon : ServerIcon(package, item.Icon),
                         Title = title
                     });
@@ -169,17 +214,47 @@ public static class ModernMenus
                 // An unavailable or updating package must not hide unrelated commands.
             }
         }
-        // A duplicated class across packages has ambiguous ownership. Still show
-        // the impacted locations, but do not offer a per-package toggle.
-        return commands.GroupBy(x => x.Clsid).Select(group =>
+        return MergeCommands(commands);
+    }
+
+    // Another installed package can share a COM class without declaring any
+    // Explorer verbs. A manifest alone is not enough to authorize a global block.
+    private static bool HasUniqueOwner(string clsid, string packageFullName)
+    {
+        try
         {
-            var first = group.First();
-            return group.Count() == 1 ? first : first with
+            using var index = Registry.ClassesRoot.OpenSubKey($@"PackagedCom\ClassIndex\{clsid}");
+            if (index?.GetSubKeyNames() is not [var owner] ||
+                !owner.Equals(packageFullName, StringComparison.OrdinalIgnoreCase)) return false;
+            using var registration = Registry.ClassesRoot.OpenSubKey($@"PackagedCom\Package\{packageFullName}\Class\{clsid}");
+            return registration != null;
+        }
+        catch (Exception ex) when (Compatibility.ReadFailed(ex)) { return false; }
+    }
+
+    internal static IEnumerable<RegisteredCommand> MergeCommands(IEnumerable<RegisteredCommand> commands)
+    {
+        // Keep one global switch per CLSID, but never attribute a shared class
+        // to whichever package happened to be enumerated first.
+        foreach (var group in commands.GroupBy(x => x.Clsid, StringComparer.OrdinalIgnoreCase))
+        {
+            if (group.Count() == 1)
             {
+                yield return group.First();
+                continue;
+            }
+            var owners = group.OrderBy(x => x.Family, StringComparer.OrdinalIgnoreCase).ToArray();
+            yield return owners[0] with
+            {
+                Family = string.Join(" / ", owners.Select(x => x.Family).Distinct(StringComparer.OrdinalIgnoreCase)),
+                Title = string.Join(" / ", owners.Select(x => x.Title).Distinct(StringComparer.OrdinalIgnoreCase)),
+                AppLabel = null,
+                Icon = "",
+                PackageFullName = "",
                 Verified = false,
-                Locations = group.SelectMany(x => x.Locations).Distinct(StringComparer.OrdinalIgnoreCase).ToArray()
+                Locations = owners.SelectMany(x => x.Locations).Distinct(StringComparer.OrdinalIgnoreCase).ToArray()
             };
-        });
+        }
     }
 
     private static bool PackageUnavailable(Exception ex) => Compatibility.ReadFailed(ex) ||
@@ -233,34 +308,43 @@ public static class ModernMenus
             DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = 8 * 1024 * 1024
         });
         var manifest = XDocument.Load(reader);
+        static bool Versioned(string uri, string prefix) =>
+            uri.Length > prefix.Length && uri.StartsWith(prefix, StringComparison.Ordinal) &&
+            uri.AsSpan(prefix.Length).IndexOfAnyExceptInRange('0', '9') < 0;
         static bool IsDesktop(XElement element, string name) => element.Name.LocalName == name &&
-            element.Name.NamespaceName.StartsWith(DesktopSchema, StringComparison.Ordinal);
+            Versioned(element.Name.NamespaceName, DesktopSchema);
+        static bool IsCom(XElement element, string name) => element.Name.LocalName == name &&
+            (element.Name.NamespaceName == ComSchema || Versioned(element.Name.NamespaceName, ComSchema + "/"));
 
-        var classes = new Dictionary<string, string>();
-        foreach (var server in manifest.Descendants().Where(x => x.Name.LocalName == "ComServer" &&
-                     x.Name.NamespaceName.StartsWith(ComSchema, StringComparison.Ordinal)))
+        var classes = new Dictionary<string, string?>();
+        foreach (var server in manifest.Descendants().Where(x => IsCom(x, "ComServer")))
         {
-            foreach (var cls in server.Descendants().Where(x => x.Name.LocalName == "Class"))
-                if (TryId((string?)cls.Attribute("Id"), out var id))
-                    classes[id] = (string?)cls.Attribute("Path") ?? (string?)cls.Parent?.Attribute("Executable") ?? "";
+            if ((string?)server.Parent?.Attribute("Category") != "windows.comServer") continue;
+            foreach (var cls in server.Descendants().Where(x => IsCom(x, "Class")))
+            {
+                if (!TryId((string?)cls.Attribute("Id"), out var id)) continue;
+                var resource = (string?)cls.Attribute("Path") ?? (string?)cls.Parent?.Attribute("Executable");
+                if (!classes.TryAdd(id, resource)) classes[id] = null;
+            }
         }
-        string? appLabel = (string?)manifest.Descendants().FirstOrDefault(x => x.Name.LocalName == "VisualElements")
-            ?.Attribute("DisplayName");
-        if (string.IsNullOrWhiteSpace(appLabel) || appLabel.StartsWith("ms-resource:", StringComparison.OrdinalIgnoreCase))
-            appLabel = null;
 
-        var verbs = new List<(string Clsid, string Id, string Type)>();
+        var verbs = new List<(string Clsid, string Id, string Type, string? Label)>();
         foreach (var menu in manifest.Descendants().Where(x => IsDesktop(x, "FileExplorerContextMenus")))
         {
             if ((string?)menu.Parent?.Attribute("Category") != "windows.fileExplorerContextMenus") continue;
+            var app = menu.Ancestors().FirstOrDefault(x => x.Name.LocalName == "Application") ?? manifest.Root!;
+            var label = ((string?)app.Elements().FirstOrDefault(x => x.Name.LocalName == "VisualElements")
+                ?.Attribute("DisplayName"))?.Trim();
+            if (string.IsNullOrWhiteSpace(label) || label.StartsWith("ms-resource:", StringComparison.OrdinalIgnoreCase))
+                label = null;
             foreach (var item in menu.Elements().Where(x => IsDesktop(x, "ItemType")))
             {
-                var type = (string?)item.Attribute("Type");
+                var type = ((string?)item.Attribute("Type"))?.Trim();
                 if (string.IsNullOrWhiteSpace(type)) continue;
                 foreach (var verb in item.Elements().Where(x => IsDesktop(x, "Verb")))
                 {
                     if (!TryId((string?)verb.Attribute("Clsid"), out var id)) continue;
-                    verbs.Add((id, (string?)verb.Attribute("Id") ?? packageName, type));
+                    verbs.Add((id, (string?)verb.Attribute("Id") ?? packageName, type, label));
                 }
             }
         }
@@ -268,9 +352,10 @@ public static class ModernMenus
         var result = new List<RegisteredCommand>();
         foreach (var group in verbs.GroupBy(x => x.Clsid))
         {
-            var verified = classes.TryGetValue(group.Key, out var resource) && !ProtectedPackage(packageName);
+            var verified = classes.TryGetValue(group.Key, out var resource) &&
+                !string.IsNullOrWhiteSpace(resource) && !ProtectedPackage(packageName);
             var locations = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var (_, _, type) in group)
+            foreach (var (_, _, type, _) in group)
             {
                 var location = type.ToLowerInvariant() switch
                 {
@@ -279,13 +364,15 @@ public static class ModernMenus
                     @"directory\background" => nameof(Scene.Background),
                     "desktopbackground" => nameof(Scene.Desktop),
                     "drive" => nameof(Scene.Drive),
-                    _ when type.StartsWith('.') && type.Length > 1 => type.ToLowerInvariant(),
+                    _ when type.StartsWith('.') && NormalizeExtension(type) is { Length: > 0 } suffix => suffix,
                     _ => null
                 };
                 if (location == null) verified = false;
                 locations.Add(location ?? type);
             }
-            result.Add(new(family, group.First().Id, resource ?? "", group.Key, locations.ToArray(), verified, appLabel));
+            var labels = group.Select(x => x.Label).Distinct().ToArray();
+            result.Add(new(family, group.First().Id, resource ?? "", group.Key, locations.ToArray(),
+                verified, labels.Length == 1 ? labels[0] : null));
         }
         return result;
     }
@@ -295,5 +382,5 @@ public static class ModernMenus
         name.Equals("HRContextMenu", StringComparison.OrdinalIgnoreCase) ||
         name.Contains("SecHealth", StringComparison.OrdinalIgnoreCase) ||
         name.Contains("Defender", StringComparison.OrdinalIgnoreCase) ||
-        name.Contains("StartAllBack", StringComparison.OrdinalIgnoreCase);
+        Compatibility.IsMenuProvider(name);
 }

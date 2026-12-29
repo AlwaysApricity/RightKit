@@ -11,6 +11,19 @@ namespace RightKit.Core;
 public static class Compatibility
 {
     private const string Uninstall = @"Software\Microsoft\Windows\CurrentVersion\Uninstall";
+    private static readonly string[] MenuProviders =
+    [
+        "StartAllBack", "StartIsBack", "ExplorerPatcher", "Nilesoft Shell", "Open-Shell",
+        "Open Shell", "Classic Shell", "ContextShell", "LynxMenu", "Breeze Shell", "BreezeShell", "breeze-shell"
+    ];
+
+    // An installation record is advisory. Paths identifying menu providers are
+    // protected even if a portable copy has no uninstall entry.
+    internal static bool IsMenuProvider(string path) =>
+        MenuProviders.Any(name => path.Contains(name, StringComparison.OrdinalIgnoreCase)) ||
+        path.Contains("Nilesoft", StringComparison.OrdinalIgnoreCase) ||
+        path.Contains("OpenShell", StringComparison.OrdinalIgnoreCase) ||
+        path.Contains("ClassicShell", StringComparison.OrdinalIgnoreCase);
 
     public static IReadOnlyList<DetectedTool> Detect()
     {
@@ -62,12 +75,17 @@ public static class Compatibility
     internal static string? Identify(string displayName, string publisher)
     {
         var title = displayName.Trim();
-        foreach (var name in new[] { "StartAllBack", "StartIsBack", "ExplorerPatcher", "Nilesoft Shell", "Open-Shell", "Open Shell", "Classic Shell" })
+        foreach (var name in MenuProviders)
         {
             if (!title.StartsWith(name, StringComparison.OrdinalIgnoreCase)) continue;
             if (title.Length > name.Length && !char.IsWhiteSpace(title[name.Length]) && title[name.Length] is not ('+' or '-'))
                 continue;
-            return name == "Open Shell" ? "Open-Shell" : name;
+            return name switch
+            {
+                "Open Shell" => "Open-Shell",
+                "BreezeShell" or "breeze-shell" => "Breeze Shell",
+                _ => name
+            };
         }
         return title.Equals("Shell", StringComparison.OrdinalIgnoreCase) &&
                publisher.Contains("Nilesoft", StringComparison.OrdinalIgnoreCase) ? "Nilesoft Shell" : null;

@@ -69,7 +69,7 @@ public static partial class ClassicMenus
     public static bool SupportsCustom(Scene scene) =>
         scene is Scene.Desktop or Scene.Background or Scene.Folder or Scene.File or Scene.Extension or Scene.Drive;
 
-    internal static string FileType(string extension) => NormalizeExtension(extension);
+    public static string FileType(string extension) => NormalizeExtension(extension);
 
     /// <summary>
     /// Produce an editable, independent shortcut only when its single-object invocation

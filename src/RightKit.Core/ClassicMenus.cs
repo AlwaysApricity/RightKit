@@ -145,6 +145,7 @@ public static partial class ClassicMenus
             }
         }
         var result = new List<MenuEntry>();
+        var states = ModernMenus.ReadBlocks(map.Keys.Select(id => id.ToString("B")));
         foreach (var (clsid, refs) in map)
         {
             var matches = refs.Where(r => roots.Contains(r.Root, IgnoreCase)).ToList();
@@ -161,12 +162,12 @@ public static partial class ClassicMenus
             if (label.Length == 0) label = id;
             bool eligible = LocalPath(lib) && !IsSystemExecutable(lib) && !IsTool(lib) &&
                 !ContainsAny(lib, "Microsoft", "Windows Defender", "Antivirus", "Security", "Huorong", "360safe", "ESET", "Kaspersky");
-            bool blocked = ModernMenus.IsBlocked(id);
+            var state = states[id];
             result.Add(new MenuEntry
             {
                 Id = "handler:" + id, Kind = EntryKind.Handler, Scene = scene, Extension = ext,
                 Name = Resolve(label, name), Source = SourceOf(key), Icon = lib, Clsid = id,
-                Hidden = blocked, Caps = eligible && ModernMenus.CanBlock(id) ? Capability.Block : Capability.None,
+                Hidden = state.Hidden, Caps = eligible && state.Editable ? Capability.Block : Capability.None,
                 Locations = refs.SelectMany(r => Locations(r.Root)).Distinct().ToArray()
             });
         }
@@ -194,8 +195,8 @@ public static partial class ClassicMenus
         "runasuser" or "cmd" or "powershell" or "find" or "print" or "printto" or "properties" or "delete"
         or "rename" or "paste" or "copy" or "cut" or "format" or "eject" or "empty" or "pin" or "wsl");
 
-    private static bool IsTool(string path) => ContainsAny(path, "StartAllBack", "StartIsBack", "ExplorerPatcher",
-        "Nilesoft", "Open-Shell", "OpenShell", "ClassicShell", "RightKit.exe");
+    private static bool IsTool(string path) => Compatibility.IsMenuProvider(path) ||
+        path.Contains("RightKit.exe", StringComparison.OrdinalIgnoreCase);
 
     private static bool ContainsAny(string source, params string[] values) =>
         values.Any(v => source.Contains(v, StringComparison.OrdinalIgnoreCase));

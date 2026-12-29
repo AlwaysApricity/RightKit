@@ -44,10 +44,22 @@ public static class ModernTests
         Check(shared.Matches(Scene.Drive, "") && shared.Matches(Scene.Folder, ""));
         Check(shared.Matches(Scene.Extension, "pDf") && !shared.Matches(Scene.Extension, ".png"));
         Check(shared.Matches(Scene.Mixed, ".PDF") && !shared.Matches(Scene.Mixed, ".txt"));
+        Check(shared.Matches(Scene.Mixed, "") && shared.Matches(Scene.Multi, ""));
+        Check(!shared.Matches(Scene.Multi, ".txt") && !shared.Matches(Scene.File, ""));
+        Check(shared.AffectedLocations().Contains(nameof(Scene.Multi)));
+        Check(shared.AffectedLocations().Contains(nameof(Scene.Mixed)));
+        Check(!shared.AffectedLocations().Contains(nameof(Scene.Extension)));
         var unverified = rows.Single(x => !x.Verified);
         Check(unverified.Matches(Scene.Desktop, "") && unverified.Matches(Scene.File, ""));
         Check(unverified.Matches(Scene.Multi, "") && !unverified.Matches(Scene.Mixed, ""));
         Check(!Parse(manifest, "StartAllBack").Any(x => x.Verified));
+        Check(!Parse(manifest.Replace("windows.comServer", "other")).Any(x => x.Verified));
+        Check(!Parse(manifest.Replace("com/windows10", "com/windows10bogus")).Any(x => x.Verified));
+        Check(!Parse(manifest.Replace("desktop/windows10/4", "desktop/windows10/4oops")).Any());
+        Check(!Parse(manifest.Replace(".PDF", ".pdf;*.txt")).Any(x => x.Verified));
+        Check(!Parse(manifest.Replace("Path=\"Menu.dll\"", "")).Any(x => x.Verified));
+        MultipleClasses();
+        SharedOwners(shared, unverified);
         Expect<XmlException>(() => Parse("<!DOCTYPE foo><foo/>"));
         Check(!ModernMenus.CanBlock("invalid"));
         Check(!ModernMenus.CanBlock(Guid.Empty.ToString()));
@@ -56,6 +68,15 @@ public static class ModernTests
         Check(Compatibility.Identify("StartAllBackups", "") == null);
         Check(Compatibility.Identify("Shell", "Nilesoft") == "Nilesoft Shell");
         Check(Compatibility.Identify("Shell", "Unrelated") == null);
+        Check(Compatibility.Identify("LynxMenu 1.0", "") == "LynxMenu");
+        Check(Compatibility.Identify("ContextShell", "") == "ContextShell");
+        Check(Compatibility.Identify("breeze-shell", "") == "Breeze Shell");
+        Check(Compatibility.Identify("Breeze Shellfish", "") == null);
+        foreach (var tool in new[] { "StartAllBack", "ContextShell", "LynxMenu", "BreezeShell" })
+        {
+            Check(Compatibility.IsMenuProvider($@"D:\Tools\{tool}\menu.dll"));
+            Check(!Parse(manifest, tool).Any(x => x.Verified));
+        }
 
         // This creates only an in-memory write plan for a fresh, unregistered ID.
         // No registry keys are created, changed or removed.
@@ -66,12 +87,71 @@ public static class ModernTests
             Kind = EntryKind.Handler, Caps = Capability.Block
         };
         var write = ModernMenus.PlanBlock(entry, true).Single();
+        var states = ModernMenus.ReadBlocks([write.Name, write.Name.ToLowerInvariant()]);
+        Check(states.Count == 1 && states[write.Name] == (false, true));
         Check(write.Value == "" && write.Name == clsid.ToString("B").ToUpperInvariant());
         Check(write.Path == @"Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked");
         Check(ModernMenus.PlanBlock(entry, false).Count == 0 && !ModernMenus.IsBlocked(entry.Clsid));
         Expect<InvalidOperationException>(() => ModernMenus.PlanBlock(entry with { Clsid = "unknown" }, true));
         Expect<InvalidOperationException>(() => ModernMenus.PlanBlock(entry with { Hidden = true }, false));
         Expect<InvalidOperationException>(() => ModernMenus.PlanBlock(entry with { Caps = Capability.None }, true));
+    }
+
+    private static void MultipleClasses()
+    {
+        // A single DLL may expose several independent switches with the same
+        // verb name. Conversely one CLSID can have different IDs per location.
+        const string xml = """
+            <Package xmlns:d="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
+                     xmlns:m="http://schemas.microsoft.com/appx/manifest/desktop/windows10/5"
+                     xmlns:c="http://schemas.microsoft.com/appx/manifest/com/windows10">
+              <Applications>
+                <Application><VisualElements DisplayName="Unrelated" /></Application>
+                <Application>
+                  <VisualElements DisplayName="Tools" />
+                  <d:Extension Category="windows.fileExplorerContextMenus">
+                    <d:FileExplorerContextMenus>
+                      <m:ItemType Type=" * ">
+                        <m:Verb Id="Open" Clsid="aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee" />
+                        <m:Verb Id="Open" Clsid="11111111-1111-1111-1111-111111111111" />
+                      </m:ItemType>
+                      <m:ItemType Type="directory">
+                        <m:Verb Id="OpenFolder" Clsid="{AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE}" />
+                        <m:Verb Id="Duplicate" Clsid="aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee" />
+                      </m:ItemType>
+                    </d:FileExplorerContextMenus>
+                  </d:Extension>
+                  <c:Extension Category="windows.comServer">
+                    <c:ComServer><c:SurrogateServer>
+                      <c:Class Id="aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee" Path="Commands.dll"/>
+                      <c:Class Id="11111111-1111-1111-1111-111111111111" Path="Commands.dll"/>
+                    </c:SurrogateServer></c:ComServer>
+                  </c:Extension>
+                </Application>
+              </Applications>
+            </Package>
+            """;
+        var rows = ModernMenus.MergeCommands(Parse(xml)).ToArray();
+        Check(rows.Length == 2 && rows.All(x => x.Verified && x.AppLabel == "Tools"));
+        var combined = rows.Single(x => x.Matches(Scene.Mixed, ""));
+        Check(combined.Locations.Length == 2);
+        Check(combined.AffectedLocations().ToHashSet().SetEquals(["File", "Folder", "Extension", "Multi", "Mixed"]));
+        var duplicateClass = xml.Replace("</c:SurrogateServer>",
+            """<c:Class Id="11111111-1111-1111-1111-111111111111" Path="Other.dll"/></c:SurrogateServer>""");
+        Check(Parse(duplicateClass).Single(x => !x.Verified).Icon == "");
+    }
+
+    private static void SharedOwners(ModernMenus.RegisteredCommand left, ModernMenus.RegisteredCommand right)
+    {
+        var second = right with
+        {
+            Clsid = left.Clsid, Family = "Other", Title = "Second", Verified = true, Locations = ["Folder", "Drive", ".txt"]
+        };
+        var merged = ModernMenus.MergeCommands([left, second]).Single();
+        Check(!merged.Verified && merged.Icon == "" && merged.PackageFullName == "");
+        Check(merged.Family == "Other / TestFamily" && merged.Title == "Second / FolderCmd");
+        Check(merged.Locations.Length == 5 && merged.Matches(Scene.Mixed, ".txt"));
+        Check(ModernMenus.MergeCommands([second, left]).Single().Family == merged.Family);
     }
 
     private static IReadOnlyList<ModernMenus.RegisteredCommand> Parse(string xml, string package = "Test")
