@@ -9,7 +9,7 @@ public static partial class ClassicMenus
     // Windows directory check. Their CLSIDs must never be offered for blocking.
     private const string PhotoViewer = "{FFE2A43C-56B9-4BF5-9A79-CC6D4285608A}";
     private const string OleDb = "{2206CDB2-19C1-11D1-89E0-00C04FD7A829}";
-    private const string NvidiaPanel = "{3D1975AF-48C6-4F8E-A182-BE0E08FA86A9}";
+    internal const string NvidiaPanel = "{3D1975AF-48C6-4F8E-A182-BE0E08FA86A9}";
     private const string NvidiaApp = "{A929C4CE-FD36-4270-B4F5-34ECAC5BD63C}";
     private const string NvidiaOpenGl = "{E97DEC16-A50D-49BB-AE24-CF682282E08D}";
 

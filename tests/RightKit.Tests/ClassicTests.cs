@@ -240,6 +240,13 @@ public static class ClassicTests
             Kind = EntryKind.Handler, Caps = Capability.Block, Scene = Scene.Desktop,
             Source = @"HKCU\Software\Classes\Directory\Background\shellex\ContextMenuHandlers\NvCplDesktopContext"
         };
+        Check(ProviderNames.IconResources(fake).SequenceEqual([
+            Path.Combine(package, "nvui.dll"), Path.Combine(package, "nvcpl.dll"), shell
+        ]) && fake.Icon == shell, "panel display resources preserve the registered handler");
+        foreach (var other in new[] { fake with { Clsid = app }, fake with { Kind = EntryKind.Static },
+            fake with { Surface = Surface.RightKit }, fake with { Icon = @"C:\Apps\nvshext.dll" },
+            fake with { Icon = graphics } })
+            Check(ProviderNames.IconResources(other).Single() == other.Icon, "no unrelated driver icon lookup");
         Invalid(() => ModernMenus.PlanBlock(fake, true));
         Invalid(() => ClassicMenus.Verify(new(fake, fake with { Hidden = true }), false));
         Invalid(() => ClassicMenus.Verify(new(fake, fake with { Hidden = true }), true));

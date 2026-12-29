@@ -101,7 +101,7 @@ internal static class ShellIcon
         await Workers.WaitAsync().ConfigureAwait(false);
         try
         {
-            foreach (string candidate in new[] { item.Icon, item.Program, Executable(item.Command) })
+            foreach (string candidate in ProviderNames.IconResources(item).Append(item.Program).Append(Executable(item.Command)))
             {
                 if (string.IsNullOrWhiteSpace(candidate)) continue;
                 try

@@ -16,7 +16,7 @@ public static class ProviderNames
             "{D7D43EA6-BCE2-489C-9A70-9027A42E1EFD}" => ("Quark Drive", "夸克网盘 夸克網盤"),
             "{CB3D0F55-BC2C-4C1A-85ED-23ED75B5106B}" => ("OneDrive", "Microsoft OneDrive"),
             "{F2E8B4A1-9C7D-4F6E-B3A5-8D2C1F4E9B7A}" => ("NVIDIA App", ""),
-            "{3D1975AF-48C6-4F8E-A182-BE0E08FA86A9}" => ("NVIDIA Control Panel", "NVIDIA 控制面板 NVIDIA 控制台"),
+            ClassicMenus.NvidiaPanel => ("NVIDIA Control Panel", "NVIDIA 控制面板 NVIDIA 控制台"),
             "{A929C4CE-FD36-4270-B4F5-34ECAC5BD63C}" or "{E97DEC16-A50D-49BB-AE24-CF682282E08D}" => ("NVIDIA", ""),
             "{A2A9545D-A0C2-42B4-9708-A0B2BADD77C9}" => ("StartAllBack", ""),
             "{09A47860-11B0-4DA5-AFA5-26D86198A780}" => ("Microsoft Defender", "Windows Defender"),
@@ -37,6 +37,20 @@ public static class ProviderNames
             => ("", "Visual Studio 使用 Visual Studio 打开"),
         _ => ("", "")
     };
+
+    public static IEnumerable<string> IconResources(MenuEntry entry)
+    {
+        // nvshext.dll can be iconless. Keep the registered server in entry.Icon
+        // for change verification and only look beside it for display resources.
+        if (entry is { Surface: Surface.Classic, Kind: EntryKind.Handler, Clsid: ClassicMenus.NvidiaPanel }
+            && ClassicMenus.HandlerLibraryAllowed(entry.Clsid, entry.Icon))
+        {
+            var directory = Path.GetDirectoryName(entry.Icon)!;
+            yield return Path.Combine(directory, "nvui.dll");
+            yield return Path.Combine(directory, "nvcpl.dll");
+        }
+        yield return entry.Icon;
+    }
 
     public static string Title(MenuEntry entry, Language language)
     {
