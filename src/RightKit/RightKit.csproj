@@ -28,4 +28,15 @@
     <Content Include="../../assets/brand/RightKit.ico" Link="Assets/RightKit.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../assets/brand/RightKit.png" Link="Assets/RightKit.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- Unpackaged WinUI builds generate these in TargetDir. The .NET publish
+       pipeline can otherwise omit the resource index and compiled pages. -->
+  <Target Name="IncludeRightKitXaml" AfterTargets="ComputeFilesToPublish">
+    <ItemGroup>
+      <_RightKitXaml Include="$(TargetDir)$(TargetName).pri;$(TargetDir)*.xbf" />
+      <ResolvedFileToPublish Include="@(_RightKitXaml)">
+        <RelativePath>%(_RightKitXaml.Filename)%(_RightKitXaml.Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
 </Project>
