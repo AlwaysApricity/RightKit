@@ -9,9 +9,20 @@ namespace MenuCapture;
 
 internal static class Desktop
 {
-    internal sealed record Plan(nint Foreground, nint Folder, nint Popup, uint ProcessId,
-        string Class, uint Dpi, Rectangle Menu, Rectangle Capture);
-    private sealed record Window(nint Handle, string Class, uint ProcessId, uint ThreadId, Rectangle Bounds);
+    // Preserve both XAML windows, including the seam between them. Their union
+    // alone can stay unchanged when one part moves or is recreated.
+    internal sealed record Window(nint Handle, string Class, uint ProcessId, uint ThreadId, Rectangle Bounds);
+    internal sealed record Plan(nint Foreground, Window Folder, Window Popup, nint Owner,
+        Window? Secondary, nint SecondaryOwner, uint Dpi, Rectangle Client, Rectangle Monitor,
+        Rectangle Menu, Rectangle Capture)
+    {
+        public string Source => Popup.Class switch
+        {
+            "#32768" => Popup.ProcessId == Folder.ProcessId ? "ExplorerClassic" : "RightKitClassic",
+            "Microsoft.UI.Content.PopupWindowSiteBridge" => "ExplorerXaml",
+            _ => "RightKitLayout"
+        };
+    }
 
     internal static Plan Inspect(int margin)
     {
@@ -29,39 +40,41 @@ internal static class Desktop
 
         // Only windows above the QA folder can contribute visible pixels.
         var above = windows.TakeWhile(w => w != folder).ToArray();
-        var menus = above.Where(w => w.Class is "#32768" or "Microsoft.UI.Content.PopupWindowSiteBridge" ||
-            IsRightKitPopup(w)).ToList();
+        var parts = above.Where(w => w.Class is "#32768" or "Microsoft.UI.Content.PopupWindowSiteBridge" ||
+            IsRightKitPopup(w)).ToArray();
+        if (parts.Length is not (1 or 2))
+            throw new InvalidOperationException("Expected a single visible menu without submenus.");
+        var primary = parts[0];
+        if (!Allowed(foreground, folder, primary, out var owner))
+            throw new InvalidOperationException("Foreground window or menu ownership could not be verified.");
+        uint dpi = GetDpiForWindow(primary.Handle);
         // Windows 11 may host the command row and verb list in separate
         // aligned, overlapping XAML popup windows owned by the same view.
-        var parts = menus.ToArray();
-        if (parts.Length == 2 && parts.All(w => w.Class == "Microsoft.UI.Content.PopupWindowSiteBridge" &&
-                w.ThreadId == folder.ThreadId && Allowed(foreground, folder, w)) &&
-            Geometry.IsSplitMenu(parts[0].Bounds, parts[1].Bounds))
-            menus = [parts[0] with { Bounds = Rectangle.Union(parts[0].Bounds, parts[1].Bounds) }];
-        foreach (var w in above.Where(w => w.ProcessId == folder.ProcessId))
-            Console.Error.WriteLine($"QA process: {w.Class} {w.Bounds} sameThread={w.ThreadId == folder.ThreadId} rootowner={GetAncestor(w.Handle,3)==folder.Handle} owned={GetAncestor(GetWindow(w.Handle,4),2)==folder.Handle} foreground={foreground == w.Handle} QAforeground={foreground == folder.Handle}");
-        if (menus.Count != 1) throw new InvalidOperationException("Expected a single visible menu without submenus.");
-        var menu = menus[0];
-        if (!Allowed(foreground, folder, menu))
-            throw new InvalidOperationException("Foreground window or menu ownership could not be verified.");
-
-        uint dpi = GetDpiForWindow(menu.Handle);
+        var secondary = parts.ElementAtOrDefault(1);
+        nint secondaryOwner = 0;
+        var menu = primary;
+        if (secondary != null)
+        {
+            if (!parts.All(w => w.Class == "Microsoft.UI.Content.PopupWindowSiteBridge" &&
+                    w.ThreadId == folder.ThreadId) || !Allowed(foreground, folder, secondary, out secondaryOwner) ||
+                GetDpiForWindow(secondary.Handle) != dpi || !Geometry.IsSplitMenu(primary.Bounds, secondary.Bounds))
+                throw new InvalidOperationException("Expected a single visible menu without submenus.");
+            menu = primary with { Bounds = Rectangle.Union(primary.Bounds, secondary.Bounds) };
+        }
         Point origin = default;
         if (!GetClientRect(folder.Handle, out var client) || !ClientToScreen(folder.Handle, ref origin))
             throw new InvalidOperationException("No QA client rectangle.");
         var bounds = new Rectangle(origin.X, origin.Y, client.Right, client.Bottom);
         var monitor = Screen.FromRectangle(menu.Bounds).Bounds;
         var others = above.Where(w => !parts.Contains(w) && !IsMenuShadow(w, menu, margin)).Select(w => w.Bounds);
-        foreach (var w in above.Where(w => !parts.Contains(w) && !IsMenuShadow(w, menu, margin) &&
-            Rectangle.Inflate(menu.Bounds, margin, margin).IntersectsWith(w.Bounds)))
-            Console.Error.WriteLine($"Overlap {w.Class} {w.Bounds} menu={menu.Bounds} samePid={w.ProcessId == menu.ProcessId} sameThread={w.ThreadId == menu.ThreadId}");
         var area = Geometry.Region(menu.Bounds, dpi, margin, bounds, monitor, others);
         if (foreground != GetForegroundWindow()) throw new InvalidOperationException("Foreground changed.");
-        return new(foreground, folder.Handle, menu.Handle, menu.ProcessId, menu.Class, dpi, menu.Bounds, area);
+        return new(foreground, folder, primary, owner, secondary, secondaryOwner, dpi, bounds, monitor, menu.Bounds, area);
     }
 
-    private static bool Allowed(nint foreground, Window folder, Window menu)
+    private static bool Allowed(nint foreground, Window folder, Window menu, out nint owner)
     {
+        owner = GetWindow(menu.Handle, 4 /* GW_OWNER */);
         if (foreground == 0) return false;
         if (IsRightKitPopup(menu))
             return (foreground == menu.Handle || foreground == folder.Handle) && IsLocalRightKit(menu.ProcessId);
@@ -69,11 +82,12 @@ internal static class Desktop
         if (menu.Class == "Microsoft.UI.Content.PopupWindowSiteBridge")
             return foreground == folder.Handle && menu.ProcessId == folder.ProcessId &&
                 (GetAncestor(menu.Handle, 3 /* GA_ROOTOWNER */) == folder.Handle ||
-                 GetAncestor(GetWindow(menu.Handle, 4 /* GW_OWNER */), 2 /* GA_ROOT */) == folder.Handle);
+                 GetAncestor(owner, 2 /* GA_ROOT */) == folder.Handle);
 
         var info = new GuiThread { Size = (uint)Marshal.SizeOf<GuiThread>() };
         if (menu.Class != "#32768" || !GetGUIThreadInfo(menu.ThreadId, ref info) ||
             (info.Flags & 0x14 /* GUI_INMENUMODE | GUI_POPUPMENUMODE */) == 0 || info.MenuOwner == 0) return false;
+        owner = info.MenuOwner;
         if (menu.ProcessId == folder.ProcessId)
             return foreground == folder.Handle && GetAncestor(info.MenuOwner, 2) == folder.Handle;
 
@@ -81,8 +95,8 @@ internal static class Desktop
         return (foreground == info.MenuOwner || foreground == folder.Handle) &&
             GetWindowThreadProcessId(info.MenuOwner, out uint pid) == menu.ThreadId && pid == menu.ProcessId &&
             ClassName(info.MenuOwner).Equals("Static", StringComparison.OrdinalIgnoreCase) &&
-            GetWindowRect(info.MenuOwner, out var owner) && owner.Right == owner.Left && owner.Top == owner.Bottom &&
-            folder.Bounds.Contains(owner.Left, owner.Top) && IsLocalRightKit(pid);
+            GetWindowRect(info.MenuOwner, out var rect) && rect.Right == rect.Left && rect.Top == rect.Bottom &&
+            folder.Bounds.Contains(rect.Left, rect.Top) && IsLocalRightKit(pid);
     }
 
     private static bool IsRightKitPopup(Window w) =>

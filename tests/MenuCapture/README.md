@@ -1,6 +1,6 @@
 # MenuCapture
 
-本机测试员手动调用的单次采样工具。只读取当前显示器上菜单及其边缘的合成像素，保存为 24 位 RGB 无损 PNG。它不会操作键盘或鼠标，不改变窗口焦点或系统设置。
+本机测试员手动调用的采样工具。只读取当前显示器上菜单及其边缘的合成像素，每次保存一张 24 位 RGB 无损 PNG。它不会操作键盘或鼠标，不改变窗口焦点或系统设置。
 
 在 Windows 上安装 .NET 10 SDK 和桌面运行时，在仓库根目录构建并运行合成自测。自测不读取屏幕。
 
@@ -13,11 +13,29 @@ dotnet build tests/MenuCapture -c Release
 2. 由测试员执行下方命令，在倒计时结束前切回该窗口，手动右键打开一个菜单。菜单及四周留白必须完全落在测试窗口客户区内，且位于同一显示器。等待动画结束，不要再移动鼠标或展开子菜单。
 
 ```powershell
-.\tests\MenuCapture\bin\Release\net10.0-windows\MenuCapture.exe --delay-ms 5000 --output tmp/menu-original.png --margin 48
+.\tests\MenuCapture\bin\Release\net10.0-windows\MenuCapture.exe --delay-ms 5000 --output tmp/menu-original.png --margin 48 --stable-ms 300
 ```
 
 3. 退出码为 0 时，检查 JSON 中的菜单尺寸、DPI、窗口类名和采样区域。检查 PNG 是否完整保留阴影。默认四周各留 48 个物理像素，可指定 32 至 128。若阴影触边，须增加边距并重新采集两张样本。不要裁掉差异。
 4. 在相同显示器、DPI、主题、背景、位置、菜单内容及悬浮状态下分别取样，每次使用不同文件名。按 [MenuPixels](../MenuPixels/README.md) 说明严格比对。
+
+## 稳定性与采样记录
+
+- 省略 `--stable-ms` 或设为 0 时只采一帧。设置为 100 至 3000 毫秒时，从首帧开始至少采三帧，每两帧之间安排不超过 100 毫秒的等待。系统调度和窗口检查会增加实际耗时。上例至少跨越 300 毫秒，共采四帧。
+- 工具在每帧前后核对窗口及归属、前台窗口、DPI、显示器与各部分边界。任意一次检查失败或任意一帧与首帧存在一个颜色通道一级的差异，立即以退出码 2 结束，不写图片。检查覆盖留白和阴影。全部一致时才保存首帧，不叠加或平均。
+- 已确认 Windows 11 工具栏与命令列表各用一个窗口时，加 `--expect-parts 2` 防止只采到其中一个。经典单窗口菜单可加 `--expect-parts 1`。默认自动识别一个或两个窗口。稳定性检查无法判断静止的菜单是否少了某条命令，仍需核对内容。
+
+成功时标准输出中的 JSON 包含下列信息。不会记录窗口标题、完整路径、进程号或窗口句柄。
+
+| 字段 | 含义 |
+| --- | --- |
+| `Source` | 按宿主和窗口类识别的来源。资源管理器为 `ExplorerClassic` 或 `ExplorerXaml`，RightKit 为 `RightKitClassic` 或 `RightKitLayout`。资源管理器也可能加载 StartAllBack，来源本身不能证明外观一致。 |
+| `Class`、`Dpi`、`Parts` | 菜单窗口类、DPI 和各部分的屏幕物理像素矩形。 |
+| `Menu`、`Margin`、`Capture` | 菜单整体边界、每侧留白和最终采样区域。 |
+| `CapturedUtc`、`StableMs`、`FrameCount`、`ObservedMs` | 首帧开始时刻、要求的稳定时长、实际帧数和首帧采完到末帧开始之间的毫秒数。 |
+| `Output`、`PngSha256` | 输出文件名及 PNG 文件字节的 SHA-256 摘要，可用于核对本机采样记录。像素验收仍须使用 MenuPixels。 |
+
+## 范围与限制
 
 输出仅限仓库已有的 `tmp` 目录下尚不存在的 PNG，文件名用英文字母、数字、短横线、下划线或点号，以字母或数字开头。延时为 0 至 60000 毫秒。请直接运行项目生成的 EXE，确保使用逐显示器 DPI 清单。
 

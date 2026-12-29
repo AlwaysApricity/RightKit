@@ -1,6 +1,7 @@
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -25,30 +26,21 @@ internal static class Program
         try
         {
             if (args is ["--self-test"]) return SelfTest();
-            if (args.Length is not (4 or 6) || args[0] != "--delay-ms" || args[2] != "--output" ||
-                (args.Length == 6 && args[4] != "--margin"))
-                throw new ArgumentException("Usage: MenuCapture --delay-ms 5000 --output tmp/menu.png [--margin 48]");
-
-            int delay = int.Parse(args[1], NumberStyles.None, CultureInfo.InvariantCulture);
-            int margin = args.Length == 6 ? int.Parse(args[5], NumberStyles.None, CultureInfo.InvariantCulture) : 48;
-            if (delay is < 0 or > 60000 || margin is < 32 or > 128)
-                throw new ArgumentException("Delay must be 0–60000 ms and margin must be 32–128 physical pixels.");
+            var (delay, margin, stableMs, expectedParts) = Parse(args);
             string output = OutputFile(args[3]);
             Thread.Sleep(delay);
 
-            var plan = Desktop.Inspect(margin);
-            using var bitmap = Desktop.Sample(plan.Capture);
-            if (Desktop.Inspect(margin) != plan)
-                throw new InvalidOperationException("Window, foreground or menu changed during capture.");
-            bitmap.SetResolution(plan.Dpi, plan.Dpi);
-            using var png = new MemoryStream();
-            bitmap.Save(png, ImageFormat.Png);
+            var result = StableCapture.Read(margin, stableMs, expectedParts, Desktop.Inspect, Desktop.Sample);
+            var plan = result.Plan;
             using (var file = new FileStream(OutputFile(output), FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                png.WriteTo(file);
+                file.Write(result.Png);
             Console.WriteLine(JsonSerializer.Serialize(new
             {
-                Output = Path.GetFileName(output), plan.Class, plan.Dpi, Margin = margin,
-                Menu = Box(plan.Menu), Capture = Box(plan.Capture)
+                Output = Path.GetFileName(output), plan.Popup.Class, plan.Source, plan.Dpi, Margin = margin,
+                Menu = Box(plan.Menu), Capture = Box(plan.Capture),
+                Parts = new[] { plan.Popup, plan.Secondary }.OfType<Desktop.Window>().Select(w => Box(w.Bounds)),
+                result.CapturedUtc, StableMs = stableMs, result.FrameCount, result.ObservedMs,
+                PngSha256 = Convert.ToHexString(SHA256.HashData(result.Png))
             }));
             return 0;
         }
@@ -57,6 +49,36 @@ internal static class Program
             Console.Error.WriteLine(error.Message);
             return 2;
         }
+    }
+
+    private static (int Delay, int Margin, int StableMs, int? ExpectedParts) Parse(string[] args)
+    {
+        const string usage = "Usage: MenuCapture --delay-ms 5000 --output tmp/menu.png [--margin 48] " +
+            "[--stable-ms 300] [--expect-parts 2]";
+        if (args.Length is < 4 or > 10 || args.Length % 2 != 0 ||
+            args[0] != "--delay-ms" || args[2] != "--output") throw new ArgumentException(usage);
+        int Number(string value) => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture,
+            out int parsed) ? parsed : throw new ArgumentException(usage);
+        int delay = Number(args[1]), margin = 48, stableMs = 0;
+        int? parts = null;
+        var seen = new HashSet<string>();
+        for (int i = 4; i < args.Length; i += 2)
+        {
+            if (!seen.Add(args[i])) throw new ArgumentException(usage);
+            int value = Number(args[i + 1]);
+            switch (args[i])
+            {
+                case "--margin": margin = value; break;
+                case "--stable-ms": stableMs = value; break;
+                case "--expect-parts": parts = value; break;
+                default: throw new ArgumentException(usage);
+            }
+        }
+        if (delay > 60000 || margin is < 32 or > 128 || stableMs is (> 0 and < 100) or > 3000 ||
+            parts is < 1 or > 2)
+            throw new ArgumentException("Delay must be 0–60000 ms, margin 32–128 physical pixels, " +
+                "stability 0 or 100–3000 ms, expected parts 1 or 2.");
+        return (delay, margin, stableMs, parts);
     }
 
     private static object Box(Rectangle rect) => new { rect.X, rect.Y, rect.Width, rect.Height };
@@ -72,7 +94,7 @@ internal static class Program
         return file;
     }
 
-    // Only synthetic rectangles and titles. No window enumeration, pixels or output files.
+    // Only synthetic data. No window enumeration, desktop pixels or output files.
     private static int SelfTest()
     {
         var host = new Rectangle(-1900, 50, 1840, 1020);
@@ -97,7 +119,62 @@ internal static class Program
             || !Geometry.IsPopupTitle("RightKit menu · Folder background") || Geometry.IsPopupTitle("RightKit")
             || Geometry.IsPopupTitle("RightKit menu · unknown")) throw new Exception("Title validation failed");
         Console.WriteLine("PASS physical bounds, negative monitor coordinates, margins, occlusion and localized menu titles");
+        TestStability();
         return 0;
+    }
+
+    private static void TestStability()
+    {
+        string[] basic = ["--delay-ms", "0", "--output", "tmp/test.png"];
+        if (Parse(basic) != (0, 48, 0, (int?)null) ||
+            Parse([.. basic, "--expect-parts", "2", "--stable-ms", "300", "--margin", "38"]) != (0, 38, 300, 2))
+            throw new Exception("Incorrect capture options");
+        foreach (string[] extra in new string[][] { ["--stable-ms", "99"], ["--stable-ms", "3001"],
+            ["--stable-ms", "100", "--stable-ms", "0"], ["--expect-parts", "3"], ["--margin", "-1"] })
+        {
+            try { Parse([.. basic, .. extra]); }
+            catch (ArgumentException) { continue; }
+            throw new Exception("Invalid options accepted");
+        }
+
+        var client = new Rectangle(0, 0, 1000, 800);
+        var folder = new Desktop.Window(1, "CabinetWClass", 10, 11, client);
+        var bar = new Desktop.Window(2, "Microsoft.UI.Content.PopupWindowSiteBridge", 10, 11, new(120, 120, 101, 50));
+        var list = bar with { Handle = 3, Bounds = new(120, 160, 101, 200) };
+        var menu = Rectangle.Union(bar.Bounds, list.Bounds);
+        var plan = new Desktop.Plan(1, folder, list, 1, bar, 1, 144, client, client, menu, Rectangle.Inflate(menu, 48, 48));
+        if (!Geometry.IsSplitMenu(bar.Bounds, list.Bounds) || Geometry.IsSplitMenu(bar.Bounds, menu) ||
+            Geometry.IsSplitMenu(bar.Bounds, list.Bounds with { X = 122 })) throw new Exception("Split detection failed");
+
+        static Bitmap Blank(Rectangle area) => new(area.Width, area.Height, PixelFormat.Format24bppRgb);
+        static void Reject(Action action)
+        {
+            try { action(); }
+            catch (InvalidOperationException) { return; }
+            throw new Exception("Incomplete or unstable capture accepted");
+        }
+        var single = StableCapture.Read(48, 0, null, _ => plan, Blank);
+        var result = StableCapture.Read(48, 100, 2, _ => plan, Blank);
+        if (single.FrameCount != 1 || single.ObservedMs != 0 || result.FrameCount != 3 ||
+            result.ObservedMs < 100 || result.Plan.Source != "ExplorerXaml" || !single.Png.SequenceEqual(result.Png))
+            throw new Exception("Stability check altered the capture");
+        Reject(() => StableCapture.Read(48, 100, 2, _ => plan with { Secondary = null }, Blank));
+        foreach (var changed in new[] { plan with { Owner = 4 }, plan with { Dpi = 96 },
+            plan with { Secondary = bar with { Handle = 5 } },
+            plan with { Secondary = bar with { Bounds = bar.Bounds with { Height = 49 } } } })
+        {
+            int checks = 0;
+            Reject(() => StableCapture.Read(48, 100, 2, _ => ++checks < 3 ? plan : changed, Blank));
+        }
+        int frames = 0;
+        Reject(() => StableCapture.Read(48, 100, 2, _ => plan, area =>
+        {
+            var bitmap = Blank(area);
+            if (++frames == 2) bitmap.SetPixel(area.Width - 1, area.Height - 1, Color.FromArgb(0, 0, 1));
+            return bitmap;
+        }));
+        if (frames != 2) throw new Exception("Did not stop at the first pixel change");
+        Console.WriteLine("PASS capture options, split windows, stable frames, owner/DPI/seam changes and a one-level edge pixel");
     }
 }
 
