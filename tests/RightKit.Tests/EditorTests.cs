@@ -15,6 +15,7 @@ internal static class EditorTests
         try
         {
             var store = new TransactionStore(directory.FullName, new NoRegistry());
+            MenuLooks(new TransactionStore(Path.Combine(directory.FullName, "looks"), new NoRegistry()));
             LocalizedEditing(store);
             LayoutRoundTrip(store);
             BlockPreview(store);
@@ -87,6 +88,9 @@ internal static class EditorTests
             var missing = required.Except(language.Strings.Keys).Order(StringComparer.Ordinal).ToList();
             Check(missing.Count == 0, tag + " missing keys: " + string.Join(", ", missing));
             Check(english.Strings.Keys.ToHashSet().SetEquals(language.Strings.Keys), tag + " keys");
+            Check(language["LookWindows11"] == "Windows 11" &&
+                new[] { language["LookWindows11"], language["LookClassic"], language["LookCustom"] }.Distinct().Count() == 3,
+                tag + " distinct menu styles");
             foreach (var (key, value) in language.Strings)
             {
                 Check(!string.IsNullOrWhiteSpace(value), tag + " empty " + key);
@@ -111,7 +115,8 @@ internal static class EditorTests
             "Add", "Move", "Remove", "Edit", "Rename", "Import", "CopyClassic", "CopyAndHide", "DeleteEntry",
             "Hide", "Reveal", "Block", "Unblock", "Appearance", "EnableLauncher", "DisableLauncher",
             "Hidden", "Visible", "Enabled", "Disabled", "BeforeValue", "AfterValue", "CurrentValue", "NotPresent",
-            "FollowTheme", "Light", "Dark", "Pending", "OnePending", "PathHint", "PathsHint"
+            "FollowTheme", "Light", "Dark", "Pending", "OnePending", "PathHint", "PathsHint",
+            "MenuLook", "LookWindows11", "LookClassic", "LookCustom", "LookHint"
         };
         keys.UnionWith(Enum.GetNames<Scene>());
         keys.UnionWith(Enum.GetNames<Surface>());
@@ -236,6 +241,57 @@ internal static class EditorTests
         Throws<ArgumentException>(() => Launcher.Prepare(item with { Arguments = "partial={path}" }, [selection[0]]));
         Throws<InvalidOperationException>(() => Launcher.Prepare(item with { Hidden = true }, [selection[0]]));
         Throws<InvalidOperationException>(() => Launcher.Prepare(item with { Program = @"\\host\app.exe" }, selection));
+    }
+
+    private static void MenuLooks(TransactionStore store)
+    {
+        const string legacy = """
+            {"Version":1,"Style":{"Theme":2,"Color":3,"Radius":21,"Gap":10,"Transparency":37},"Items":[]}
+            """;
+        var custom = new Appearance(2, 3, 21, 10, 37);
+        var modern = custom with { Look = MenuLook.Windows11 };
+        var classic = custom with { Look = MenuLook.Classic };
+        Check(Layout.Parse(legacy).Style == custom && new Appearance().ActiveLook == MenuLook.Custom,
+            "existing layouts retain their custom appearance");
+        foreach (var style in new[] { custom, modern, classic })
+        {
+            var serialized = JsonSerializer.SerializeToElement(style);
+            Check(!serialized.TryGetProperty("ActiveLook", out _) &&
+                serialized.GetProperty("Look").GetInt32() == (int)style.Look &&
+                serialized.Deserialize<Appearance>() == style && style.ActiveLook == style.Look,
+                "only the chosen preset and user parameters are persisted");
+        }
+        var future = Layout.Parse("""{"Style":{"Look":99,"Radius":17}}""");
+        Check(future.Style.ActiveLook == MenuLook.Custom && future.Style.Radius == 17 &&
+            (int)Layout.Parse(JsonSerializer.Serialize(future)).Style.Look == 99,
+            "unknown numeric look is preserved but renders as custom");
+        foreach (var invalid in new[] { "-1", "2147483648", "null", "true", "\"unknown\"", """{"id":7}""" })
+        {
+            var layout = Layout.Parse("{\"Style\":{\"Look\":" + invalid + ",\"Gap\":14}}");
+            Check(layout.Style is { ActiveLook: MenuLook.Custom, Gap: 14 }, "invalid look: " + invalid);
+        }
+
+        store.Apply("legacy", "", legacy, []);
+        var editor = new Editor(store);
+        editor.SetStyle(modern);
+        editor.SetStyle(editor.Current.Layout.Style with { Look = MenuLook.Classic });
+        Check(editor.Current.Layout.Style == classic && editor.Applied.Style == custom &&
+            editor.Current.Writes.Count == 0 && store.ReadLayout() == legacy, "preset preview is private");
+        editor.Undo();
+        Check(editor.Current.Layout.Style == modern, "undo preset");
+        editor.Redo();
+        Check(editor.Current.Layout.Style == classic, "redo preset");
+        editor.Apply();
+        var reopened = new Editor(store);
+        Check(reopened.Applied.Style == classic && !reopened.Dirty, "preset survives restart");
+        reopened.SetStyle(reopened.Current.Layout.Style with { Look = MenuLook.Custom });
+        Check(reopened.Current.Layout.Style == custom, "switching back restores every custom parameter");
+        reopened.Discard();
+        Check(reopened.Current.Layout.Style == classic, "discard restores the applied preset");
+        store.Undo(store.History().Single(item => item.Label != "legacy").Id);
+        reopened.Reload();
+        Check(store.ReadLayout() == legacy && reopened.Applied.Style == custom,
+            "history restores the exact pre-preset layout");
     }
 
     private static void LayoutRoundTrip(TransactionStore store)

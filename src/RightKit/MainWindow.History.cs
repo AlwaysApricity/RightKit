@@ -53,9 +53,21 @@ public sealed partial class MainWindow
         if (draft.Layout.Style != editor.Applied.Style)
         {
             var style = draft.Layout.Style;
+            var look = style.ActiveLook switch
+            {
+                MenuLook.Windows11 => T("LookWindows11"),
+                MenuLook.Classic => T("LookClassic"),
+                _ => T("LookCustom")
+            };
+            var theme = style.Theme switch { 1 => T("Light"), 2 => T("Dark"), _ => T("FollowTheme") };
             summary.Children.Add(Text(T("Appearance"), 15, true));
-            summary.Children.Add(Text($"{T("Radius")} {style.Radius} px  ·  {T("Gap")} {style.Gap} px  ·  " +
-                $"{T("Transparency")} {style.Transparency}%", 14, false, Muted, true));
+            summary.Children.Add(Text($"{T("MenuLook")}  {look}  ·  {T("Theme")}  {theme}", 14, false, Muted, true));
+            if (style.ActiveLook == MenuLook.Custom)
+            {
+                var color = Palette[Math.Clamp(style.Color, 0, Palette.Length - 1)];
+                summary.Children.Add(Text($"{T("Accent")} #{color}  ·  {T("Radius")} {style.Radius} px  ·  " +
+                    $"{T("Gap")} {style.Gap} px  ·  {T("Transparency")} {style.Transparency}%", 14, false, Muted, true));
+            }
         }
         foreach (var scope in draft.Layout.Items.Concat(editor.Applied.Items).Select(Scope.Of).Distinct())
         {

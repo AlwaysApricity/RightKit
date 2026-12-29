@@ -222,16 +222,29 @@ public sealed partial class MainWindow
 
     private FrameworkElement MenuCard(List<MenuEntry> list, MenuEntry? parent)
     {
-        var panel = Stack(false, 1);
-        panel.Background = Brush("000000", 0);
         var style = editor.Current.Layout.Style;
         bool dark = DarkMenu;
-        string tone = dark ? "F4FAFF" : Ink;
+        var skin = new MenuSkin(style, dark);
+        bool preset = ShadowMenu && skin.Native;
+        var panel = Stack(false, preset ? 0 : 1);
+        panel.Background = Brush("000000", 0);
+        string tone = preset ? skin.Foreground : dark ? "F4FAFF" : Ink;
+        double fontSize = preset ? skin.FontSize : 15;
+        double inset = preset ? skin.RowInset : 12;
+        var marker = Brush(preset ? dark ? "60CDFF" : "0067C0" :
+            ShadowMenu ? Palette[Math.Clamp(style.Color, 0, Palette.Length - 1)] : Teal);
+        Border Divider()
+        {
+            var line = Rule();
+            if (preset) line.Background = Brush(skin.Stroke);
+            return line;
+        }
         if (parent != null)
         {
             var back = Btn("TopLevel", () => { opened = selected = null; DrawMenu(); }, "\uE72B", small: true);
-            panel.Children.Add(Row(Text(parent.Name, 15, true, tone), back));
-            panel.Children.Add(Rule());
+            if (preset) back.Content = Icon("\uE72B", skin.IconSize, tone);
+            panel.Children.Add(Row(Text(parent.Name, fontSize, true, tone), back));
+            panel.Children.Add(Divider());
             if (list.Count == 0)
             {
                 var empty = Text(T("EmptyGroup"), 14, false, tone, true);
@@ -244,21 +257,21 @@ public sealed partial class MainWindow
             bool focused = row.Id == selected;
             bool draggable = row.IsCustom || !row.Hidden && row.Kind == EntryKind.Static &&
                 editor.Imported(row, Surface.Classic) == null && ClassicMenus.TryCopyCommand(row, out _);
-            var content = new Grid { ColumnSpacing = 12 };
-            content.ColumnDefinitions.Add(new() { Width = new(20) });
+            var content = new Grid { ColumnSpacing = preset ? skin.ColumnSpacing : 12 };
+            content.ColumnDefinitions.Add(new() { Width = new(preset ? skin.IconSize : 20) });
             content.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
             content.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
             var title = row.Kind == EntryKind.Separator ? T("Separator") : row.Name;
             if (row.Kind == EntryKind.Separator)
             {
-                var line = Rule();
+                var line = Divider();
                 Grid.SetColumn(line, 1);
                 content.Children.Add(line);
             }
             else
             {
-                content.Children.Add(ShellIcon.Create(row));
-                var label = Text(title, 15, focused, focused ? dark ? "FFFFFF" : Teal : tone);
+                content.Children.Add(ShellIcon.Create(row, preset ? skin.IconSize : 18));
+                var label = Text(title, fontSize, focused, focused && !preset ? dark ? "FFFFFF" : Teal : tone);
                 Grid.SetColumn(label, 1);
                 content.Children.Add(label);
             }
@@ -266,7 +279,7 @@ public sealed partial class MainWindow
                 draggable ? "\uE700" : row.Caps == Capability.None ? "\uE72E" : row.Can(Capability.Block) ? "\uE71B" : "";
             if (suffix != "")
             {
-                var symbol = Icon(suffix, 13, dark ? "CFDBE6" : Muted);
+                var symbol = Icon(suffix, 13, preset ? tone : dark ? "CFDBE6" : Muted);
                 Grid.SetColumn(symbol, 2);
                 content.Children.Add(symbol);
             }
@@ -274,13 +287,28 @@ public sealed partial class MainWindow
             {
                 HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch, Content = content,
                 BorderThickness = new(focused ? 3 : 0, 0, 0, 0),
-                BorderBrush = Brush(ShadowMenu ? Palette[Math.Clamp(style.Color, 0, Palette.Length - 1)] : Teal),
-                Padding = new(focused ? 9 : 12, 0, 12, 0), CornerRadius = new(5),
-                Height = row.Kind == EntryKind.Separator ? 21 : ShadowMenu ? 31 + style.Gap : 38,
-                Background = Brush(focused ? dark ? "305A75" : "D4EDE9" : row.Id == opened ? "E5EBEE" : "000000",
-                    focused || opened == row.Id ? (byte)255 : (byte)0),
+                BorderBrush = marker,
+                Padding = new(focused ? Math.Max(0, inset - 3) : inset, 0, inset, 0),
+                CornerRadius = new(preset ? skin.RowRadius : 5),
+                Height = row.Kind == EntryKind.Separator ? 21 : preset ? skin.RowHeight : ShadowMenu ? 31 + style.Gap : 38,
                 Opacity = row.Hidden ? 0.61 : 1
             };
+            if (preset)
+            {
+                // Keep the editor's selection and drag markers distinct from hover.
+                button.MinHeight = 0;
+                button.Foreground = Brush(tone);
+                button.Background = focused || row.Id == opened ? skin.Highlight(focused) : Brush("000000", 0);
+                button.Resources["ButtonBackgroundPointerOver"] = skin.Highlight(focused);
+                button.Resources["ButtonBackgroundPressed"] = skin.Highlight(true);
+                button.Resources["ButtonBorderBrushPointerOver"] = marker;
+                button.Resources["ButtonBorderBrushPressed"] = marker;
+            }
+            else
+            {
+                button.Background = Brush(focused ? dark ? "305A75" : "D4EDE9" : row.Id == opened ? "E5EBEE" : "000000",
+                    focused || opened == row.Id ? (byte)255 : (byte)0);
+            }
             Describe(button, title + (row.Hidden ? " · " + T("Hidden") : ""));
             button.Click += (_, _) =>
             {
@@ -324,13 +352,23 @@ public sealed partial class MainWindow
             scroll.Loaded += (_, _) => { if (offset > 0) scroll.ChangeView(null, offset, null, true); };
             scroll.ViewChanged += (_, _) => { if (mainScroll == scroll) verticalOffset = scroll.VerticalOffset; };
         }
-        var frame = Card(scroll, 7);
+        var frame = Card(scroll, preset ? skin.Padding : 7);
         frame.VerticalAlignment = VerticalAlignment.Center;
         frame.Width = parent != null || opened != null && opened != "" ? narrow ? 294 : 300 : narrow ? 315 : 387;
-        frame.CornerRadius = new(ShadowMenu ? style.Radius : 10);
-        frame.Background = Brush(dark ? "172437" : "FCFDFE",
-            ShadowMenu ? (byte)Math.Clamp(255 - style.Transparency * 2.55, 128, 255) : (byte)249);
-        if (dark) frame.RequestedTheme = ElementTheme.Dark;
+        if (preset)
+        {
+            frame.CornerRadius = new(skin.Radius);
+            frame.Background = Brush(skin.Fill, skin.FillAlpha);
+            frame.BorderBrush = Brush(skin.Stroke);
+            frame.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
+        }
+        else
+        {
+            frame.CornerRadius = new(ShadowMenu ? style.Radius : 10);
+            frame.Background = Brush(dark ? "172437" : "FCFDFE",
+                ShadowMenu ? (byte)Math.Clamp(255 - style.Transparency * 2.55, 128, 255) : (byte)249);
+            if (dark) frame.RequestedTheme = ElementTheme.Dark;
+        }
         frame.Shadow = new ThemeShadow();
         frame.Translation = new(0, 0, 22);
         return frame;

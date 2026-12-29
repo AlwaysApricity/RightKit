@@ -13,6 +13,12 @@ This preview is unsigned. Extract the entire ZIP to a stable folder and run `Rig
 3. Windows or StartAllBack handles right-clicks by default. **Shift + right-click** always opens the original menu.
 4. Use trusted apps only. For RightKit commands, `{path}` passes one item or the current directory and `{paths}` passes the whole selection. You can drop files and folders onto `RightKit.exe`.
 
+**Choose a look for the RightKit menu**
+
+In **Appearance**, choose **Windows 11**, **Windows Classic**, or **Custom**. Each style supports the **System**, **Light**, and **Dark** themes. Switch back to **Custom** to restore your corner radius, item spacing, accent color, and background transparency. By default, you can preview the result before choosing **Apply changes**.
+
+Styles affect only the RightKit menu. They leave StartAllBack unchanged and never import Windows commands automatically.
+
 **Use the RightKit menu every time you sign in**
 
 To use the RightKit menu automatically, turn on **Use RightKit menu by default** and **Start at sign-in** in **Settings**.
@@ -31,6 +37,12 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 2. 在「查看更改」里核对影响范围后应用。开启「即时生效」后，每次确认都会写入。可在「历史记录」撤销更改。遇到其他程序修改了相同入口时，请先核对冲突。
 3. 默认保留 Windows 或 StartAllBack 菜单。按住 **Shift 再右键** 可随时打开原菜单。
 4. 仅选择可信程序。独立菜单用 `{path}` 传单个对象或当前目录，用 `{paths}` 传完整选区。也可把文件、文件夹拖到 `RightKit.exe` 上。
+
+**选择独立菜单的外观**
+
+在「菜单外观」中选择「Windows 11」「Windows 经典」或「自定义」。三种样式均可跟随系统，或固定为浅色、深色。切回「自定义」时，之前设置的圆角、菜单项间距、强调色和背景透明度都会保留。默认先预览，确认后点「应用更改」。
+
+样式只改变 RightKit 菜单的外观，不会自动导入系统命令，也不会修改 StartAllBack。
 
 **登录后自动使用独立菜单**
 
@@ -51,6 +63,12 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 3. 預設保留 Windows 或 StartAllBack 選單。按住 **Shift 再按右鍵** 可隨時開啟原選單。
 4. 僅選擇信任的程式。獨立選單以 `{path}` 傳入單一物件或目前目錄，以 `{paths}` 傳入完整選取範圍。也可以把檔案、資料夾拖曳至 `RightKit.exe`。
 
+**選擇獨立選單的外觀**
+
+在「選單外觀」中選擇「Windows 11」、「Windows 經典」或「自訂」。三種樣式都能跟隨系統，或固定使用淺色、深色。切回「自訂」時，先前設定的圓角、項目間距、輔色和背景透明度都會保留。預設會先預覽，確認後按「套用變更」。
+
+樣式只會改變 RightKit 選單的外觀，不會自動匯入系統命令，也不會修改 StartAllBack。
+
 **登入後自動使用獨立選單**
 
 若要在登入後直接使用獨立選單，請在「設定」開啟「預設使用 RightKit 選單」和「登入時啟動」。
@@ -69,6 +87,12 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 2. **Review changes** で影響範囲を確認してから適用します。**Apply immediately** を有効にすると、編集を確定するたびに反映されます。変更は **History** から元に戻せます。ほかのプログラムが同じ項目を変更した場合は、競合の内容を確認してください。
 3. 既定では Windows または StartAllBack のメニューが開きます。**Shift キーを押しながら右クリック** すると元のメニューを開けます。
 4. 信頼できるプログラムだけを指定してください。独自メニューでは `{path}` で単一の項目または現在のディレクトリを、`{paths}` で選択項目すべてを渡します。ファイルやフォルダーを `RightKit.exe` にドロップすることもできます。
+
+**独自メニューの外観を選ぶ**
+
+**Appearance** で **Windows 11**、**Windows Classic**、**Custom** からスタイルを選びます。どのスタイルでも **System**（システムに合わせる）、**Light**、**Dark** を選択できます。**Custom** に戻すと、角の丸み、項目の間隔、アクセントカラー、背景の透明度が以前の設定に戻ります。既定ではプレビューを確認してから **Apply changes** で反映します。
+
+スタイルの変更は RightKit メニューの外観だけに反映されます。Windows のコマンドが自動で取り込まれたり、StartAllBack の設定が変わったりすることはありません。
 
 **サインイン時から独自メニューを使う**
 

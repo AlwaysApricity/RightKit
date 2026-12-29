@@ -23,6 +23,12 @@ This preview is unsigned. Download `RightKit-win-x64.zip` and check its SHA-256 
 
 *Design mockup. The entries you see depend on the selection, Windows, and installed extensions.*
 
+## Choose a look for the RightKit menu
+
+In **Appearance**, choose **Windows 11**, **Windows Classic**, or **Custom**. Each style supports the **System**, **Light**, and **Dark** themes. Switch back to **Custom** to restore your corner radius, item spacing, accent color, and background transparency. By default, you can preview the result before choosing **Apply changes**.
+
+Styles affect only the RightKit menu. They leave StartAllBack unchanged and never import Windows commands automatically.
+
 ## Use the RightKit menu every time you sign in
 
 By default, Windows or StartAllBack handles right-clicks. To use the RightKit menu automatically when you sign in, turn on the first two options below in **Settings**. You can change each option independently.

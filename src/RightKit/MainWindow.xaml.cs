@@ -31,7 +31,7 @@ public sealed partial class MainWindow : Window
     private Scope CurrentScope => new(scene, surface, scene == Scene.Extension ? extension : "");
     private bool Special => scene is Scene.New or Scene.OpenWith or Scene.SendTo;
     private bool FileScene => scene is Scene.File or Scene.Extension or Scene.Multi or Scene.Mixed;
-    private static readonly string[] Palette = ["006C68", "3079BD", "5D55AB", "B75584", "C86834", "4F647C"];
+    private static string[] Palette => MenuSkin.Palette;
 
     internal MainWindow(TransactionStore store, Preferences prefs)
     {

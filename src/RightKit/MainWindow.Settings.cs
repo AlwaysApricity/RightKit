@@ -169,21 +169,25 @@ public sealed partial class MainWindow
         grid.Children.Add(preview);
 
         var options = Stack(spacing: compact ? 11 : 17);
-        options.Children.Add(Text(T("Style"), 21, true));
+        options.Children.Add(Text(T("MenuLook"), 20, true));
+        options.Children.Add(LookOptions(style, dark));
         options.Children.Add(Text(T("Theme"), 14, false, Muted));
         options.Children.Add(ThemeButtons(style));
-        options.Children.Add(Text(T("Accent"), 14, false, Muted));
-        options.Children.Add(PaletteButtons(style));
+        if (style.ActiveLook == MenuLook.Custom)
+        {
+            options.Children.Add(Text(T("Accent"), 14, false, Muted));
+            options.Children.Add(PaletteButtons(style));
+        }
+        else options.Children.Add(Text(T("LookHint"), 14, false, Muted, true));
 
         void Preview()
         {
-            menu.CornerRadius = new(Math.Clamp(style.Radius, 0, 32));
-            if (!new AccessibilitySettings().HighContrast)
-                menu.Background.Opacity = 1 - Math.Clamp(style.Transparency, 0, 60) / 100d;
+            var skin = new MenuSkin(style, dark);
+            skin.ApplyFrame(menu, true, new AccessibilitySettings().HighContrast);
             foreach (var row in menuRows)
             {
-                row.MinHeight = 34 + Math.Clamp(style.Gap, 0, 24);
-                row.CornerRadius = new(Math.Clamp(style.Radius / 2.0, 0, 8));
+                row.MinHeight = skin.RowHeight;
+                row.CornerRadius = new(skin.RowRadius);
             }
         }
 
@@ -219,18 +223,66 @@ public sealed partial class MainWindow
             slider.AddHandler(UIElement.PointerCaptureLostEvent, new PointerEventHandler((_, _) => Finish()), true);
             slider.AddHandler(UIElement.KeyUpEvent, new KeyEventHandler((_, _) => Finish()), true);
         }
-        SliderRow("Radius", 32, style.Radius, v => style = style with { Radius = v });
-        SliderRow("Gap", 24, style.Gap, v => style = style with { Gap = v });
-        SliderRow("Transparency", 60, style.Transparency, v => style = style with { Transparency = v });
+        if (style.ActiveLook == MenuLook.Custom)
+        {
+            SliderRow("Radius", 32, style.Radius, v => style = style with { Radius = v });
+            SliderRow("Gap", 24, style.Gap, v => style = style with { Gap = v });
+            SliderRow("Transparency", 60, style.Transparency, v => style = style with { Transparency = v });
+            options.Children.Add(Rule());
+            options.Children.Add(Btn("Reset", () => CommitEdit(() => editor.SetStyle(new())), "\uE72C"));
+        }
         Preview();
-        options.Children.Add(Rule());
-        options.Children.Add(Btn("Reset", () => CommitEdit(() => editor.SetStyle(new())), "\uE72C"));
         var panel = Card(Scroll(options), narrow ? 16 : 22);
         Grid.SetRow(panel, 1);
         Grid.SetColumn(panel, 1);
         grid.Children.Add(panel);
         Body.Children.Add(grid);
         Footer();
+    }
+
+    private Grid LookOptions(Appearance style, bool dark)
+    {
+        var grid = new Grid { ColumnSpacing = 6 };
+        (MenuLook Look, string Key)[] choices = [(MenuLook.Windows11, "LookWindows11"),
+            (MenuLook.Classic, "LookClassic"), (MenuLook.Custom, "LookCustom")];
+        foreach (var (look, key) in choices)
+        {
+            bool chosen = look == style.ActiveLook;
+            var skin = new MenuSkin(style with { Look = look }, dark);
+            var content = Stack(spacing: 6);
+            var lines = Stack(spacing: look == MenuLook.Classic ? 2 : 4);
+            for (int i = 0; i < (look == MenuLook.Classic ? 4 : 3); ++i)
+            {
+                var line = Stack(true, 4);
+                line.Children.Add(new Border { Width = 4, Height = 4, CornerRadius = new(1),
+                    Background = Brush(skin.Native ? skin.Foreground : Palette[Math.Clamp(style.Color, 0, Palette.Length - 1)], 210) });
+                line.Children.Add(new Border { Width = i == 1 ? 20 : 27, Height = 2, Background = Brush(skin.Foreground, 150) });
+                lines.Children.Add(new Border { Child = line, Padding = new(4, 1, 4, 1),
+                    CornerRadius = new(skin.RowRadius / 2), Background = i == 1 ? skin.Highlight(true) : null });
+            }
+            content.Children.Add(new Border { Child = lines, Width = 57, Height = 40, Padding = new(5, 4, 5, 4),
+                CornerRadius = new(skin.Radius / 2), BorderThickness = new(1), BorderBrush = Brush(skin.Stroke),
+                Background = Brush(skin.Fill), HorizontalAlignment = Center });
+            var label = Text(T(key), 12, chosen, chosen ? Teal : Ink);
+            label.HorizontalAlignment = Center;
+            content.Children.Add(label);
+            var button = new Button
+            {
+                Content = content, HorizontalAlignment = HorizontalAlignment.Stretch,
+                Padding = new(1, 8, 1, 7), CornerRadius = new(8), BorderThickness = new(chosen ? 2 : 1),
+                Background = Brush(chosen ? "EBF8F7" : "F6F8F9"), BorderBrush = Brush(chosen ? Teal : "D4DFE3")
+            };
+            Describe(button, T(key));
+            if (chosen) AutomationProperties.SetItemStatus(button, T("Enabled"));
+            button.Click += (_, _) =>
+            {
+                if (!chosen) CommitEdit(() => editor.SetStyle(style with { Look = look }));
+            };
+            Grid.SetColumn(button, grid.ColumnDefinitions.Count);
+            grid.ColumnDefinitions.Add(new() { Width = new(look == MenuLook.Classic ? 1.23 : 1, GridUnitType.Star) });
+            grid.Children.Add(button);
+        }
+        return grid;
     }
 
     private Grid ThemeButtons(Appearance style)
@@ -293,48 +345,24 @@ public sealed partial class MainWindow
     private Border StyleSample(Appearance style, bool dark, out List<Border> rowsInSample, out string caption)
     {
         var highContrast = new AccessibilitySettings().HighContrast;
-        var accent = Palette[Math.Clamp(style.Color, 0, Palette.Length - 1)];
-        var foreground = dark ? "F4F7FB" : Ink;
+        var skin = new MenuSkin(style, dark);
         var list = Stack(spacing: 0);
         var rowContainers = new List<Border>();
         rowsInSample = rowContainers;
-        var frame = new Border
-        {
-            Background = Brush(dark ? "172437" : "FBFDFE"),
-            BorderBrush = Brush(dark ? "8092A7" : "C1CDD2"), BorderThickness = new(1), Padding = new(7),
-            MaxWidth = 342, Child = list, RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light
-        };
-        if (highContrast)
-        {
-            var ui = new UISettings();
-            frame.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(ui.GetColorValue(UIColorType.Background));
-            frame.BorderBrush = new Microsoft.UI.Xaml.Media.SolidColorBrush(ui.GetColorValue(UIColorType.Foreground));
-        }
+        var frame = new Border { Child = list, MinWidth = 0, MaxWidth = skin.MaxWidth,
+            HorizontalAlignment = Center };
+        skin.ApplyFrame(frame, true, highContrast);
         void Add(string label, FrameworkElement symbol, bool group = false, bool focus = false)
         {
-            var row = new Grid { ColumnSpacing = 11 };
-            row.ColumnDefinitions.Add(new() { Width = new(22) });
-            row.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
-            row.ColumnDefinitions.Add(new() { Width = new(16) });
-            var text = Text(label, 15, focus, foreground);
-            Grid.SetColumn(text, 1);
-            row.Children.Add(symbol);
-            row.Children.Add(text);
-            if (group)
-            {
-                var chevron = Icon("\uE76C", 13, foreground);
-                Grid.SetColumn(chevron, 2);
-                row.Children.Add(chevron);
-            }
-            var tile = new Border { Child = row, Padding = new(10, 4, 10, 4) };
-            if (focus && !highContrast) tile.Background = Brush(accent, dark ? (byte)110 : (byte)41);
+            var row = skin.Row(label, symbol, group);
+            if (!highContrast)
+                foreach (var child in row.Children.OfType<TextBlock>()) child.Foreground = skin.TextBrush();
+            var tile = new Border { Child = row, Padding = new(skin.RowInset, 2, skin.RowInset, 2) };
+            if (focus && !highContrast) tile.Background = skin.Highlight();
             rowContainers.Add(tile);
             list.Children.Add(tile);
         }
-        void Divider() => list.Children.Add(new Border
-        {
-            Background = frame.BorderBrush, Height = 1, Margin = new(9, 6, 9, 6)
-        });
+        void Divider() => list.Children.Add(skin.Separator(frame.BorderBrush));
 
         var scope = CurrentScope with { Surface = Surface.RightKit };
         var items = editor.Current.Layout.Entries(scope).Where(e => !e.Hidden).ToArray();
@@ -349,21 +377,24 @@ public sealed partial class MainWindow
                 if (item.Kind == EntryKind.Separator) { divider = rowContainers.Count != 0; continue; }
                 if (divider) Divider();
                 divider = false;
-                Add(item.Name, ShellIcon.Create(item), item.Kind == EntryKind.Group, rowContainers.Count == 0);
+                Add(item.Name, ShellIcon.Create(item, skin.IconSize), item.Kind == EntryKind.Group, rowContainers.Count == 0);
             }
         }
         else
         {
             caption = T("SampleMenu");
-            Add(T("Open"), Icon("\uE8B7", 17, foreground));
-            Add(T("OpenTerminal"), Icon("\uE756", 17, foreground));
+            Add(T("Open"), Icon("\uE8B7", skin.IconSize, skin.Foreground));
+            Add(T("OpenTerminal"), Icon("\uE756", skin.IconSize, skin.Foreground));
             Divider();
-            Add(T("DevTools"), Icon("\uE8B7", 18, "E4A11A"), true, true);
-            Add(T("CopyAddress"), Icon("\uE71B", 17, foreground));
-            Add(T("SendTo"), Icon("\uE724", 17, foreground), true);
+            Add(T("DevTools"), Icon("\uE8B7", skin.IconSize, "E4A11A"), true, true);
+            Add(T("SendTo"), Icon("\uE724", skin.IconSize, skin.Foreground), true);
         }
         Divider();
-        Add(T("OpenEditor"), Icon("\uE713", 17, foreground));
+        Add(T("CopyAddress"), Icon("\uE8C8", skin.IconSize, skin.Foreground));
+        Add(T("OpenEditor"), Icon("\uE713", skin.IconSize, skin.Foreground));
+        list.Measure(new Windows.Foundation.Size(skin.MaxWidth - 2 * (skin.Padding + 1), double.PositiveInfinity));
+        frame.MaxWidth = Math.Clamp(list.DesiredSize.Width + 2 * (skin.Padding + 1), skin.MinWidth, skin.MaxWidth);
+        frame.HorizontalAlignment = HorizontalAlignment.Stretch;
         return frame;
     }
 }

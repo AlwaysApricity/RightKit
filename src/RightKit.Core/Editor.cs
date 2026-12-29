@@ -1,8 +1,34 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace RightKit.Core;
 
-public sealed record Appearance(int Theme = 0, int Color = 0, int Radius = 12, int Gap = 6, int Transparency = 6);
+public enum MenuLook { Custom, Windows11, Classic }
+
+// Read the optional preset independently so an unrecognized representation
+// cannot make a saved layout (including all its commands) unusable.
+internal sealed class MenuLookConverter : JsonConverter<MenuLook>
+{
+    public override MenuLook Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.Number && reader.TryGetInt32(out var value))
+            return (MenuLook)value;
+        reader.Skip();
+        return MenuLook.Custom;
+    }
+
+    public override void Write(Utf8JsonWriter writer, MenuLook value, JsonSerializerOptions options) =>
+        writer.WriteNumberValue((int)value);
+}
+
+public sealed record Appearance(int Theme = 0, int Color = 0, int Radius = 12, int Gap = 6, int Transparency = 6,
+    [property: JsonConverter(typeof(MenuLookConverter))] MenuLook Look = MenuLook.Custom)
+{
+    // Preserve a future numeric preset on disk while displaying the user's
+    // existing custom settings in builds that do not support it yet.
+    [JsonIgnore]
+    public MenuLook ActiveLook => Enum.IsDefined(Look) ? Look : MenuLook.Custom;
+}
 
 public sealed record Layout
 {

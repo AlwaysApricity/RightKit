@@ -107,6 +107,11 @@
   <data name="DisableLauncher" xml:space="preserve"><value>移除 RightKit 項目</value></data>
   <data name="LauncherHint" xml:space="preserve"><value>選用。透過傳統選單中的 RightKit 開啟獨立選單。僅支援單選檔案、資料夾、磁碟與目錄空白處。移動程式前請先移除項目。</value></data>
   <data name="Style" xml:space="preserve"><value>選單樣式</value></data>
+  <data name="MenuLook" xml:space="preserve"><value>選單樣式</value></data>
+  <data name="LookWindows11" xml:space="preserve"><value>Windows 11</value></data>
+  <data name="LookClassic" xml:space="preserve"><value>Windows 經典</value></data>
+  <data name="LookCustom" xml:space="preserve"><value>自訂</value></data>
+  <data name="LookHint" xml:space="preserve"><value>預設樣式只會改變獨立選單的外觀。切回「自訂」即可繼續調整原有設定。</value></data>
   <data name="Theme" xml:space="preserve"><value>明暗模式</value></data>
   <data name="Light" xml:space="preserve"><value>淺色</value></data>
   <data name="Dark" xml:space="preserve"><value>深色</value></data>

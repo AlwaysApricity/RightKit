@@ -9,7 +9,6 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Windows.Graphics;
 using Windows.System;
-using Windows.UI;
 using Windows.UI.ViewManagement;
 using Launcher = RightKit.Core.Launcher;
 using Layout = RightKit.Core.Layout;
@@ -22,20 +21,18 @@ namespace RightKit;
 /// </summary>
 internal sealed class PopupWindow : Window
 {
-    private readonly Appearance _style;
+    private readonly MenuSkin _skin;
     private readonly Language _language;
     private readonly string[] _paths;
     private readonly MenuEntry[] _items;
     private readonly List<(Button Button, MenuEntry? Item)> _actions = [];
     private readonly StackPanel _list = new();
     private readonly ScrollViewer _scroll = new() { IsTabStop = false };
-    private readonly Border _frame = new() { Padding = new Thickness(7), BorderThickness = new Thickness(1) };
+    private readonly Border _frame = new();
     private readonly bool _highContrast = new AccessibilitySettings().HighContrast;
     private readonly nint _hwnd;
     private readonly PointInt32 _anchor;
     private readonly RectInt32 _workArea;
-    private readonly bool _dark;
-    private readonly Color _accent;
     private MenuEntry? _group;
     private bool _active;
     private bool _closing;
@@ -48,7 +45,7 @@ internal sealed class PopupWindow : Window
     {
         _edit = edit;
         _scene = scene;
-        _style = layout.Style;
+        var style = layout.Style;
         _language = language;
         _paths = [.. paths];
         _items = SelectItems(layout, scene, _paths);
@@ -68,50 +65,24 @@ internal sealed class PopupWindow : Window
         AppWindow.IsShownInSwitchers = false;
         // Enter the cursor's monitor before asking Windows for this HWND's DPI.
         AppWindow.Move(new PointInt32(_workArea.X, _workArea.Y));
-        _dark = _style.Theme switch
+        bool dark = style.Theme switch
         {
             1 => false,
             2 => true,
             _ => Application.Current.RequestedTheme == ApplicationTheme.Dark
         };
-        _accent = _style.Color switch
-        {
-            1 => Color.FromArgb(255, 48, 121, 189),
-            2 => Color.FromArgb(255, 93, 85, 171),
-            3 => Color.FromArgb(255, 183, 85, 132),
-            4 => Color.FromArgb(255, 200, 104, 52),
-            5 => Color.FromArgb(255, 79, 100, 124),
-            _ => Color.FromArgb(255, 0, 108, 104)
-        };
-        var radius = Math.Clamp(_style.Radius, 0, 32);
-        _frame.CornerRadius = new CornerRadius(radius);
-        if (!_highContrast)
-        {
-            _frame.RequestedTheme = _dark ? ElementTheme.Dark : ElementTheme.Light;
-            _frame.BorderBrush = new SolidColorBrush(_dark
-                ? Color.FromArgb(150, 128, 146, 167) : Color.FromArgb(200, 193, 205, 210));
-            var fill = new SolidColorBrush(_dark
-                ? Color.FromArgb(255, 23, 36, 55) : Color.FromArgb(255, 251, 253, 254));
-            if (_style.Transparency > 0 && Microsoft.UI.Composition.SystemBackdrops.DesktopAcrylicController.IsSupported())
-            {
-                SystemBackdrop = new DesktopAcrylicBackdrop();
-                fill.Opacity = 1 - Math.Clamp(_style.Transparency, 0, 60) / 100d;
-            }
-            _frame.Background = fill;
-        }
-        else
-        {
-            var ui = new UISettings();
-            _frame.Background = new SolidColorBrush(ui.GetColorValue(UIColorType.Background));
-            _frame.BorderBrush = new SolidColorBrush(ui.GetColorValue(UIColorType.Foreground));
-        }
+        _skin = new MenuSkin(style, dark);
+        bool acrylic = !_highContrast && _skin.FillAlpha < 255 &&
+            Microsoft.UI.Composition.SystemBackdrops.DesktopAcrylicController.IsSupported();
+        if (acrylic) SystemBackdrop = new DesktopAcrylicBackdrop();
+        _skin.ApplyFrame(_frame, acrylic, _highContrast);
 
         _scroll.HorizontalScrollMode = ScrollMode.Disabled;
         _scroll.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
         _scroll.Content = _list;
         _frame.Child = _scroll;
         _frame.PreviewKeyDown += OnKey;
-        _frame.Loaded += (_, _) => { FitWindow(); FocusRow(0); };
+        _frame.Loaded += (_, _) => { FitWindow(); FocusRow(0, initial: true); };
         Content = _frame;
         ShowGroup(null);
         Activated += async (_, args) =>
@@ -173,7 +144,7 @@ internal sealed class PopupWindow : Window
             if (pendingRule) Separator();
             pendingRule = false;
             hasItems = true;
-            AddAction(entry.Name, ShellIcon.Create(entry, 18), entry, () =>
+            AddAction(entry.Name, ShellIcon.Create(entry, _skin.IconSize), entry, () =>
             {
                 if (entry.Kind == EntryKind.Group) ShowGroup(entry);
                 else Start(entry);
@@ -195,7 +166,7 @@ internal sealed class PopupWindow : Window
                 catch (Exception) { ShowGroup(null, true); }
             });
             AddAction(_language["OpenEditor"], Glyph("\uE713"), null, () => Start(null));
-            if (_edit != null)
+            if (_edit != null && !_skin.Native)
                 _list.Children.Add(new TextBlock { Text = _language[_scene.ToString()] + "   ·   " + _language["BypassShort"],
                     Margin = new Thickness(10, 7, 10, 5), Opacity = .75, FontSize = 12, TextWrapping = TextWrapping.Wrap });
         }
@@ -207,60 +178,36 @@ internal sealed class PopupWindow : Window
         DispatcherQueue.TryEnqueue(() => FocusRow(Math.Max(0, index)));
     }
 
-    private static FontIcon Glyph(string glyph, double size = 17) => new()
+    private FontIcon Glyph(string glyph) => new()
     {
-        Glyph = glyph, FontSize = size, FontFamily = new FontFamily("Segoe Fluent Icons")
+        Glyph = glyph, FontSize = _skin.Native ? _skin.IconSize : 17, FontFamily = new FontFamily("Segoe Fluent Icons")
     };
 
-    private void Separator()
-    {
-        _list.Children.Add(new Border
-        {
-            Background = _frame.BorderBrush,
-            Height = 1,
-            Margin = new Thickness(9, 6, 9, 6)
-        });
-    }
+    private void Separator() => _list.Children.Add(_skin.Separator(_frame.BorderBrush));
 
     private void AddAction(string name, FrameworkElement icon, MenuEntry? item, Action run)
     {
-        var content = new Grid { ColumnSpacing = 11 };
-        content.ColumnDefinitions.Add(new() { Width = new GridLength(22) });
-        content.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star) });
-        content.ColumnDefinitions.Add(new() { Width = new GridLength(16) });
-        content.Children.Add(icon);
-        var title = new TextBlock
-        {
-            Text = name, FontSize = 15, VerticalAlignment = VerticalAlignment.Center,
-            TextTrimming = TextTrimming.CharacterEllipsis
-        };
-        Grid.SetColumn(title, 1);
-        content.Children.Add(title);
-        if (item?.Kind == EntryKind.Group)
-        {
-            var arrow = Glyph("\uE76C", 13);
-            Grid.SetColumn(arrow, 2);
-            content.Children.Add(arrow);
-        }
+        var content = _skin.Row(name, icon, item?.Kind == EntryKind.Group);
         var button = new Button
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            MinHeight = 34 + Math.Clamp(_style.Gap, 0, 24),
+            MinWidth = 0, MinHeight = _skin.RowHeight,
             BorderThickness = new Thickness(0),
-            Padding = new Thickness(10, 4, 10, 4),
-            CornerRadius = new CornerRadius(Math.Clamp(_style.Radius / 2d, 0, 8)),
+            Padding = new Thickness(_skin.RowInset, 2, _skin.RowInset, 2),
+            CornerRadius = new CornerRadius(_skin.RowRadius),
             Content = content
         };
         AutomationProperties.SetName(button, name);
         if (name.Length > 30) ToolTipService.SetToolTip(button, name);
         if (!_highContrast)
         {
-            var active = new SolidColorBrush(_accent) { Opacity = _dark ? .43 : .16 };
+            var active = _skin.Highlight();
+            button.Foreground = _skin.TextBrush();
             var idle = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
             button.Background = idle;
             button.Resources["ButtonBackgroundPointerOver"] = active;
-            button.Resources["ButtonBackgroundPressed"] = new SolidColorBrush(_accent) { Opacity = .36 };
+            button.Resources["ButtonBackgroundPressed"] = _skin.Highlight(pressed: true);
             button.GotFocus += (_, _) => button.Background = button.FocusState == FocusState.Keyboard ? active : idle;
             button.LostFocus += (_, _) => button.Background = idle;
         }
@@ -290,11 +237,13 @@ internal sealed class PopupWindow : Window
         args.Handled = true;
     }
 
-    private void FocusRow(int index)
+    private void FocusRow(int index, bool initial = false)
     {
         if (_closing || index < 0 || index >= _actions.Count) return;
         var button = _actions[index].Button;
-        button.Focus(FocusState.Keyboard);
+        // A pointer-opened Windows menu has no preselected command. Retain
+        // keyboard navigation without painting the first row as hovered.
+        button.Focus(initial && _skin.Native && !_highContrast ? FocusState.Programmatic : FocusState.Keyboard);
         button.StartBringIntoView();
     }
 
@@ -335,9 +284,12 @@ internal sealed class PopupWindow : Window
     private void FitWindow()
     {
         double scale = Math.Max(1, GetDpiForWindow(_hwnd) / 96d);
-        int width = Math.Min(_workArea.Width, (int)Math.Ceiling(342 * scale));
-        _list.Measure(new Windows.Foundation.Size(Math.Max(1, width / scale - 16), double.PositiveInfinity));
-        int height = Math.Min(_workArea.Height, (int)Math.Ceiling((_list.DesiredSize.Height + 16) * scale));
+        double chrome = 2 * (_skin.Padding + 1);
+        _list.Measure(new Windows.Foundation.Size(_skin.MaxWidth - chrome, double.PositiveInfinity));
+        double desired = Math.Clamp(_list.DesiredSize.Width + chrome, _skin.MinWidth, _skin.MaxWidth);
+        int width = Math.Min(_workArea.Width, (int)Math.Ceiling(desired * scale));
+        _list.Measure(new Windows.Foundation.Size(Math.Max(1, width / scale - chrome), double.PositiveInfinity));
+        int height = Math.Min(_workArea.Height, (int)Math.Ceiling((_list.DesiredSize.Height + chrome) * scale));
         // Put the pointer over the non-actionable frame, clear of the rounded
         // cutout. Otherwise Explorer keeps hovering the file underneath and
         // its delayed tooltip covers the first command.
