@@ -150,6 +150,11 @@ public sealed class TransactionStore
 
     private static RegistrySnapshot Target(RegistryEdit edit)
     {
+        // Only a recorded inverse operation may restore the default by
+        // deleting this value. Forward edits always carry inventory evidence.
+        if (edit.Path == Coodesker.ConfigPath &&
+            (edit.Value == null || !Coodesker.ValidVisibility(edit.Expected)))
+            throw new ArgumentException("Invalid Coodesker visibility edit.");
         var result = edit.Value is null ? new RegistrySnapshot(null)
             : new RegistrySnapshot(edit.Value, edit.Expand, edit.DWord);
         UserMenuRegistry.Validate(edit.Path, edit.Name, result);
@@ -162,6 +167,7 @@ public sealed class TransactionStore
 
     private static IEnumerable<string> Prefixes(string path)
     {
+        if (path == Coodesker.ConfigPath) yield break;
         yield return path;
         if (IgnoreCase.Equals(path, UserMenuRegistry.Blocked)) yield break;
         for (var i = path.LastIndexOf('\\'); i >= UserMenuRegistry.Classes.Length; i = path.LastIndexOf('\\', i - 1))
@@ -184,7 +190,8 @@ public sealed class TransactionStore
 
     private void Check(Change change)
     {
-        if (_registry.Read(change.Path, change.Name) != change.Before)
+        if ((change.Path == Coodesker.ConfigPath && !_registry.KeyExists(change.Path)) ||
+            _registry.Read(change.Path, change.Name) != change.Before)
             throw Conflict(change.Path, change.Name);
     }
 
@@ -210,7 +217,7 @@ public sealed class TransactionStore
                 var next = journal with { Attempted = i + 1 };
                 Save(_pending, next);
                 journal = next;
-                _registry.Write(step.Path, step.Name, step.After);
+                _registry.WriteChecked(step.Path, step.Name, step.Before, step.After);
                 if (_registry.Read(step.Path, step.Name) != step.After)
                     throw Conflict(step.Path, step.Name);
             }
@@ -281,7 +288,7 @@ public sealed class TransactionStore
                 var current = _registry.Read(step.Path, step.Name);
                 if (current == step.Before) continue;
                 if (current != step.After) throw Conflict(step.Path, step.Name);
-                _registry.Write(step.Path, step.Name, step.Before);
+                _registry.WriteChecked(step.Path, step.Name, step.After, step.Before);
                 Check(step);
             }
             catch (Exception ex) { errors.Add(ex); }
@@ -321,6 +328,8 @@ public sealed class TransactionStore
         {
             UserMenuRegistry.Validate(step.Path, step.Name, step.Before);
             UserMenuRegistry.Validate(step.Path, step.Name, step.After);
+            if (step.Path == Coodesker.ConfigPath && step.After.Value == null)
+                throw new InvalidDataException("Invalid Coodesker visibility backup.");
         }
     }
 

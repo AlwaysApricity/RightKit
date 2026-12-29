@@ -21,6 +21,8 @@ internal interface ITransactionRegistry
     RegistrySnapshot Read(string path, string name);
     bool KeyExists(string path);
     void Write(string path, string name, RegistrySnapshot value);
+    void WriteChecked(string path, string name, RegistrySnapshot expected, RegistrySnapshot value)
+        => Write(path, name, value);
     void PruneEmptyKey(string path);
 }
 
@@ -40,6 +42,12 @@ internal sealed class UserMenuRegistry(SendToTargets? sendTo = null) : ITransact
             SendToTargets.Validate(name, value);
             return;
         }
+        if (path == Coodesker.ConfigPath)
+        {
+            if (name != Coodesker.MenuEntryName || !Coodesker.ValidVisibility(value))
+                throw new ArgumentException("Invalid Coodesker registry edit.");
+            return;
+        }
         bool blocked = IgnoreCase.Equals(path, Blocked);
         if ((!blocked && !path.StartsWith(Classes, StringComparison.OrdinalIgnoreCase)) ||
             path.Split('\\').Any(p => p.Length is 0 or > 255 || p is "." or "..") ||
@@ -54,6 +62,11 @@ internal sealed class UserMenuRegistry(SendToTargets? sendTo = null) : ITransact
     public RegistrySnapshot Read(string path, string name)
     {
         if (path == SendToTargets.EditPath) return (sendTo ?? SendToTargets.ForUser()).Read(name);
+        if (path == Coodesker.ConfigPath)
+        {
+            Validate(path, name, new(null));
+            return Coodesker.ReadVisibility();
+        }
         using var key = Registry.CurrentUser.OpenSubKey(path);
         if (key is null || !key.GetValueNames().Contains(name, IgnoreCase))
             return new(null);
@@ -78,9 +91,21 @@ internal sealed class UserMenuRegistry(SendToTargets? sendTo = null) : ITransact
         return key != null;
     }
 
+    public void WriteChecked(string path, string name, RegistrySnapshot expected, RegistrySnapshot value)
+    {
+        if (path != Coodesker.ConfigPath)
+        {
+            Write(path, name, value);
+            return;
+        }
+        Validate(path, name, value);
+        Coodesker.WriteVisibility(expected, value);
+    }
+
     public void Write(string path, string name, RegistrySnapshot value)
     {
         Validate(path, name, value);
+        if (path == Coodesker.ConfigPath) throw new InvalidOperationException(nameof(RegistryEdit.Expected));
         if (path == SendToTargets.EditPath)
         {
             (sendTo ?? SendToTargets.ForUser()).Write(name, value);
@@ -101,7 +126,7 @@ internal sealed class UserMenuRegistry(SendToTargets? sendTo = null) : ITransact
 
     public void PruneEmptyKey(string path)
     {
-        if (path == SendToTargets.EditPath) return;
+        if (path == SendToTargets.EditPath || IgnoreCase.Equals(path, Coodesker.ConfigPath)) return;
         // Only a non-recursive delete on a previously absent key is allowed.
         using var key = Registry.CurrentUser.OpenSubKey(path);
         if (key is { SubKeyCount: 0, ValueCount: 0 })

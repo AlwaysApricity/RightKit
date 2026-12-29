@@ -56,7 +56,9 @@ public sealed partial class MainWindow
         int revision = 0;
         try
         {
-            var layout = editor.Current.Layout;
+            // Hidden compound-suffix rules only affect the independent menu.
+            // Native location lookup follows Windows' final file extension.
+            var layout = prefs.MenuEnabled ? editor.Current.Layout : new RightKit.Core.Layout();
             var panel = Stack();
             var input = new TextBox
             {
@@ -203,8 +205,9 @@ public sealed partial class MainWindow
             }
             navigation.Open(resolved.Scenes[scope.SelectedIndex]);
             var path = input.Text.Trim().Trim('"');
-            SetExample(scene, dropped is { Length: > 1 } ? dropped :
-                Path.IsPathFullyQualified(path) ? [path] : []);
+            if (prefs.MenuEnabled)
+                SetExample(scene, dropped is { Length: > 1 } ? dropped :
+                    Path.IsPathFullyQualified(path) ? [path] : []);
             navigation.RememberOffset(ReadScope, 0);
             Navigate("Editor");
         }

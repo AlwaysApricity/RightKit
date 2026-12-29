@@ -69,7 +69,8 @@ public sealed record Layout
         if (string.IsNullOrEmpty(json)) return new();
         var layout = ReadSavedLayout(json);
         if (layout is not { Version: 1, Style: not null, Items: not null, NativeRules: not null, NativeOrder: not null } ||
-            layout.Items.Any(row => row == null || row.Kind == EntryKind.Native))
+            layout.Items.Any(row => row == null || row.Kind is EntryKind.Native or EntryKind.External ||
+                row.Id == Coodesker.EntryId))
             throw new InvalidDataException("Layout");
         NativeLayout.Validate(layout);
         return layout with { Style = layout.Style.Sanitized() };
@@ -129,6 +130,17 @@ public sealed class Editor
     // only the independent menu. Keep system writes behind the review page.
     public bool CanQuickApply => Dirty && !RequiresReview && Current.Writes.Count == 0;
     public bool CanRedo => redo.Count > 0;
+    // A fully undone draft can still contain redo steps. Hiding the menu
+    // must neither lose them nor replay an invisible layout modification.
+    public bool CanRedoWithoutMenu => redo.TryPeek(out var next) &&
+        next.Layout.Style == Current.Layout.Style &&
+        next.Layout.InheritNative == Current.Layout.InheritNative &&
+        (next.Layout.Launcher.Length == 0 || next.Layout.Launcher == Current.Layout.Launcher) &&
+        next.Layout.NativeRules.SequenceEqual(Current.Layout.NativeRules) &&
+        next.Layout.NativeOrder.SequenceEqual(Current.Layout.NativeOrder) &&
+        next.Layout.Items.Where(x => x.Surface == Surface.RightKit)
+            .SequenceEqual(Current.Layout.Items.Where(x => x.Surface == Surface.RightKit)) &&
+        next.Steps[^1].Action != "PortableImport";
     public Layout Applied => applied;
 
     public Editor(TransactionStore store)
@@ -213,7 +225,7 @@ public sealed class Editor
     public MenuEntry Preview(MenuEntry item)
     {
         if (!Current.Changes.TryGetValue(VisibilityKey(item), out var pair)) return item;
-        return pair.Before.Can(Capability.Block)
+        return pair.Before.Can(Capability.Block) || pair.Before.Kind == EntryKind.External
             ? item with { Hidden = pair.After.Hidden }
             : item with { Hidden = pair.After.Hidden, Name = pair.After.Name, Icon = pair.After.Icon };
     }
@@ -223,6 +235,9 @@ public sealed class Editor
         if (before.Id != after.Id || before.Kind != after.Kind || before.Surface != after.Surface)
             throw new ArgumentException(nameof(after));
         if (before == after) return;
+        if (before.Kind == EntryKind.External && (!Coodesker.IsEntry(before) || !before.Can(Capability.Hide) ||
+            after != (before with { Hidden = after.Hidden })))
+            throw new InvalidOperationException(nameof(Capability));
         if (before.IsCustom)
         {
             Replace(Scope.Of(before), items =>
@@ -243,7 +258,8 @@ public sealed class Editor
         var key = Identity(before);
         var source = changes.TryGetValue(key, out var pending) ? pending.Before : before;
         var target = source with { Hidden = after.Hidden, Name = after.Name, Icon = after.Icon };
-        if (source.Can(Capability.Block)) target = source with { Hidden = after.Hidden };
+        if (source.Can(Capability.Block) || source.Kind == EntryKind.External)
+            target = source with { Hidden = after.Hidden };
         if (target == source) changes.Remove(key);
         else changes[key] = new(source, target);
     }
@@ -436,9 +452,12 @@ public sealed class Editor
     {
         var plans = new List<RegistryEdit>();
         foreach (var pair in next.Changes.Values)
-            plans.AddRange(pair.Before.Can(Capability.Block)
+        {
+            if (pair.Before.Kind == EntryKind.External) plans.Add(Coodesker.Plan(pair.Before, pair.After));
+            else plans.AddRange(pair.Before.Can(Capability.Block)
                 ? ModernMenus.PlanBlock(pair.Before, pair.After.Hidden)
                 : ClassicMenus.Plan(pair.Before, pair.After));
+        }
 
         foreach (var scope in applied.Items.Concat(next.Layout.Items).Select(Scope.Of).Distinct())
         {

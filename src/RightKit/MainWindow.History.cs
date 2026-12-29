@@ -50,6 +50,8 @@ public sealed partial class MainWindow
             summary.Children.Add(HistoryNote(T("Shared"), true));
         if (draft.Changes.Values.Any(p => p.Before.Kind == EntryKind.OpenWith))
             summary.Children.Add(HistoryNote(T("OpenWithWarning"), true));
+        if (draft.Changes.Values.Any(p => Coodesker.IsEntry(p.Before)))
+            summary.Children.Add(HistoryNote(T("CoodeskerNote"), false));
         if (draft.Layout.Style != editor.Applied.Style)
         {
             var style = draft.Layout.Style;

@@ -30,6 +30,12 @@ internal sealed class EditorNavigation
     public Surface Source => Submenu || preferred == Surface.Modern && !ModernMenus.Supports(Current)
         ? Surface.Classic : preferred;
 
+    public void LeaveIndependentMenu()
+    {
+        // Submenu pages mask the preferred surface until the user returns.
+        if (preferred == Surface.RightKit) preferred = Surface.Classic;
+    }
+
     public bool SelectSidebar(Scene target)
     {
         if (target == SidebarScene) return false;

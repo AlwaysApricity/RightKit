@@ -9,6 +9,11 @@ public static class TransactionTests
     private const string Command = Verb + @"\command";
     private const string Blocked = @"Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked";
     private const string GuidName = "{61BFD324-91C8-4A89-8E5A-B03786F16304}";
+    private const string Config = @"Software\Coodesker\config";
+    private const string MenuEntryName = "menuEntry";
+    private static readonly RegistrySnapshot Missing = new(null);
+    private static readonly RegistrySnapshot Shown = new("1", DWord: true);
+    private static readonly RegistrySnapshot Hidden = new("0", DWord: true);
 
     public static void Run()
     {
@@ -21,6 +26,131 @@ public static class TransactionTests
         Isolated(RejectBadPlans);
         Isolated(BackupRequired);
         Isolated(FailedEffectiveCheck);
+        Isolated(ExternalVisibility);
+        Isolated(ExternalConflicts);
+        Isolated(ExternalWhiteList);
+    }
+
+    private static MenuEntry DesktopEntry(RegistrySnapshot? original)
+    {
+        List<MenuEntry> rows = [];
+        Coodesker.IncludeDesktop(rows, @"C:\Programs\Coodesker\coodesker-x64.exe", true, original);
+        return rows.Single();
+    }
+
+    private static void ExternalVisibility(TransactionStore store, MemoryRegistry registry, string path)
+    {
+        registry.Ensure(Config);
+        var editor = new Editor(store);
+        var item = DesktopEntry(Missing);
+        var hidden = item with { Hidden = true };
+        editor.Update(item, hidden, "Hide");
+        Equal(false, editor.CanQuickApply);
+        Equal(hidden, editor.Preview(item));
+        Equal(new RegistryEdit(Config, MenuEntryName, "0") { Expected = Missing, DWord = true },
+            editor.Current.Writes.Single());
+        editor.Undo();
+        Equal(0, editor.Current.Writes.Count);
+        editor.Redo();
+        editor.Update(hidden, item, "Reveal");
+        Equal(0, editor.Current.Writes.Count);
+        editor.Undo();
+        Equal(0, registry.Attempts);
+        Equal(true, editor.Apply());
+        Equal(Hidden, registry.Read(Config, MenuEntryName));
+        Equal("", store.ReadLayout());
+        var first = store.History().Single();
+        Equal(new HistoryValue(Config, MenuEntryName, Missing, Hidden, Hidden), store.Describe(first.Id).Single());
+
+        item = DesktopEntry(Hidden);
+        editor.Update(item, item with { Hidden = false }, "Reveal");
+        Equal(Hidden, editor.Current.Writes.Single().Expected);
+        Equal(true, editor.Apply());
+        Equal(Shown, registry.Read(Config, MenuEntryName));
+        var restarted = new TransactionStore(path, registry);
+        Throws<InvalidOperationException>(() => restarted.Undo(first.Id));
+        restarted.Undo(restarted.History()[0].Id);
+        Equal(Hidden, registry.Read(Config, MenuEntryName));
+        restarted.Undo(first.Id);
+        Equal(Missing, registry.Read(Config, MenuEntryName));
+        Equal(true, registry.KeyExists(Config));
+        Equal(true, registry.KeyExists(@"Software\Coodesker"));
+    }
+
+    private static void ExternalConflicts(TransactionStore store, MemoryRegistry registry, string path)
+    {
+        var item = DesktopEntry(Missing);
+        var editor = new Editor(store);
+        editor.Update(item, item with { Hidden = true }, "Hide");
+        Throws<InvalidOperationException>(() => editor.Apply()); // No config key.
+        Equal(false, registry.KeyExists(Config));
+        // Same effective state, different raw value since inventory.
+        registry.Write(Config, MenuEntryName, Shown);
+        Throws<InvalidOperationException>(() => editor.Apply());
+        Equal(Shown, registry.Read(Config, MenuEntryName));
+        Equal(0, store.History().Count);
+        editor.Discard();
+        item = DesktopEntry(Shown);
+        editor.Update(item, item with { Hidden = true }, "Hide");
+        Equal(true, editor.Apply());
+        var id = store.History().Single().Id;
+        registry.Write(Config, MenuEntryName, Missing);
+        Throws<InvalidOperationException>(() => store.Undo(id));
+        Equal(Missing, registry.Read(Config, MenuEntryName));
+        registry.Write(Config, MenuEntryName, Hidden);
+        store.Undo(id);
+        Equal(Shown, registry.Read(Config, MenuEntryName));
+        // A failed mixed batch must restore both settings.
+        var edit = Coodesker.Plan(item, item with { Hidden = true });
+        Throws<InvalidOperationException>(() => store.Apply("mixed", "", "", [new(Verb, "Icon", "x"), edit],
+            () => throw new InvalidOperationException("verify")));
+        Equal(Shown, registry.Read(Config, MenuEntryName));
+        Equal(Missing, registry.Read(Verb, "Icon"));
+        Equal(false, File.Exists(Path.Combine(path, "pending.json")));
+    }
+
+    private static void ExternalWhiteList(TransactionStore store, MemoryRegistry registry, string path)
+    {
+        registry.Ensure(Config);
+        var editor = new Editor(store);
+        var readOnly = DesktopEntry(null);
+        Throws<InvalidOperationException>(() => editor.Update(readOnly, readOnly with { Hidden = true }, "Hide"));
+        var item = DesktopEntry(Missing);
+        Throws<InvalidOperationException>(() => editor.Update(item, item with { Name = "Another" }, "Rename"));
+        Throws<ArgumentException>(() => editor.SetVisibility([item], true));
+        foreach (var fake in new[]
+        {
+            item with { Id = "external:other" }, item with { Scene = Scene.File },
+            item with { Caps = Capability.Hide | Capability.Icon }, item with { ExternalVisibility = null },
+            item with { ExternalVisibility = new("0") }, item with { ExternalVisibility = Hidden }
+        })
+            Throws<InvalidOperationException>(() => editor.Update(fake, fake with { Hidden = true }, "Hide"));
+        Equal(false, editor.Dirty);
+
+        var target = new RegistryEdit(Config, MenuEntryName, "0") { DWord = true, Expected = Missing };
+        foreach (var malformed in new RegistrySnapshot[]
+        {
+            new("0"), new("1", Expand: true), new("0", Expand: true, DWord: true),
+            new(null, DWord: true), new(null, Expand: true), new("2", DWord: true),
+            new("01", DWord: true), new("-1", DWord: true), new(" 1", DWord: true), new("0\0", DWord: true)
+        })
+        {
+            Throws<ArgumentException>(() => UserMenuRegistry.Validate(Config, MenuEntryName, malformed));
+            Throws<ArgumentException>(() => store.Apply("invalid", "", "", [target with { Expected = malformed }]));
+        }
+        foreach (var edit in new[]
+        {
+            target with { Path = Config.ToLowerInvariant() }, target with { Path = Config + @"\" },
+            target with { Path = Config + @"\nested" }, target with { Path = Config + "\0suffix" },
+            target with { Path = @"Software\Coodesker\\config" }, target with { Path = @"HKCU\" + Config },
+            target with { Path = @"Software\Coodesker\..\config" }, target with { Path = @"Software/Coodesker/config" },
+            target with { Name = "MenuEntry" }, target with { Name = "nativeMenu" }, target with { Name = "" },
+            target with { Name = MenuEntryName + "\0" }, target with { Value = null }, target with { Expected = null },
+            target with { Value = "2" }, target with { Expand = true }, target with { DWord = false }
+        })
+            Throws<ArgumentException>(() => store.Apply("invalid", "", "", [new(Verb, "Icon", "x"), edit]));
+        Equal(0, registry.Attempts);
+        Equal(0, store.History().Count);
     }
 
     private static void FailedEffectiveCheck(TransactionStore store, MemoryRegistry registry, string path)

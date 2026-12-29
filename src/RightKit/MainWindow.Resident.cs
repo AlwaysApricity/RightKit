@@ -14,7 +14,7 @@ public sealed partial class MainWindow
     {
         // The hidden manager still owns the applied layout, the input session
         // and the tray. Do not wait for XAML Loaded to enable the menu.
-        bool started = !prefs.DefaultDirect || StartDirect();
+        bool started = !prefs.MenuEnabled || !prefs.DefaultDirect || StartDirect();
         if (signIn && started)
         {
             // Explorer may still be creating its notification area at logon.
@@ -89,7 +89,7 @@ public sealed partial class MainWindow
             MenuProvider.Classic => "ProviderClassic",
             _ => "TrayDirect"
         }),
-        T("TrayOpen"), T(direct == null ? "StartDirect" : "StopDirect"), T("TrayExit"));
+        T("TrayOpen"), prefs.MenuEnabled ? T(direct == null ? "StartDirect" : "StopDirect") : "", T("TrayExit"));
 
     private void TrayUnavailable()
     {

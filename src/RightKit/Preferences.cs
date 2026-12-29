@@ -13,6 +13,10 @@ internal sealed class Preferences
     // Existing installations used an always-light manager. Menu themes live in Layout.
     public ManagerTheme AppTheme { get; set; } = ManagerTheme.Light;
     public bool Instant { get; set; }
+    // Nullable only during deserialization. Older profiles did not have the
+    // master switch, but an explicit default takeover is an existing opt-in.
+    private bool? menuEnabled;
+    public bool MenuEnabled { get => menuEnabled == true; set => menuEnabled = value; }
     public bool DefaultDirect { get; set; }
     public bool MinimizeToTray { get; set; }
     public MenuProvider Provider { get; set; }
@@ -36,6 +40,8 @@ internal sealed class Preferences
             log(error);
         }
         result ??= new();
+        result.menuEnabled ??= result.DefaultDirect;
+        if (!result.MenuEnabled) result.DefaultDirect = false;
         if (!Enum.IsDefined(result.Provider)) result.Provider = MenuProvider.Explorer;
         if (!Enum.IsDefined(result.AppTheme)) result.AppTheme = ManagerTheme.Light;
         if (result.InspectorWidth is < InspectorMin or > InspectorMax) result.InspectorWidth = 0;

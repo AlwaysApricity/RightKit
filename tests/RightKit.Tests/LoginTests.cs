@@ -77,7 +77,15 @@ internal static class LoginTests
             var errors = new List<Exception>();
             Preferences Read() => Preferences.Load(temp.FullName, errors.Add);
             var prefs = Read();
-            Check(!prefs.DefaultDirect && !prefs.MinimizeToTray, "first launch preserves system behavior");
+            Check(!prefs.MenuEnabled && !prefs.DefaultDirect && !prefs.MinimizeToTray, "first launch preserves system behavior");
+            File.WriteAllText(file, """{"DefaultDirect":true,"MinimizeToTray":true}""");
+            Check(Read() is { MenuEnabled: true, DefaultDirect: true, MinimizeToTray: true },
+                "upgrade keeps an explicit default takeover");
+            File.WriteAllText(file, """{"MenuEnabled":false,"DefaultDirect":true,"MinimizeToTray":true}""");
+            Check(Read() is { MenuEnabled: false, DefaultDirect: false, MinimizeToTray: true },
+                "master switch takes priority over stale direct state");
+            File.WriteAllText(file, """{"MenuEnabled":true,"DefaultDirect":false}""");
+            Check(Read() is { MenuEnabled: true, DefaultDirect: false }, "showing the editor does not take over right-clicks");
             File.WriteAllText(file, """{"Language":"zh-Hant","Instant":true}""");
             prefs = Read();
             Check(!prefs.DefaultDirect && !prefs.MinimizeToTray && prefs.Instant && prefs.Language == "zh-Hant",
@@ -95,7 +103,7 @@ internal static class LoginTests
             }
             Check((int)MenuProvider.Explorer == 1 && (int)MenuProvider.Classic == 2 &&
                 (int)MenuProvider.ExplorerClassic == 3, "new source cannot reinterpret a saved provider");
-            prefs.MinimizeToTray = prefs.DefaultDirect = true;
+            prefs.MenuEnabled = prefs.MinimizeToTray = prefs.DefaultDirect = true;
             foreach (var theme in Enum.GetValues<ManagerTheme>())
             {
                 prefs.AppTheme = theme;

@@ -61,6 +61,7 @@ internal static class ShellIcon
             {
                 EntryKind.Group => "\uE8B7",
                 EntryKind.Handler => "\uE774",
+                EntryKind.External => "\uE7F4",
                 EntryKind.Packaged => "\uE71D",
                 EntryKind.New => "\uE710",
                 EntryKind.SendTo => "\uE724",

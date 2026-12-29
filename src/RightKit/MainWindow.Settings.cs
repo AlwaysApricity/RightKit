@@ -36,7 +36,20 @@ public sealed partial class MainWindow
             return control;
         }
 
-        var directSwitch = Toggle("DefaultDirect", prefs.DefaultDirect, SetDefaultDirect);
+        var menuSwitch = Toggle("MenuEnabled", prefs.MenuEnabled, SetMenuEnabled);
+        var menu = new List<FrameworkElement>
+        {
+            SettingRow("\uE8FD", T("MenuEnabled"), T("MenuEnabledHint"), menuSwitch)
+        };
+        if (prefs.MenuEnabled)
+        {
+            menu.Add(ProviderRow());
+            menu.Add(SettingRow("\uE962", T("DefaultDirect"), T("DefaultDirectHint"),
+                Toggle("DefaultDirect", prefs.DefaultDirect, SetDefaultDirect)));
+            menu.Add(SettingRow("\uE7E8", T("Direct"), T("DirectHint"),
+                Btn(direct == null ? "StartDirect" : "StopDirect", SwitchDirect, "\uE7E8", direct == null)));
+        }
+        stack.Children.Add(SettingsGroup(T("Mode"), [.. menu]));
         var state = ReadLoginStatus();
         displayedLogin = state;
         var loginHint = state switch
@@ -64,9 +77,10 @@ public sealed partial class MainWindow
             trayHint += "\n" + T(tray?.HasShellIcon == true ? "TrayReady" : "TrayRestore");
         stack.Children.Add(SettingsGroup(T("Resident"),
             SettingRow("\uE7E8", T("Login"), loginHint, loginControls),
-            SettingRow("\uE962", T("DefaultDirect"), T("DefaultDirectHint"), directSwitch),
             SettingRow("\uE896", T("Tray"), trayHint, trayControls)));
-        stack.Children.Add(SettingsGroup(T("PreferencesAndBackup"), ManagerThemeRow(), LanguageRow(), PortablePanel()));
+        stack.Children.Add(prefs.MenuEnabled
+            ? SettingsGroup(T("PreferencesAndBackup"), ManagerThemeRow(), LanguageRow(), PortablePanel())
+            : SettingsGroup(T("InterfaceSettings"), ManagerThemeRow(), LanguageRow()));
 
         var status = Stack(true);
         status.Children.Add(Icon("\uE73E", 14, Teal));
@@ -77,26 +91,55 @@ public sealed partial class MainWindow
             VerticalAlignment = VerticalAlignment.Center, Child = status
         };
         var installed = tools.Count == 0 ? T("NoTools") :
-            string.Join("   ·   ", tools.Select(tool => $"{tool.Name}  {tool.Version}".TrimEnd()));
+            string.Join("   ·   ", tools.Select(tool =>
+                $"{(tool.Name == "Coodesker" ? Coodesker.ProductName(lang) : tool.Name)}  {tool.Version}".TrimEnd()));
 
-        // This is an optional verb, not a replacement for the shell's popup.
-        var enabled = editor.Current.Layout.Launcher.Length != 0;
-        var changed = editor.Current.Layout.Launcher != editor.Applied.Launcher;
-        var launcherName = $"{T("ClassicShortcut")}   ·   {T(enabled ? "Enabled" : "Disabled")}";
-        if (changed) launcherName += $"   ·   {T("ChangeList")}";
-        var registration = Btn(enabled ? "DisableLauncher" : "EnableLauncher",
-            () => CommitEdit(() => editor.SetLauncher(enabled ? "" : Environment.ProcessPath!)),
-            enabled ? "\uE738" : "\uE710");
-        stack.Children.Add(SettingsGroup(T("Compatibility"),
+        var compatibility = new List<FrameworkElement>
+        {
             SettingRow("\uE790", T("Mode"), T(direct == null ? "Coexist" : "Bypass"), badge),
-            SettingRow("\uE962", T("Direct"), T("DirectHint"),
-                Btn(direct == null ? "StartDirect" : "StopDirect", SwitchDirect, "\uE7E8", direct == null)),
-            ProviderRow(),
-            SettingRow("\uE770", installed, tools.Count == 0 ? "" : T("Detected"), Btn("Refresh", Detect, "\uE72C")),
-            SettingRow("\uE946", launcherName, T("LauncherHint"), registration)));
+            SettingRow("\uE770", installed, tools.Count == 0 ? "" : T("Detected"), Btn("Refresh", Detect, "\uE72C"))
+        };
+        // A pre-existing classic shortcut is a separate, user-installed
+        // registration. Keep its removal action available without adding one.
+        var enabled = editor.Current.Layout.Launcher.Length != 0;
+        if (prefs.MenuEnabled || enabled)
+        {
+            var changed = editor.Current.Layout.Launcher != editor.Applied.Launcher;
+            var launcherName = $"{T("ClassicShortcut")}   ·   {T(enabled ? "Enabled" : "Disabled")}";
+            if (changed) launcherName += $"   ·   {T("ChangeList")}";
+            var registration = Btn(enabled ? "DisableLauncher" : "EnableLauncher",
+                () => CommitEdit(() => editor.SetLauncher(enabled ? "" : Environment.ProcessPath!)),
+                enabled ? "\uE738" : "\uE710");
+            compatibility.Add(SettingRow("\uE946", launcherName, T("LauncherHint"), registration));
+        }
+        stack.Children.Add(SettingsGroup(T("Compatibility"), [.. compatibility]));
 
         Body.Children.Add(OptionsScroll(stack));
         Footer();
+    }
+
+    private void SetMenuEnabled(bool enable)
+    {
+        if (enable == prefs.MenuEnabled) return;
+        if (!enable && editor.Dirty) { Alert(T("MenuDraftHint"), true); return; }
+        bool previousDefault = prefs.DefaultDirect;
+        prefs.MenuEnabled = enable;
+        if (!enable) prefs.DefaultDirect = false;
+        if (!Attempt(prefs.Save))
+        {
+            prefs.MenuEnabled = !enable;
+            prefs.DefaultDirect = previousDefault;
+            return;
+        }
+        if (!enable)
+        {
+            StopDirect();
+            navigation.LeaveIndependentMenu();
+            SetExample(scene, []);
+            ResetSelection();
+            if (reviewReturn == "Appearance") reviewReturn = "Settings";
+        }
+        UpdateTray();
     }
 
     private Grid LanguageRow()

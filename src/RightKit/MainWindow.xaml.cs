@@ -47,7 +47,7 @@ public sealed partial class MainWindow : Window
         lang = new(prefs.Language);
         store.Recover();
         editor = new(store);
-        if (prefs.Provider == MenuProvider.Layout && prefs.DefaultDirect)
+        if (prefs.MenuEnabled && prefs.Provider == MenuProvider.Layout && prefs.DefaultDirect)
             navigation.Open(Scene.Folder, Surface.RightKit);
         InitializeComponent();
         Root.Language = lang.Culture.Name;
@@ -195,6 +195,7 @@ public sealed partial class MainWindow : Window
 
     private void Navigate(string next)
     {
+        if (!prefs.MenuEnabled && next == "Appearance") next = "Settings";
         if (next == "Review" && screen != "Review") reviewReturn = screen;
         if (resultDraft != null && !ReferenceEquals(resultDraft, editor.Current))
         {
@@ -252,17 +253,17 @@ public sealed partial class MainWindow : Window
     }
 
     private readonly Dictionary<string, Action<bool>> sidebarSelection = [];
-    private (bool Compact, string Language)? sidebarLayout;
+    private (bool Compact, string Language, bool MenuEnabled)? sidebarLayout;
     private string? activeLink;
 
     private void Sidebar()
     {
         // Keep the focused button and the ScrollViewer's content alive while
         // changing pages. Only the compact layout and translated labels vary.
-        if (sidebarLayout != (compact, lang.Code))
+        if (sidebarLayout != (compact, lang.Code, prefs.MenuEnabled))
         {
             BuildSidebar();
-            sidebarLayout = (compact, lang.Code);
+            sidebarLayout = (compact, lang.Code, prefs.MenuEnabled);
             activeLink = null;
         }
         var page = screen == "Review" ? reviewReturn : screen;
@@ -358,7 +359,7 @@ public sealed partial class MainWindow : Window
         Link("SendTo", "\uE724", Scene.SendTo);
         Link("OpenWith", "\uE8A7", Scene.OpenWith);
         Utilities.Children.Add(Rule(2));
-        Link("Appearance", "\uE790");
+        if (prefs.MenuEnabled) Link("Appearance", "\uE790");
         Link("History", "\uE81C");
         Link("Settings", "\uE713");
         // Reserve space for the icon, gutter and insets. Include the selected

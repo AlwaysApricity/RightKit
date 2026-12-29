@@ -42,6 +42,11 @@ public sealed record MenuSnapshot(IReadOnlyList<MenuEntry> Entries, IReadOnlyLis
 /// <summary>Find registrations across editor views without invoking a command or creating a Shell object.</summary>
 public static class MenuSearch
 {
+    // Filter before resolving hidden parents, shared switches and batch
+    // actions. A disabled surface must not affect the "all menus" results.
+    public static IEnumerable<MenuEntry> LayoutEntries(Layout layout, bool includeIndependent) =>
+        layout.Items.Where(item => item.Branch == "" && (includeIndependent || item.Surface != Surface.RightKit));
+
     public static IEnumerable<Scope> Scopes(string extension)
     {
         string ext = ClassicMenus.FileType(extension);
@@ -97,10 +102,12 @@ public static class MenuSearch
         return entry =>
         {
             var title = TitleSeparators.Replace(entry.Name, "");
+            var alias = Coodesker.Alias(entry);
             int titleHits = 0;
             foreach (var (word, key, clsid) in words)
             {
-                if (entry.Name.Contains(word, compare) || key.Length > 0 && title.Contains(key, compare))
+                if (entry.Name.Contains(word, compare) || key.Length > 0 &&
+                    (title.Contains(key, compare) || alias.Contains(key, compare)))
                 {
                     titleHits++;
                     continue;
@@ -118,9 +125,9 @@ public static class MenuSearch
             if (titleHits == 0) return Rank.Field;
             if (titleHits < words.Length) return Rank.SomeTitleWords;
             if (phrase.Length == 0) return Rank.AllTitleWords;
-            if (title.Equals(phrase, compare)) return Rank.Exact;
-            if (title.StartsWith(phrase, compare)) return Rank.Prefix;
-            return title.Contains(phrase, compare) ? Rank.Contains : Rank.AllTitleWords;
+            if (title.Equals(phrase, compare) || alias.Equals(phrase, compare)) return Rank.Exact;
+            if (title.StartsWith(phrase, compare) || alias.StartsWith(phrase, compare)) return Rank.Prefix;
+            return title.Contains(phrase, compare) || alias.Contains(phrase, compare) ? Rank.Contains : Rank.AllTitleWords;
         };
     }
 
@@ -142,7 +149,7 @@ public static class MenuSearch
         bool IsHidden(MenuEntry e) => e.Hidden || (e.ParentId.Length > 0 && hiddenGroups?.Contains(e.ParentId) == true);
         bool MatchesFilter(MenuEntry e) => filter switch
         {
-            MenuFilter.Visible => !IsHidden(e),
+            MenuFilter.Visible => !IsHidden(e) && !(e.Kind == EntryKind.External && e.Caps == Capability.None),
             MenuFilter.Hidden => IsHidden(e),
             MenuFilter.Editable => e.IsCustom || e.Caps != Capability.None,
             MenuFilter.ReadOnly => !e.IsCustom && e.Caps == Capability.None,

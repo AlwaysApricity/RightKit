@@ -44,6 +44,9 @@ internal static class EditorTests
         Check(!editor.CanQuickApply && !editor.Apply(), "disabled with no changes");
         var row = Entry("Preview");
         editor.Add(row);
+        editor.Undo();
+        Check(!editor.CanRedoWithoutMenu && editor.CanRedo, "keep disabled menu redo private");
+        editor.Redo();
         editor.Remove(row);
         Check(editor.CanQuickApply && !editor.Apply() && !editor.Dirty &&
             store.ReadLayout() == "" && store.History().Count == 0, "cancelled edits produce no success receipt");
@@ -181,6 +184,9 @@ internal static class EditorTests
             "Pending", "OnePending", "PathHint", "PathsHint",
             "ConfirmApply", "ReviewApply", "AppliedCount", "OneApplied", "ApplyFailed",
             "LayoutApplied", "LayoutInactive", "NothingChanged",
+            "MenuEnabled", "MenuEnabledHint", "MenuDraftHint", "InterfaceSettings",
+            "External", "CoodeskerGuide", "CoodeskerGuideButton", "CoodeskerHelp", "CoodeskerVisibility",
+            "CoodeskerSaved", "CoodeskerNote", "CoodeskerUnavailable",
             "NoMatches", "ClearFilter", "HiddenMatches", "BatchHint", "BatchSelected",
             "NameRequired", "ProgramRequired", "HiddenParent",
             "AppSearch", "AppNone", "AppMultiHint", "FindHint", "LocateTarget", "TargetInput", "TargetHint",

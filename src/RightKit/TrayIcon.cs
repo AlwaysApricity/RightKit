@@ -180,7 +180,8 @@ internal sealed class TrayIcon : IDisposable
         _tracking = true;
         try
         {
-            if (!AppendMenuW(menu, 0, 1, _openText) || !AppendMenuW(menu, 0, 2, _toggleText) ||
+            if (!AppendMenuW(menu, 0, 1, _openText) ||
+                (_toggleText.Length > 0 && !AppendMenuW(menu, 0, 2, _toggleText)) ||
                 !AppendMenuW(menu, 0x800 /* MF_SEPARATOR */, 0, null) || !AppendMenuW(menu, 0, 3, _exitText))
             {
                 _show();

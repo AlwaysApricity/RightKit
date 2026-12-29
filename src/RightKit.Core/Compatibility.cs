@@ -21,6 +21,7 @@ public static class Compatibility
     // protected even if a portable copy has no uninstall entry.
     internal static bool IsMenuProvider(string path) =>
         MenuProviders.Any(name => path.Contains(name, StringComparison.OrdinalIgnoreCase)) ||
+        path.Contains("Coodesker", StringComparison.OrdinalIgnoreCase) || path.Contains("酷呆桌面", StringComparison.Ordinal) ||
         path.Contains("Nilesoft", StringComparison.OrdinalIgnoreCase) ||
         path.Contains("OpenShell", StringComparison.OrdinalIgnoreCase) ||
         path.Contains("ClassicShell", StringComparison.OrdinalIgnoreCase);
@@ -75,6 +76,7 @@ public static class Compatibility
     internal static string? Identify(string displayName, string publisher)
     {
         var title = displayName.Trim();
+        if (Coodesker.IsInstallation(title, publisher)) return "Coodesker";
         foreach (var name in MenuProviders)
         {
             if (!title.StartsWith(name, StringComparison.OrdinalIgnoreCase)) continue;

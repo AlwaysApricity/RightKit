@@ -6,6 +6,7 @@ internal static class MenuSearchTests
 {
     public static void Run()
     {
+        ExternalDesktop();
         var scopes = MenuSearch.Scopes(" Tar.GZ ").ToArray();
         Check(scopes.Distinct().Count() == 21 && scopes.Count(s => s.Surface == Surface.Classic) == 13, "scopes");
         Check(scopes.Where(s => s.Extension.Length != 0).SequenceEqual([
@@ -96,6 +97,17 @@ internal static class MenuSearchTests
         }
 
         var tools = shortcut with { Id = "tools", Name = "Tools", ParentId = "", Kind = EntryKind.Group, Hidden = true };
+        var classicCopy = shortcut with { Id = "copy", Surface = Surface.Classic, Name = "Managed", ParentId = "" };
+        var branch = shortcut with { Id = "child", Branch = "dynamic" };
+        var layout = new Layout { Items = [classicCopy, tools, shortcut, branch] };
+        var nativeOnly = MenuSearch.LayoutEntries(layout, includeIndependent: false).ToArray();
+        Check(nativeOnly.SequenceEqual([classicCopy]) && MenuSearch.HiddenGroups(nativeOnly).Count == 0,
+            "classic managed entries remain searchable without independent menus or their hidden groups");
+        Check(MenuSearch.Find([.. nativeOnly, block, packaged], "捷徑").Length == 0 &&
+            MenuSearch.Find([.. nativeOnly, block, packaged], "Package").Single().AffectedEntries.SequenceEqual([block, packaged]),
+            "native-only search hides independent entries and preserves shared switch impact");
+        Check(MenuSearch.LayoutEntries(layout, includeIndependent: true).SequenceEqual([classicCopy, tools, shortcut]) &&
+            layout.Items.Count == 4, "re-enabling restores the saved menu without exposing nested dynamic commands");
         var disabled = shortcut with { Id = "disabled", Name = "Disabled", Hidden = true };
         MenuEntry[] grouped = [shortcut, disabled, tools];
         Check(MenuSearch.HiddenGroups(grouped).SetEquals(["tools"]), "only hidden groups supply inherited visibility");
@@ -117,6 +129,95 @@ internal static class MenuSearchTests
         try { MenuSearch.ReadAsync(inventory, ".md", new(true)).GetAwaiter().GetResult(); }
         catch (OperationCanceledException) { return; }
         throw new Exception("A cancelled search must not render stale results.");
+    }
+
+    private static void ExternalDesktop()
+    {
+        const string image = @"C:\Games\Steam Apps\Coodesker\coodesker-x64.exe";
+        var wps = new MenuEntry
+        {
+            Id = @"classic:DesktopBackground\shell\WPS", Name = "WPS", Scene = Scene.Desktop,
+            Kind = EntryKind.Static, Command = "\"C:\\WPS\\wps.exe\" \"" + image + "\"", Caps = Capability.Hide
+        };
+        List<MenuEntry> rows = [wps];
+        Coodesker.IncludeDesktop(rows, @"C:\WPS\wps.exe", false);
+        Check(rows.SequenceEqual([wps]) && !Coodesker.IsEntry(wps), "WPS does not identify a desktop provider");
+        Check(Coodesker.IsInstallation("Coodesker", "Coodesker") &&
+            Coodesker.IsInstallation("酷呆桌面", "www.coodesker.com") &&
+            !Coodesker.IsInstallation("Coodesker Helper", "Coodesker") &&
+            !Coodesker.IsInstallation("Coodesker", "WPS"), "only known product and publisher pairs");
+        const string build = "2.2.2.7";
+        static bool Supported(string product, string publisher, string original, string fileVersion, string productVersion)
+            => Coodesker.SupportedBuild(product, publisher, original, fileVersion, productVersion);
+        Check(Supported("Coodesker", "www.coodesker.com", "coodesker.exe", build, build) &&
+            !Supported("WPS", "www.coodesker.com", "coodesker.exe", build, build) &&
+            !Supported("Coodesker", "WPS", "coodesker.exe", build, build) &&
+            !Supported("Coodesker", "www.coodesker.com", "wps.exe", build, build) &&
+            !Supported("Coodesker", "www.coodesker.com", "coodesker.exe", "2.2.2.8", build) &&
+            !Supported("Coodesker", "www.coodesker.com", "coodesker.exe", build, "2.2.2.6"),
+            "only the verified Coodesker binary metadata enables editing");
+        Coodesker.IncludeDesktop(rows, image, true);
+        Coodesker.IncludeDesktop(rows, null, true);
+        var entry = rows[0];
+        Check(rows.Count == 2 && ReferenceEquals(rows[1], wps) && entry.Icon == image &&
+            entry.Id == Coodesker.EntryId && Coodesker.IsEntry(entry) &&
+            entry is { Caps: Capability.None, Command: "", Program: "", Clsid: "", IsCustom: false } &&
+            !Editor.CanBatchVisibility(entry) && !ClassicMenus.TryCopyCommand(entry, out _),
+            "one read-only provider at the top, no executable verb and no changes to other entries");
+        foreach (var tag in Language.Tags)
+        {
+            var language = new Language(tag);
+            var localized = Coodesker.Localize(entry, language);
+            Check(localized.Name == (tag.StartsWith("zh-") ? "酷呆桌面" : "Coodesker") &&
+                ReferenceEquals(Coodesker.Localize(wps, language), wps), "localize only external provider " + tag);
+            foreach (var query in new[] { "酷呆桌面", "COOdeskER" })
+            {
+                var hits = MenuSearch.Find([localized], query, Surface.Classic, MenuFilter.ReadOnly, language);
+                Check(hits.Single().Entries.Single() == localized &&
+                    MenuSearch.Match(query)(localized) &&
+                    MenuSearch.Find([localized], query, Surface.Modern).Length == 0 &&
+                    MenuSearch.Find([localized], query, filter: MenuFilter.Visible).Length == 0 &&
+                    MenuSearch.Find([localized], query, filter: MenuFilter.Hidden).Length == 0 &&
+                    MenuSearch.Find([localized], query, filter: MenuFilter.Editable).Length == 0,
+                    "same external entry in editor and global search " + tag + " " + query);
+            }
+        }
+        rows = [];
+        Coodesker.IncludeDesktop(rows, null, true, new("0", DWord: true));
+        Check(Coodesker.IsEntry(rows.Single()) && rows[0] is { Icon: "", Caps: Capability.None },
+            "installed but not running");
+        foreach (var unknown in new RegistrySnapshot?[] { null, new("0"), new("2", DWord: true), new(null, DWord: true) })
+        {
+            rows = [];
+            Coodesker.IncludeDesktop(rows, image, true, unknown);
+            Check(rows.Single() is { Caps: Capability.None, ExternalVisibility: null },
+                "missing config and unknown types or values never enable writing");
+        }
+        foreach (var snapshot in new RegistrySnapshot[] { new(null), new("1", DWord: true), new("0", DWord: true) })
+        {
+            rows = [];
+            Coodesker.IncludeDesktop(rows, image, true, snapshot);
+            var editable = rows.Single();
+            Check(Coodesker.IsEntry(editable) && editable.Caps == Capability.Hide &&
+                editable.Hidden == (snapshot.Value == "0") && !Editor.CanBatchVisibility(editable) &&
+                !ClassicMenus.TryCopyCommand(editable, out _), "external setting offers visibility only");
+            foreach (var tag in Language.Tags)
+            {
+                var item = Coodesker.Localize(editable, new Language(tag));
+                var filter = item.Hidden ? MenuFilter.Hidden : MenuFilter.Visible;
+                Check(MenuSearch.Find([item], "Coodesker", filter: filter).Single().Entries.Single() == item &&
+                    MenuSearch.Find([item], "酷呆桌面", filter: MenuFilter.Editable).Length == 1,
+                    "external switch is discoverable after hiding and changing language " + tag);
+            }
+        }
+        var verb = wps with { Id = "classic:desktop", Name = "Coodesker", Command = "\"" + image + "\" --settings" };
+        rows = [verb, wps];
+        Coodesker.IncludeDesktop(rows, image, false);
+        Check(rows.SequenceEqual([verb, wps]) && !Coodesker.IsEntry(verb), "never replace or duplicate a genuine verb");
+        var json = System.Text.Json.JsonSerializer.Serialize(new Layout { Items = [entry] });
+        try { Layout.Parse(json); }
+        catch (InvalidDataException) { return; }
+        throw new Exception("A detected desktop provider must not persist as a layout item.");
     }
 
     private static void SearchTerms(MenuEntry first, MenuEntry block, MenuEntry packaged)

@@ -7,6 +7,15 @@ internal static class EditorNavigationTests
     internal static void Run()
     {
         InspectorGestures();
+        var independent = new EditorNavigation();
+        independent.Open(Scene.Folder, Surface.RightKit);
+        independent.Open(Scene.SendTo);
+        independent.LeaveIndependentMenu();
+        independent.Open(Scene.Folder);
+        Check(independent.Source == Surface.Classic, "closing the independent menu clears a masked preference");
+        independent.Open(Scene.File, Surface.Modern);
+        independent.LeaveIndependentMenu();
+        Check(independent.Source == Surface.Modern, "keep the native surface the user chose");
         var nav = new EditorNavigation();
         Check(!nav.SelectSidebar(Scene.Folder) && nav.Source == Surface.Classic, "repeat current folder");
         foreach (var scene in new[] { Scene.File, Scene.Extension, Scene.Multi, Scene.Mixed })

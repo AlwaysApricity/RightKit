@@ -57,7 +57,7 @@ public partial class App : Application
         var store = new TransactionStore(DataPath);
         try
         {
-            if (cli.Length == 4 && cli[1] == "--menu" && Enum.TryParse<Scene>(cli[2], out var scene)
+            if (prefs.MenuEnabled && cli.Length == 4 && cli[1] == "--menu" && Enum.TryParse<Scene>(cli[2], out var scene)
                 && scene is Scene.File or Scene.Folder or Scene.Background or Scene.Drive)
             {
                 if (!Path.IsPathFullyQualified(cli[3])) { Exit(); return; }
@@ -67,7 +67,7 @@ public partial class App : Application
                     scene = Scene.Desktop;
                 window = new PopupWindow(Layout.Parse(store.ReadLayout()), new(prefs.Language), scene, [path]);
             }
-            else if (cli.Length > 1 && Launcher.Classify(cli[1..]) is { } selection)
+            else if (prefs.MenuEnabled && cli.Length > 1 && Launcher.Classify(cli[1..]) is { } selection)
             {
                 window = new PopupWindow(Layout.Parse(store.ReadLayout()), new(prefs.Language), selection, cli[1..]);
             }

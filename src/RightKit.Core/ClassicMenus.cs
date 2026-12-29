@@ -61,6 +61,7 @@ public static partial class ClassicMenus
             }
         }
         rows.AddRange(ReadHandlers(scene, ext, roots));
+        if (scene == Scene.Desktop) Coodesker.IncludeDesktop(rows);
         return rows;
     }
 

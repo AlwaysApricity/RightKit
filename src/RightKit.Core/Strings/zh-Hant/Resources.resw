@@ -60,6 +60,14 @@
   <data name="Hide" xml:space="preserve"><value>隱藏</value></data>
   <data name="Block" xml:space="preserve"><value>停用整個擴充功能</value></data>
   <data name="Unblock" xml:space="preserve"><value>重新啟用擴充功能</value></data>
+  <data name="External" xml:space="preserve"><value>應用程式動態項目</value></data>
+  <data name="CoodeskerHelp" xml:space="preserve"><value>按住 Shift 在桌面按右鍵可暫時顯示此項目。酷呆桌面在選單開啟時加入這個項目，無法排序、分組或重新命名。</value></data>
+  <data name="CoodeskerGuide" xml:space="preserve"><value>按住 Shift 在桌面空白處按右鍵，選擇「酷呆桌面 → 設定中心 → 進階設定」，切換「桌面右鍵選單顯示酷呆桌面」。放開 Shift 後再按右鍵確認效果。</value></data>
+  <data name="CoodeskerGuideButton" xml:space="preserve"><value>查看操作步驟</value></data>
+  <data name="CoodeskerVisibility" xml:space="preserve"><value>在桌面右鍵選單中顯示酷呆桌面</value></data>
+  <data name="CoodeskerNote" xml:space="preserve"><value>僅變更酷呆桌面的右鍵選單項目。放開 Shift 後按右鍵確認。若酷呆設定中心已開啟，請重新開啟以更新勾選狀態。</value></data>
+  <data name="CoodeskerSaved" xml:space="preserve"><value>已儲存酷呆桌面的選單設定。放開 Shift 後按右鍵確認。若要恢復顯示，請開啟「顯示已隱藏項目」，或從歷程記錄復原。</value></data>
+  <data name="CoodeskerUnavailable" xml:space="preserve"><value>此版本或目前的設定不支援直接切換，仍可在酷呆桌面中設定。</value></data>
   <data name="Shared" xml:space="preserve"><value>同一擴充功能的項目會一起變更，其他位置也可能受影響。</value></data>
   <data name="OpenWithWarning" xml:space="preserve"><value>變更所有檔案類型的候選程式，不會變更預設程式。</value></data>
   <data name="Locations" xml:space="preserve"><value>已知影響範圍</value></data>
@@ -119,7 +127,7 @@
   <data name="LanguageHint" xml:space="preserve"><value>只變更 RightKit 的介面。自訂名稱與第三方命令會保留原文。</value></data>
   <data name="Compatibility" xml:space="preserve"><value>選單相容性</value></data>
   <data name="Keep" xml:space="preserve"><value>保留現有選單外觀</value></data>
-  <data name="Coexist" xml:space="preserve"><value>保留現有外觀與彈出方式。RightKit 不接管系統右鍵，也不變更其他選單軟體的設定。</value></data>
+  <data name="Coexist" xml:space="preserve"><value>保留目前的外觀與彈出方式。RightKit 不接管系統右鍵，只有你主動套用的選單變更才會生效。</value></data>
   <data name="Detected" xml:space="preserve"><value>偵測到安裝記錄，實際顯示方式以檔案總管為準。</value></data>
   <data name="NoTools" xml:space="preserve"><value>未偵測到已知的選單美化軟體</value></data>
   <data name="EnableLauncher" xml:space="preserve"><value>新增 RightKit 項目</value></data>
@@ -214,6 +222,9 @@
   <data name="HideOriginal" xml:space="preserve"><value>同時隱藏原始項目</value></data>
   <data name="FollowTheme" xml:space="preserve"><value>跟隨系統</value></data>
   <data name="CopyCheck" xml:space="preserve"><value>請確認程式、參數和影響範圍。預設保留原始項目。</value></data>
+  <data name="MenuEnabled" xml:space="preserve"><value>啟用 RightKit 獨立選單</value></data>
+  <data name="MenuEnabledHint" xml:space="preserve"><value>開啟後可編輯獨立選單與外觀。關閉後由 Windows 或 StartAllBack 直接顯示右鍵選單，已儲存的配置會保留。</value></data>
+  <data name="MenuDraftHint" xml:space="preserve"><value>請先套用或捨棄待處理的變更，再關閉獨立選單。</value></data>
   <data name="Direct" xml:space="preserve"><value>直接按右鍵開啟</value></data>
   <data name="MenuProvider" xml:space="preserve"><value>右鍵選單來源</value></data>
   <data name="ProviderLayout" xml:space="preserve"><value>RightKit 獨立配置</value></data>
@@ -328,6 +339,7 @@
   <data name="BatchSelected" xml:space="preserve"><value>已選取 {0} / {1}</value></data>
   <data name="BatchHide" xml:space="preserve"><value>批次隱藏</value></data>
   <data name="BatchReveal" xml:space="preserve"><value>批次還原顯示</value></data>
+  <data name="InterfaceSettings" xml:space="preserve"><value>介面設定</value></data>
   <data name="PreferencesAndBackup" xml:space="preserve"><value>介面與備份</value></data>
   <data name="TargetSelectionInvalid" xml:space="preserve"><value>請拖入一個資料夾、多個檔案，或同時拖入檔案和資料夾。暫不支援只選取多個資料夾。</value></data>
   <data name="Native" xml:space="preserve"><value>原生命令</value></data>

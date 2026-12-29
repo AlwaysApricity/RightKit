@@ -45,7 +45,9 @@ public sealed partial class MainWindow
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(list, T("FindMenus"));
         var details = new Grid();
         var options = Stack(true, 8);
-        var surfaces = Enum.GetValues<Surface>();
+        var surfaces = EditorSurfaces;
+        // Index zero is "all". The third surface can disappear in Settings.
+        if (findSurface > surfaces.Length) { findSurface = 0; findSelection = null; }
         var source = ToolbarCombo(T("AllSurfaces"), [T("AllSurfaces"), .. surfaces.Select(s => T(s.ToString()))],
             findSurface, index => { findSurface = index; ShowResults(); });
         options.Children.Add(source);
@@ -125,7 +127,8 @@ public sealed partial class MainWindow
         {
             var snapshot = await MenuSearch.ReadAsync(inventory, navigation.ShellExtension, token);
             if (token.IsCancellationRequested) return;
-            entries = [.. editor.Current.Layout.Items.Where(i => i.Branch == ""), .. snapshot.Entries.Select(editor.Preview)];
+            entries = [.. MenuSearch.LayoutEntries(editor.Current.Layout, prefs.MenuEnabled),
+                .. snapshot.Entries.Select(PreviewEntry)];
             hiddenGroups = MenuSearch.HiddenGroups(entries);
             if (snapshot.Unavailable.Count > 0)
                 Alert(string.Format(lang.Culture, T("FindPartial"), lang.JoinList(snapshot.Unavailable.Select(s =>
@@ -151,7 +154,8 @@ public sealed partial class MainWindow
         var labels = string.Join(" / ", match.Entries.Select(e => e.Surface).Distinct().Select(s => T(s.ToString())));
         var where = match.Entries.Count <= 2 ? lang.JoinList(match.Entries.Select(SceneLabel).Distinct())
             : string.Format(lang.Culture, T("FindPlaces"), match.Entries.Count);
-        var state = entry.Hidden || hiddenGroups.Contains(entry.ParentId) ? T("Hidden")
+        var state = entry.Kind == EntryKind.External && entry.Caps == Capability.None ? T("External")
+            : entry.Hidden || hiddenGroups.Contains(entry.ParentId) ? T("Hidden")
             : !entry.IsCustom && entry.Caps == Capability.None ? T("ViewOnly") : "";
         return new(match, entry.Name, $"{labels}  ·  {where}", state);
     }
@@ -243,13 +247,22 @@ public sealed partial class MainWindow
             var button = Btn("OpenEditor", () => Locate(entry));
             var label = Stack(spacing: 2);
             label.Children.Add(Text(caption, 14, true, Teal, true));
-            var status = !entry.IsCustom && entry.Caps == Capability.None ? T("ViewOnly") : T("CanEdit");
+            bool externalOnly = entry.Kind == EntryKind.External && entry.Caps == Capability.None;
+            var status = externalOnly ? T("External") :
+                !entry.IsCustom && entry.Caps == Capability.None ? T("ViewOnly") : T("CanEdit");
             bool hidden = entry.Hidden || hiddenGroups.Contains(entry.ParentId);
-            label.Children.Add(Text($"{T(entry.Kind.ToString())}  ·  {T(hidden ? "Hidden" : "Visible")}  ·  {status}", 12, false, Muted, true));
+            var description = externalOnly ? status :
+                $"{T(entry.Kind.ToString())}  ·  {T(hidden ? "Hidden" : "Visible")}  ·  {status}";
+            label.Children.Add(Text(description, 12, false, Muted, true));
             button.Content = Row(label, Icon("\uE76C", 12, Teal));
             button.HorizontalAlignment = button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             Describe(button, $"{T("OpenEditor")} · {caption} · {status}");
             panel.Children.Add(button);
+        }
+        if (Coodesker.IsEntry(first))
+        {
+            panel.Children.Add(HistoryNote(T("CoodeskerHelp"), false));
+            return Scroll(panel);
         }
         panel.Children.Add(Rule());
         void Field(string title, Func<MenuEntry, string> select)

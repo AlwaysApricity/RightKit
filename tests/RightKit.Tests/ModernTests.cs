@@ -64,6 +64,11 @@ public static class ModernTests
         Check(!ModernMenus.CanBlock("invalid"));
         Check(!ModernMenus.CanBlock(Guid.Empty.ToString()));
         Check(Compatibility.Identify("StartAllBack 3.9.29", "") == "StartAllBack");
+        Check(Compatibility.Identify("Coodesker", "Coodesker") == "Coodesker");
+        Check(Compatibility.Identify("酷呆桌面", "www.coodesker.com") == "Coodesker");
+        Check(Compatibility.Identify("kdesktopshellext", "Kingsoft") == null);
+        Check(!Compatibility.IsMenuProvider(@"C:\WPS\kdesktopshellext.dll"));
+        Check(Compatibility.IsMenuProvider(@"C:\Steam\Coodesker\Native-x64.dll"));
         Check(Compatibility.Identify("Open Shell", "") == "Open-Shell");
         Check(Compatibility.Identify("StartAllBackups", "") == null);
         Check(Compatibility.Identify("Shell", "Nilesoft") == "Nilesoft Shell");

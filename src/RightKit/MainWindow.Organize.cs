@@ -12,6 +12,7 @@ public sealed partial class MainWindow
 
     private void Locate(MenuEntry row)
     {
+        if (!prefs.MenuEnabled && row.Surface == Surface.RightKit) return;
         if (row.Branch == "") trail.Clear();
         navigation.Open(row.Scene, row.Surface);
         if (scene is Scene.Extension or Scene.OpenWith)
@@ -46,8 +47,11 @@ public sealed partial class MainWindow
             bool canReplace = scope.Surface == Surface.Classic &&
                 (ordered == null ? candidates.Any(i => editor.CanImport(i, Surface.Classic, true))
                                  : candidates.All(i => editor.CanImport(i, Surface.Classic, true)));
-            bool shared = !canReplace && parentId.Length != 0 && scope.Surface == Surface.Classic && ordered != null;
-            var destination = canReplace || shared ? Surface.Classic : Surface.RightKit;
+            // A shared verb cannot be hidden at just this location. Never
+            // redirect it to a disabled surface or silently hide the original.
+            bool copyOnly = !canReplace && scope.Surface == Surface.Classic &&
+                (!prefs.MenuEnabled || parentId.Length != 0 && ordered != null);
+            var destination = canReplace || copyOnly ? Surface.Classic : Surface.RightKit;
             var panel = Stack(spacing: 8);
             var hint = DialogText("", color: Muted);
             var items = Stack(spacing: 4);
@@ -58,11 +62,11 @@ public sealed partial class MainWindow
             var selection = SelectionBar(dialog, check, out var sync);
             void RefreshList()
             {
-                var hide = destination == Surface.Classic && !shared;
+                var hide = destination == Surface.Classic && !copyOnly;
                 bool checkAll = ordered != null;
                 check.Clear();
                 items.Children.Clear();
-                hint.Text = T(hide ? "OrderHint" : shared ? "CopyCheck" : "ImportAppsHint");
+                hint.Text = T(hide ? "OrderHint" : copyOnly ? "CopyCheck" : "ImportAppsHint");
                 var group = groups.FirstOrDefault(g => g.Id == parentId && g.Surface == destination);
                 where.Text = $"{SceneLabel(scope.Scene, scope.Extension)}  /  {T(destination.ToString())}  /  {group?.Name ?? T("TopLevel")}";
                 foreach (var item in candidates.Where(i => editor.CanImport(i, destination, hide)))
@@ -82,7 +86,7 @@ public sealed partial class MainWindow
                 if (options.IsLoaded) options.ChangeView(null, 0, null, true);
                 sync();
             }
-            if (canReplace && ordered == null)
+            if (prefs.MenuEnabled && canReplace && ordered == null)
             {
                 var choice = Combo([T("Classic"), T("RightKit")], 0, index =>
                 {
@@ -98,7 +102,7 @@ public sealed partial class MainWindow
             RefreshList();
             if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
             var chosen = check.Where(t => t.Box.IsChecked == true).Select(t => t.Entry).ToArray();
-            var result = editor.ImportCommands(chosen, destination, destination == Surface.Classic && !shared,
+            var result = editor.ImportCommands(chosen, destination, destination == Surface.Classic && !copyOnly,
                 groups.Any(g => g.Id == parentId && g.Surface == destination) ? parentId : "",
                 destination == scope.Surface ? target : null, below);
             if (result.Count == 0) return;

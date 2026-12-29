@@ -20,15 +20,24 @@ public sealed partial class MainWindow
         rows.Any(r => r.Id == opened && r.Kind == EntryKind.Group && !r.Hidden) ? opened : "";
     private double verticalOffset;
     private Scope ReadScope => scene == Scene.OpenWith ? CurrentScope with { Extension = extension } : CurrentScope;
-    private bool CustomSupported => surface == Surface.RightKit ||
+    private Surface[] EditorSurfaces => prefs.MenuEnabled ? Enum.GetValues<Surface>() : [Surface.Modern, Surface.Classic];
+    private bool CustomSupported => ShadowMenu ||
         (surface == Surface.Classic && ClassicMenus.SupportsCustom(scene));
-    private bool ShadowMenu => surface == Surface.RightKit;
+    private bool ShadowMenu => prefs.MenuEnabled && surface == Surface.RightKit;
     private bool DarkMenu => ShadowMenu && (editor.Current.Layout.Style.Theme == 2 ||
         editor.Current.Layout.Style.Theme == 0 && Application.Current.RequestedTheme == ApplicationTheme.Dark);
     private MenuEntry? FindSelected() => rows.FirstOrDefault(i => i.Id == selected);
+    private MenuEntry PreviewEntry(MenuEntry entry) => Coodesker.Localize(editor.Preview(entry), lang);
 
     private async void LoadEditor()
     {
+        // A pending navigation (e.g. from a search result) can outlive the
+        // setting that made the independent surface available.
+        if (!prefs.MenuEnabled && surface == Surface.RightKit)
+        {
+            navigation.LeaveIndependentMenu();
+            ResetSelection();
+        }
         if (!InBranch) trail.Clear();
         int id = generation;
         var target = CurrentScope;
@@ -42,7 +51,7 @@ public sealed partial class MainWindow
         if (!navigation.Submenu)
         {
             var tabs = Stack(true, 4);
-            foreach (Surface kind in Enum.GetValues<Surface>())
+            foreach (Surface kind in EditorSurfaces)
             {
                 bool active = surface == kind;
                 var b = Segment(T(kind.ToString()), active, narrow ? 8 : 16);
@@ -93,8 +102,17 @@ public sealed partial class MainWindow
         try
         {
             var found = ShadowMenu ? await InheritedRows(target, cancellation) :
-                [.. editor.Current.Layout.Entries(target), .. (await inventory.ReadAsync(readScope, cancellation)).Select(editor.Preview)];
+                [.. editor.Current.Layout.Entries(target), .. (await inventory.ReadAsync(readScope, cancellation)).Select(PreviewEntry)];
             if (generation != id || cancellation.IsCancellationRequested) return;
+            // Coodesker inserts its own entry above the Shell verbs, even
+            // when custom classic commands are registered at the top.
+            if (target is { Scene: Scene.Desktop, Surface: Surface.Classic } &&
+                Array.FindIndex(found, Coodesker.IsEntry) is > 0 and var index)
+            {
+                var external = found[index];
+                Array.Copy(found, 0, found, 1, index);
+                found[0] = external;
+            }
             rows = found;
             DrawMenu();
         }
@@ -376,7 +394,8 @@ public sealed partial class MainWindow
             }
             string suffix = hidden ? "\uED1A" : row.Kind == EntryKind.Group || native?.Submenu == true ? "\uE76C" :
                 !icons && native?.Checked == true ? "\uE73E" :
-                draggable ? "\uE700" : row.Caps == Capability.None ? "\uE72E" : row.Can(Capability.Block) ? "\uE71B" : "";
+                draggable ? "\uE700" : row.Kind == EntryKind.External ? "\uE713" :
+                row.Caps == Capability.None ? "\uE72E" : row.Can(Capability.Block) ? "\uE71B" : "";
             if (suffix != "")
             {
                 var symbol = Icon(suffix, 13, secondary);
@@ -407,6 +426,8 @@ public sealed partial class MainWindow
                 button.Resources["ButtonBorderBrushPressed"] = marker;
             }
             AutomationProperties.SetName(button, title + (hidden ? " · " + T("Hidden") : ""));
+            if (row.Kind == EntryKind.External)
+                Describe(button, title + " · " + T(hidden ? "Hidden" : "External"));
             button.Click += (_, _) =>
             {
                 if (dragging) return;

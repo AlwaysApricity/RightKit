@@ -60,6 +60,14 @@
   <data name="Hide" xml:space="preserve"><value>隐藏</value></data>
   <data name="Block" xml:space="preserve"><value>整体禁用</value></data>
   <data name="Unblock" xml:space="preserve"><value>解除整体禁用</value></data>
+  <data name="External" xml:space="preserve"><value>应用动态入口</value></data>
+  <data name="CoodeskerHelp" xml:space="preserve"><value>按住 Shift 右键单击桌面可临时显示入口。酷呆桌面在菜单弹出时添加此项，无法对它排序、分组或改名。</value></data>
+  <data name="CoodeskerGuide" xml:space="preserve"><value>按住 Shift 右键单击桌面空白处，选择「酷呆桌面 → 设置中心 → 高级设置」，切换「桌面右键菜单显示酷呆桌面」。松开 Shift 再右键检查效果。</value></data>
+  <data name="CoodeskerGuideButton" xml:space="preserve"><value>查看操作步骤</value></data>
+  <data name="CoodeskerVisibility" xml:space="preserve"><value>在桌面右键菜单中显示酷呆桌面</value></data>
+  <data name="CoodeskerNote" xml:space="preserve"><value>只更改酷呆桌面的右键入口。松开 Shift 后右键检查。若酷呆设置中心已打开，请重新打开以刷新勾选状态。</value></data>
+  <data name="CoodeskerSaved" xml:space="preserve"><value>已保存酷呆桌面的入口设置。松开 Shift 后右键验证。要恢复显示，请打开「显示已隐藏项」，也可从历史记录撤销。</value></data>
+  <data name="CoodeskerUnavailable" xml:space="preserve"><value>此版本或当前配置暂不支持直接切换。你仍可在酷呆桌面中设置。</value></data>
   <data name="Shared" xml:space="preserve"><value>同一扩展的入口会一起变化，其他位置也可能受影响。</value></data>
   <data name="OpenWithWarning" xml:space="preserve"><value>更改此应用在所有文件类型中的候选状态，不更改默认程序。</value></data>
   <data name="Locations" xml:space="preserve"><value>已知影响范围</value></data>
@@ -119,7 +127,7 @@
   <data name="LanguageHint" xml:space="preserve"><value>只更改 RightKit 自有界面。自定义名称和第三方命令保留原文。</value></data>
   <data name="Compatibility" xml:space="preserve"><value>菜单兼容性</value></data>
   <data name="Keep" xml:space="preserve"><value>保留现有菜单外观</value></data>
-  <data name="Coexist" xml:space="preserve"><value>保留当前的外观和弹出方式。RightKit 不接管系统右键，也不修改其他菜单软件的设置。</value></data>
+  <data name="Coexist" xml:space="preserve"><value>保留当前的外观和弹出方式。RightKit 不接管系统右键，只有你主动应用的菜单更改才会生效。</value></data>
   <data name="Detected" xml:space="preserve"><value>检测到安装记录，实际显示方式以资源管理器为准。</value></data>
   <data name="NoTools" xml:space="preserve"><value>未检测到已知的菜单美化软件</value></data>
   <data name="EnableLauncher" xml:space="preserve"><value>添加 RightKit 入口</value></data>
@@ -214,6 +222,9 @@
   <data name="HideOriginal" xml:space="preserve"><value>同时隐藏原入口</value></data>
   <data name="FollowTheme" xml:space="preserve"><value>跟随系统</value></data>
   <data name="CopyCheck" xml:space="preserve"><value>请确认程序、参数和影响范围。原入口默认保留。</value></data>
+  <data name="MenuEnabled" xml:space="preserve"><value>启用 RightKit 独立菜单</value></data>
+  <data name="MenuEnabledHint" xml:space="preserve"><value>开启后可编辑独立菜单和外观。关闭后由 Windows 或 StartAllBack 直接显示右键菜单，已保存的布局会保留。</value></data>
+  <data name="MenuDraftHint" xml:space="preserve"><value>请先应用或放弃待处理的更改，再关闭独立菜单。</value></data>
   <data name="Direct" xml:space="preserve"><value>直接右键弹出</value></data>
   <data name="MenuProvider" xml:space="preserve"><value>右键菜单来源</value></data>
   <data name="ProviderLayout" xml:space="preserve"><value>RightKit 独立布局</value></data>
@@ -328,6 +339,7 @@
   <data name="BatchSelected" xml:space="preserve"><value>已选 {0} / {1}</value></data>
   <data name="BatchHide" xml:space="preserve"><value>批量隐藏</value></data>
   <data name="BatchReveal" xml:space="preserve"><value>批量恢复显示</value></data>
+  <data name="InterfaceSettings" xml:space="preserve"><value>界面设置</value></data>
   <data name="PreferencesAndBackup" xml:space="preserve"><value>界面与备份</value></data>
   <data name="TargetSelectionInvalid" xml:space="preserve"><value>请拖入一个文件夹、多个文件，或同时拖入文件和文件夹。暂不支持仅选择多个文件夹。</value></data>
   <data name="Native" xml:space="preserve"><value>原生命令</value></data>

@@ -10,6 +10,8 @@ namespace RightKit;
 
 public sealed partial class MainWindow
 {
+    private bool CanRedoEdit => prefs.MenuEnabled ? editor.CanRedo : editor.CanRedoWithoutMenu;
+
     private void Footer()
     {
         Bottom.Children.Clear();
@@ -42,13 +44,13 @@ public sealed partial class MainWindow
             left.Children.Add(label);
         }
         var right = Stack(true, 8);
-        if (editor.Dirty || editor.CanRedo)
+        if (editor.Dirty || CanRedoEdit)
         {
             var undoButton = Btn("Undo", () => { editor.Undo(); Navigate(screen); }, "\uE7A7", small: true);
             undoButton.IsEnabled = editor.Dirty;
             right.Children.Add(undoButton);
             var redoButton = Btn("Redo", RedoEdit, "\uE7A6", small: true);
-            redoButton.IsEnabled = editor.CanRedo;
+            redoButton.IsEnabled = CanRedoEdit;
             right.Children.Add(redoButton);
         }
         if (editor.Dirty)
@@ -97,7 +99,7 @@ public sealed partial class MainWindow
 
     private void RedoEdit()
     {
-        if (!editor.CanRedo) return;
+        if (!CanRedoEdit) return;
         editor.Redo();
         if (screen != "Review" && prefs.Instant && !editor.RequiresReview) ApplyChanges();
         Navigate(screen);
@@ -124,8 +126,10 @@ public sealed partial class MainWindow
         if (!committed) ApplyNotice(InfoBarSeverity.Informational, "", T("NothingChanged"));
         else
         {
-            string message = draft.Writes.Count != 0 ? T("Applied") :
+            string message = !prefs.MenuEnabled || draft.Writes.Count != 0 ? T("Applied") :
                 direct != null && prefs.Provider == MenuProvider.Layout ? T("LayoutApplied") : T("LayoutInactive");
+            if (draft.Changes.TryGetValue(Coodesker.EntryId, out var change) && Coodesker.IsEntry(change.Before))
+                message = change.After.Hidden ? T("CoodeskerSaved") : T("Applied") + " " + T("CoodeskerNote");
             ApplyNotice(InfoBarSeverity.Success, lang.AppliedCount(draft.Steps.Count), message);
         }
         return true;
@@ -215,6 +219,31 @@ public sealed partial class MainWindow
             panel.Children.Add(InspectorNote(colors, T(item.Kind == EntryKind.OpenWith ? "OpenWithWarning" : "Shared"), true));
         }
         Info("Locations", lang.JoinList(item.Locations.Select(T)));
+        if (Coodesker.IsEntry(item))
+        {
+            bool supported = item.Can(Capability.Hide);
+            if (supported)
+            {
+                string state = T(item.Hidden ? "Disabled" : "Enabled");
+                if (editor.Current.Changes.ContainsKey(item.Id)) state += "  ·  " + lang.Count(1);
+                Info("CoodeskerVisibility", state);
+                string action = item.Hidden ? "Reveal" : "Hide";
+                var visibility = Btn(action, () =>
+                {
+                    CommitEdit(() => editor.Update(item, item with { Hidden = !item.Hidden }, action));
+                }, item.Hidden ? "\uE890" : "\uED1A", true);
+                visibility.HorizontalAlignment = HorizontalAlignment.Stretch;
+                AutomationProperties.SetAutomationId(visibility, "Coodesker.Visibility");
+                panel.Children.Add(visibility);
+            }
+            else panel.Children.Add(Text(T("CoodeskerUnavailable"), 14, false, colors.Secondary, true));
+            panel.Children.Add(InspectorNote(colors, T("CoodeskerHelp")));
+            var guide = Btn("CoodeskerGuideButton", CoodeskerSteps, "\uE946", !supported);
+            guide.HorizontalAlignment = HorizontalAlignment.Stretch;
+            AutomationProperties.SetAutomationId(guide, "Coodesker.Guide");
+            panel.Children.Add(guide);
+            return card;
+        }
         if (rows.FirstOrDefault(r => r.Id == item.ParentId && r.Kind == EntryKind.Group && r.Hidden) is { } hiddenGroup)
         {
             panel.Children.Add(InspectorNote(colors, string.Format(lang.Culture, T("HiddenParent"), hiddenGroup.Name), true));
@@ -285,17 +314,23 @@ public sealed partial class MainWindow
                 if (editor.CanImport(item, Surface.Classic, true))
                     panel.Children.Add(Btn("ManageOne", () => Organize([item]), "\uE8CB"));
                 else if (item.Locations.Length > 1)
-                    panel.Children.Add(Text(T("SharedCopy"), 13, false, colors.Secondary, true));
+                    panel.Children.Add(Text(T(prefs.MenuEnabled ? "SharedCopy" : "CustomHint"), 13, false, colors.Secondary, true));
                 panel.Children.Add(Btn("CopyClassic", () => EditDialog(copy, true, item), "\uE8F4"));
             }
-            if (editor.Imported(item, Surface.RightKit) is { } shortcut)
-                panel.Children.Add(Btn("AlreadyManaged", () => Locate(shortcut), "\uE8C8"));
-            else panel.Children.Add(Btn("Import", () => EditDialog(copy with { Surface = Surface.RightKit }, true, item), "\uE8C8"));
+            if (prefs.MenuEnabled)
+            {
+                if (editor.Imported(item, Surface.RightKit) is { } shortcut)
+                    panel.Children.Add(Btn("AlreadyManaged", () => Locate(shortcut), "\uE8C8"));
+                else panel.Children.Add(Btn("Import", () => EditDialog(copy with { Surface = Surface.RightKit }, true, item), "\uE8C8"));
+            }
         }
-        else if (item.Kind == EntryKind.Packaged && editor.Imported(item, Surface.RightKit) is { } previous)
-            panel.Children.Add(Btn("AlreadyManaged", () => Locate(previous), "\uE8C8"));
-        else if (item.Kind == EntryKind.Packaged && ApplicationCatalog.ForPackage(item, Surface.RightKit) is { } app)
-            panel.Children.Add(Btn("AddAppCopy", () => EditDialog(app, true), "\uE8C8"));
+        else if (prefs.MenuEnabled && item.Kind == EntryKind.Packaged)
+        {
+            if (editor.Imported(item, Surface.RightKit) is { } previous)
+                panel.Children.Add(Btn("AlreadyManaged", () => Locate(previous), "\uE8C8"));
+            else if (ApplicationCatalog.ForPackage(item, Surface.RightKit) is { } app)
+                panel.Children.Add(Btn("AddAppCopy", () => EditDialog(app, true), "\uE8C8"));
+        }
         if (native != null)
         {
             if (native.Name != item.Name) Info("Native", native.Name);
@@ -306,6 +341,21 @@ public sealed partial class MainWindow
         Info("Source", item.Source);
         Info("CLSID", item.Clsid);
         return card;
+    }
+
+    private async void CoodeskerSteps()
+    {
+        if (busy) return;
+        busy = true;
+        try
+        {
+            var dialog = CreateDialog(Coodesker.ProductName(lang), "",
+                DialogSummary(T("CoodeskerVisibility"), T("CoodeskerGuide")));
+            dialog.CloseButtonText = T("Close");
+            await dialog.ShowAsync();
+        }
+        catch (Exception error) { Fail(error); }
+        finally { busy = false; }
     }
 
     private static List<MenuEntry> Destinations(IEnumerable<MenuEntry> entries, MenuEntry item) =>
@@ -342,7 +392,7 @@ public sealed partial class MainWindow
 
     private async void EditDialog(MenuEntry item, bool adding, MenuEntry? source = null)
     {
-        if (busy) return;
+        if (busy || !prefs.MenuEnabled && item.Surface == Surface.RightKit) return;
         busy = true;
         try
         {

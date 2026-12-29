@@ -2,7 +2,7 @@ namespace RightKit.Core;
 
 public enum Scene { Desktop, Background, Folder, File, Extension, Drive, Computer, RecycleBin, Multi, Mixed, New, SendTo, OpenWith }
 public enum Surface { Modern, Classic, RightKit }
-public enum EntryKind { Static, Handler, Packaged, New, SendTo, OpenWith, Custom, Group, Separator, Native }
+public enum EntryKind { Static, Handler, Packaged, New, SendTo, OpenWith, Custom, Group, Separator, Native, External }
 [Flags]
 public enum Capability { None = 0, Hide = 1, Rename = 2, Icon = 4, Block = 8, Move = 16, Edit = 32 }
 
@@ -30,6 +30,9 @@ public sealed record MenuEntry
     public string Program { get; init; } = "";
     public string Arguments { get; init; } = "";
     public string WorkingDirectory { get; init; } = "";
+    // Inventory evidence only. A null reference is not the same as a
+    // supported configuration whose value was absent when it was read.
+    internal RegistrySnapshot? ExternalVisibility { get; init; }
     public bool IsCustom => Kind is EntryKind.Custom or EntryKind.Group or EntryKind.Separator ||
         Kind == EntryKind.Native && Surface == Surface.RightKit;
     public bool Can(Capability flag) => Caps.HasFlag(flag);

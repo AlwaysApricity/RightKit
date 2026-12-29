@@ -11,6 +11,7 @@ public sealed partial class MainWindow
 
     private void SwitchDirect()
     {
+        if (!prefs.MenuEnabled) return;
         Notice.IsOpen = false;
         if (direct != null) StopDirect();
         else if (!StartDirect())
@@ -24,6 +25,7 @@ public sealed partial class MainWindow
 
     private bool StartDirect()
     {
+        if (!prefs.MenuEnabled) return false;
         if (direct != null) return true;
         var queue = DispatcherQueue;
         try
@@ -61,7 +63,7 @@ public sealed partial class MainWindow
 
     private void OpenDirect(ExplorerTarget target, PointInt32 point, Func<DirectMenuRequest.Presentation?, bool> ready)
     {
-        if (busy || direct is not { } session) { ready(null); return; }
+        if (!prefs.MenuEnabled || busy || direct is not { } session) { ready(null); return; }
         if (prefs.Provider is MenuProvider.Explorer or MenuProvider.ExplorerClassic) { ready(null); return; }
         if (prefs.Provider == MenuProvider.Classic)
         {
@@ -74,6 +76,7 @@ public sealed partial class MainWindow
         {
             void EditTarget()
             {
+                if (!prefs.MenuEnabled || direct != session) return;
                 var branch = pending?.BranchTrail ?? [];
                 var ext = branch.Length > 0 ? branch[0].Item.Extension : pending?.VisibleExtension ?? "";
                 if (ext.Length > 0)

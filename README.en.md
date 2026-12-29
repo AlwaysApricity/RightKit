@@ -16,7 +16,9 @@ RightKit is a Windows context menu manager built with C# and WinUI 3. Group Git 
 
 Preview builds from this branch are unsigned. Download `RightKit-win-x64.zip` and check its SHA-256 hash against the `.sha256` file on the same release page. If the hashes match, extract the entire archive to a permanent folder and run `RightKit.exe`. You can also build it from source below. In **Settings → Display language**, follow Windows or choose Simplified Chinese, Traditional Chinese, English, Japanese, Vietnamese, or Korean. Changes take effect immediately.
 
-1. Choose **Selected folder → RightKit menu** to see available Windows and third-party commands. Press **Ctrl+O** and choose a local folder to see its actual menu. Use **Add app** for additional programs.
+On a new installation, **Settings → Enable RightKit menu** is off. You can manage **Win 11 top level** and **Classic** directly. RightKit hides the **RightKit menu** tab, **Appearance**, and right-click controls. It installs no mouse hook, so Windows or StartAllBack handles right-clicks. If you previously turned on **Use RightKit menu by default**, the upgrade keeps that choice.
+
+1. To try the optional menu, turn on **Settings → Enable RightKit menu**. Choose **Selected folder → RightKit menu** to see available Windows and third-party commands. Press **Ctrl+O** and choose a local folder to see its actual menu. Use **Add app** for additional programs.
 2. Choose **New group** and name it **Developer tools**. Drag a command onto the center of the group to put it inside. Drop on the upper or lower half of a row to change the order. Select a command and press `F2` to rename it.
 3. By default, RightKit previews your edits. If you only changed the RightKit menu or its appearance, choose **Apply changes** in the bottom bar to save all pending changes. You can choose **Review changes** first to check names, order, and affected locations. Choose **Discard** to abandon the draft. **Apply immediately** saves each confirmed edit.
 4. Select **RightKit layout** under **Appearance → Right-click menu source**. Choose **Settings → Open on right-click → Enable for session** and right-click a local folder. Clicking another file closes the menu and selects the file. **Shift + right-click** opens the original menu.
@@ -25,11 +27,13 @@ Preview builds from this branch are unsigned. Download `RightKit-win-x64.zip` an
 
 *Design mockup. The entries you see depend on the selection, Windows, and installed extensions.*
 
-Under **Settings → Interface and backup → App theme**, choose **System**, **Light**, or **Dark**. RightKit applies and saves the choice immediately. The dark background uses `RGB(24, 24, 24)`. To change the independent context menu theme, use **Appearance**.
+Under **Settings → App theme**, choose **System**, **Light**, or **Dark**. RightKit applies and saves the choice immediately. The dark background uses `RGB(24, 24, 24)`. To change the independent context menu theme, use **Appearance**.
 
 ## Choose the menu source and appearance
 
 **Appearance → Right-click menu source** saves your choice immediately. Enable **Open on right-click** to use the selected source.
+
+Apply or discard pending changes before turning off the RightKit menu. This also turns off **Use RightKit menu by default**. Your saved layout and any shortcut you added to the Classic menu stay in place. To remove the shortcut, choose **Settings → Remove RightKit shortcut** and apply the change.
 
 - **RightKit layout** combines Windows commands with your commands and groups. Only this source lets you choose a menu style. **Windows 11** and **Windows Classic** approximate the look of the corresponding Windows menus. You can also choose **Liquid Glass**, **Minimal**, **Aurora**, or **Custom**. All six styles support **System**, **Light**, and **Dark** themes.
 - **Windows 11 · System default** lets Explorer show its own menu and dynamic submenus. Windows and StartAllBack settings determine whether the native Windows 11 top-level menu appears.
@@ -60,7 +64,7 @@ Edits affect only the RightKit layout for this location. For example, hiding Git
 
 ## Use your chosen menu at sign-in
 
-By default, Windows or StartAllBack handles right-clicks. To use your chosen menu automatically when you sign in, turn on the first two options below in **Settings**. You can change each option independently.
+To use your chosen menu at sign-in, turn on **Settings → Enable RightKit menu**, then enable the first two options below.
 
 - **Use RightKit menu by default** enables the selected source immediately and whenever RightKit starts. **Enable for session** and **Use system menu** affect only the current session.
 - **Start at sign-in** launches RightKit in the system tray with the main window hidden when the current user signs in to Windows. Once enabled, choose **Restart in tray** to try the same startup command. This restarts only RightKit.
@@ -90,6 +94,8 @@ Use **Settings → RightKit menu backup** to export or import JSON. Import repla
 RightKit menu backups include the inheritance setting and per-location rules. RightKit queries native commands again for each selection. Backups omit selected paths and temporary command IDs.
 
 ## What you can change
+
+**Coodesker**　With Coodesker 2.2.2.7 running, select **Coodesker** in the classic desktop background menu, choose **Hide**, review and apply. Show hidden items to bring the entry back or undo the change in History. Right-click without Shift to verify, since Shift forces the entry to appear. Reopen Coodesker’s settings if the checkbox is stale. RightKit changes only the current user’s `menuEntry` preference and leaves the native menu setting alone. Other versions get manual instructions. This dynamic entry cannot be reordered, grouped or renamed.
 
 | Menu | Controls and limitations |
 | --- | --- |

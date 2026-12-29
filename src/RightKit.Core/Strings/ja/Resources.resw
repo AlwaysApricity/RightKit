@@ -60,6 +60,14 @@
   <data name="Hide" xml:space="preserve"><value>非表示にする</value></data>
   <data name="Block" xml:space="preserve"><value>拡張機能全体を無効にする</value></data>
   <data name="Unblock" xml:space="preserve"><value>拡張機能全体を有効にする</value></data>
+  <data name="External" xml:space="preserve"><value>アプリの動的な項目</value></data>
+  <data name="CoodeskerHelp" xml:space="preserve"><value>Shift を押しながらデスクトップを右クリックすると一時的に表示できます。メニューを開くときに Coodesker が追加するため、移動、グループ化、名前の変更はできません。</value></data>
+  <data name="CoodeskerGuide" xml:space="preserve"><value>Shift を押しながらデスクトップの何もない場所を右クリックします。Coodesker → 設定センター → 詳細設定で「デスクトップの右クリックメニューに Coodesker を表示」を切り替えます。Shift を離して再度右クリックし、結果を確認してください。</value></data>
+  <data name="CoodeskerGuideButton" xml:space="preserve"><value>手順を表示</value></data>
+  <data name="CoodeskerVisibility" xml:space="preserve"><value>デスクトップの右クリックメニューに Coodesker を表示</value></data>
+  <data name="CoodeskerNote" xml:space="preserve"><value>変更されるのは Coodesker のメニュー項目だけです。Shift を離して右クリックし、確認してください。チェック状態が古い場合は Coodesker の設定画面を開き直してください。</value></data>
+  <data name="CoodeskerSaved" xml:space="preserve"><value>Coodesker の設定を保存しました。Shift を押さずに右クリックして確認してください。再表示するには非表示の項目を表示するか、履歴から元に戻します。</value></data>
+  <data name="CoodeskerUnavailable" xml:space="preserve"><value>このバージョンまたは構成では直接変更できません。Coodesker の設定画面で変更してください。</value></data>
   <data name="Shared" xml:space="preserve"><value>同じ拡張機能のすべてのコマンドが対象です。他の場所のメニューにも影響する場合があります。</value></data>
   <data name="OpenWithWarning" xml:space="preserve"><value>すべてのファイル形式でこのアプリの候補表示が変わります。既定のアプリは変わりません。</value></data>
   <data name="Locations" xml:space="preserve"><value>確認済みの対象範囲</value></data>
@@ -119,7 +127,7 @@
   <data name="LanguageHint" xml:space="preserve"><value>RightKit の表示言語だけを変更します。ユーザーが付けた名前や他社のコマンド名はそのまま表示します。</value></data>
   <data name="Compatibility" xml:space="preserve"><value>メニューの互換性</value></data>
   <data name="Keep" xml:space="preserve"><value>現在のメニューの外観を維持</value></data>
-  <data name="Coexist" xml:space="preserve"><value>メニューの外観と開き方を維持します。RightKit は右クリックを横取りせず、他のメニューツールの設定も変更しません。</value></data>
+  <data name="Coexist" xml:space="preserve"><value>現在の外観と開き方を維持します。右クリックはシステムが処理し、RightKit は選択したメニューの変更だけを適用します。</value></data>
   <data name="Detected" xml:space="preserve"><value>インストールを検出しました。実際の表示はエクスプローラーによって決まります。</value></data>
   <data name="NoTools" xml:space="preserve"><value>既知のメニューカスタマイズツールは見つかりませんでした</value></data>
   <data name="EnableLauncher" xml:space="preserve"><value>RightKit のショートカットを追加</value></data>
@@ -214,6 +222,9 @@
   <data name="HideOriginal" xml:space="preserve"><value>元の項目も非表示にする</value></data>
   <data name="FollowTheme" xml:space="preserve"><value>システム</value></data>
   <data name="CopyCheck" xml:space="preserve"><value>プログラム、引数、影響範囲を確認してください。既定では元の項目も表示されます。</value></data>
+  <data name="MenuEnabled" xml:space="preserve"><value>RightKit メニューを有効にする</value></data>
+  <data name="MenuEnabledHint" xml:space="preserve"><value>オンにすると RightKit メニューとその外観を編集できます。オフにすると Windows または StartAllBack が右クリックメニューを直接表示します。保存済みのレイアウトは保持されます。</value></data>
+  <data name="MenuDraftHint" xml:space="preserve"><value>保留中の変更を適用または破棄してから、RightKit メニューをオフにしてください。</value></data>
   <data name="Direct" xml:space="preserve"><value>右クリックで開く</value></data>
   <data name="MenuProvider" xml:space="preserve"><value>右クリックメニューの種類</value></data>
   <data name="ProviderLayout" xml:space="preserve"><value>RightKit レイアウト</value></data>
@@ -328,6 +339,7 @@
   <data name="BatchSelected" xml:space="preserve"><value>選択中 {0} / {1}</value></data>
   <data name="BatchHide" xml:space="preserve"><value>選択項目を非表示</value></data>
   <data name="BatchReveal" xml:space="preserve"><value>選択項目を再表示</value></data>
+  <data name="InterfaceSettings" xml:space="preserve"><value>表示設定</value></data>
   <data name="PreferencesAndBackup" xml:space="preserve"><value>表示とバックアップ</value></data>
   <data name="TargetSelectionInvalid" xml:space="preserve"><value>フォルダーを 1 つ、複数のファイル、またはファイルとフォルダーを一緒にドロップしてください。複数のフォルダーだけを選択することはできません。</value></data>
   <data name="Native" xml:space="preserve"><value>標準コマンド</value></data>

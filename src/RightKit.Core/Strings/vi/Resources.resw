@@ -60,6 +60,14 @@
   <data name="Hide" xml:space="preserve"><value>Ẩn</value></data>
   <data name="Block" xml:space="preserve"><value>Tắt toàn bộ tiện ích</value></data>
   <data name="Unblock" xml:space="preserve"><value>Bật toàn bộ tiện ích</value></data>
+  <data name="External" xml:space="preserve"><value>Mục động của ứng dụng</value></data>
+  <data name="CoodeskerHelp" xml:space="preserve"><value>Giữ Shift và nhấp chuột phải trên màn hình nền để tạm hiển thị mục này. Coodesker thêm mục khi menu mở nên không thể di chuyển, nhóm hoặc đổi tên mục này.</value></data>
+  <data name="CoodeskerGuide" xml:space="preserve"><value>Giữ Shift và nhấp chuột phải vào chỗ trống trên màn hình nền. Vào Coodesker → Trung tâm cài đặt → Cài đặt nâng cao rồi bật hoặc tắt “Hiển thị Coodesker trong menu chuột phải trên màn hình nền”. Thả Shift và nhấp chuột phải lần nữa để kiểm tra.</value></data>
+  <data name="CoodeskerGuideButton" xml:space="preserve"><value>Xem các bước</value></data>
+  <data name="CoodeskerVisibility" xml:space="preserve"><value>Hiển thị Coodesker trong menu chuột phải trên màn hình nền</value></data>
+  <data name="CoodeskerNote" xml:space="preserve"><value>Chỉ mục Coodesker thay đổi. Thả Shift và nhấp chuột phải để kiểm tra. Nếu ô chọn chưa cập nhật, hãy mở lại phần cài đặt của Coodesker.</value></data>
+  <data name="CoodeskerSaved" xml:space="preserve"><value>Đã lưu cài đặt Coodesker. Nhấp chuột phải mà không giữ Shift để kiểm tra. Để khôi phục, hãy hiện các mục đã ẩn hoặc hoàn tác trong Lịch sử.</value></data>
+  <data name="CoodeskerUnavailable" xml:space="preserve"><value>Phiên bản hoặc cấu hình này chưa hỗ trợ thay đổi trực tiếp. Bạn vẫn có thể dùng phần cài đặt của Coodesker.</value></data>
   <data name="Shared" xml:space="preserve"><value>Thay đổi này áp dụng cho mọi lệnh của cùng một tiện ích mở rộng và có thể ảnh hưởng đến các vị trí khác.</value></data>
   <data name="OpenWithWarning" xml:space="preserve"><value>Thay đổi này áp dụng cho mọi loại tệp và giữ nguyên ứng dụng mặc định.</value></data>
   <data name="Locations" xml:space="preserve"><value>Vị trí bị ảnh hưởng</value></data>
@@ -119,7 +127,7 @@
   <data name="LanguageHint" xml:space="preserve"><value>Chỉ văn bản của RightKit thay đổi. Tên tùy chỉnh và tên lệnh của bên thứ ba vẫn giữ nguyên.</value></data>
   <data name="Compatibility" xml:space="preserve"><value>Khả năng tương thích của menu</value></data>
   <data name="Keep" xml:space="preserve"><value>Giữ giao diện menu hiện tại</value></data>
-  <data name="Coexist" xml:space="preserve"><value>Giữ nguyên giao diện và cách mở menu. RightKit không can thiệp vào thao tác nhấp chuột phải hay thay đổi cài đặt của các công cụ menu khác.</value></data>
+  <data name="Coexist" xml:space="preserve"><value>Giữ nguyên giao diện và cách mở menu. Hệ thống xử lý thao tác nhấp chuột phải. RightKit chỉ áp dụng những thay đổi bạn chọn.</value></data>
   <data name="Detected" xml:space="preserve"><value>Đã phát hiện bản cài đặt. File Explorer quyết định giao diện thực tế.</value></data>
   <data name="NoTools" xml:space="preserve"><value>Không phát hiện công cụ tùy chỉnh menu nào mà RightKit nhận diện được</value></data>
   <data name="EnableLauncher" xml:space="preserve"><value>Thêm lối tắt RightKit</value></data>
@@ -214,6 +222,9 @@
   <data name="HideOriginal" xml:space="preserve"><value>Ẩn cả lệnh gốc</value></data>
   <data name="FollowTheme" xml:space="preserve"><value>Hệ thống</value></data>
   <data name="CopyCheck" xml:space="preserve"><value>Kiểm tra chương trình, đối số và các vị trí bị ảnh hưởng. Theo mặc định, lệnh gốc vẫn hiển thị.</value></data>
+  <data name="MenuEnabled" xml:space="preserve"><value>Bật menu RightKit</value></data>
+  <data name="MenuEnabledHint" xml:space="preserve"><value>Bật để chỉnh sửa menu RightKit và giao diện của menu. Khi tắt, Windows hoặc StartAllBack sẽ trực tiếp hiển thị menu chuột phải. RightKit vẫn giữ bố cục đã lưu.</value></data>
+  <data name="MenuDraftHint" xml:space="preserve"><value>Hãy áp dụng hoặc bỏ các thay đổi đang chờ trước khi tắt menu RightKit.</value></data>
   <data name="Direct" xml:space="preserve"><value>Mở khi nhấp chuột phải</value></data>
   <data name="MenuProvider" xml:space="preserve"><value>Nguồn menu chuột phải</value></data>
   <data name="ProviderLayout" xml:space="preserve"><value>Bố cục RightKit</value></data>
@@ -328,6 +339,7 @@
   <data name="BatchSelected" xml:space="preserve"><value>Đã chọn {0} / {1}</value></data>
   <data name="BatchHide" xml:space="preserve"><value>Ẩn các lệnh đã chọn</value></data>
   <data name="BatchReveal" xml:space="preserve"><value>Hiện các lệnh đã chọn</value></data>
+  <data name="InterfaceSettings" xml:space="preserve"><value>Cài đặt giao diện</value></data>
   <data name="PreferencesAndBackup" xml:space="preserve"><value>Giao diện và sao lưu</value></data>
   <data name="TargetSelectionInvalid" xml:space="preserve"><value>Thả một thư mục, nhiều tệp hoặc cả tệp và thư mục. Chưa hỗ trợ chọn nhiều thư mục mà không có tệp.</value></data>
   <data name="Native" xml:space="preserve"><value>Lệnh hệ thống</value></data>
