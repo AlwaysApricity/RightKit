@@ -47,6 +47,10 @@
                             <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedUnfocused" Color="#E6F3F1" />
                             <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#D3EBE8" />
                             <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPressed" Color="#C9E4E1" />
+                            <!-- The default list selection and pointer-over fills are identical. -->
+                            <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="ComboBoxItemBackgroundSelected" />
+                            <StaticResource x:Key="ListViewItemBackgroundSelectedPointerOver" ResourceKey="ComboBoxItemBackgroundSelectedPointerOver" />
+                            <StaticResource x:Key="ListViewItemBackgroundSelectedPressed" ResourceKey="ComboBoxItemBackgroundSelectedPressed" />
                             <!-- WinUI still controls expansion, touch, hit testing and auto-hide. -->
                             <SolidColorBrush x:Key="ScrollBarPanningThumbBackground" Color="#788F94" />
                             <SolidColorBrush x:Key="ScrollBarThumbBackground" Color="#397875" />

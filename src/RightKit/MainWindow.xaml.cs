@@ -247,18 +247,6 @@ public sealed partial class MainWindow : Window
         Navigate(target.HasValue ? "Editor" : name);
     }
 
-    private sealed partial class SidebarButton : Button
-    {
-        protected override void OnApplyTemplate()
-        {
-            base.OnApplyTemplate();
-            // SubtleButtonStyle fades each row independently. Drop only the
-            // brush transition so the old hover clears as the next one starts.
-            if (GetTemplateChild("ContentPresenter") is ContentPresenter presenter)
-                presenter.BackgroundTransition = null;
-        }
-    }
-
     private void BuildSidebar()
     {
         sidebarSelection.Clear();
@@ -278,7 +266,7 @@ public sealed partial class MainWindow : Window
             var content = Stack(true, 12);
             content.Children.Add(icon);
             if (label != null) content.Children.Add(label);
-            var btn = new SidebarButton
+            var btn = new RightKitButton
             {
                 Content = content, Style = (Style)Application.Current.Resources["SubtleButtonStyle"],
                 BorderThickness = new(0), HorizontalAlignment = HorizontalAlignment.Stretch, CornerRadius = ControlCorners,

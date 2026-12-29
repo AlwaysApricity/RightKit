@@ -259,6 +259,10 @@ public sealed partial class MainWindow
         bool dark = DarkMenu;
         var skin = new MenuSkin(style, dark);
         bool preset = ShadowMenu && skin.Native;
+        var contrast = new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast;
+        // Standard button hover is nearly white on the light preview card.
+        var hoverFill = ShadowMenu ? skin.Highlight() : Brush("000000", 14);
+        var pressedFill = ShadowMenu ? skin.Highlight(true) : Brush("000000", 24);
         var panel = Stack(false, preset ? 0 : 1);
         panel.Background = Brush("000000", 0);
         string tone = preset ? skin.Foreground : dark ? "F4FAFF" : Ink;
@@ -317,7 +321,7 @@ public sealed partial class MainWindow
                 Grid.SetColumn(symbol, 2);
                 content.Children.Add(symbol);
             }
-            var button = new Button
+            var button = new RightKitButton
             {
                 HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch, Content = content,
                 BorderThickness = new(focused ? 3 : 0, 0, 0, 0),
@@ -329,19 +333,22 @@ public sealed partial class MainWindow
             };
             if (preset)
             {
-                // Keep the editor's selection and drag markers distinct from hover.
                 button.MinHeight = 0;
                 button.Foreground = Brush(tone);
-                button.Background = focused || row.Id == opened ? skin.Highlight(focused) : Brush("000000", 0);
-                button.Resources["ButtonBackgroundPointerOver"] = skin.Highlight(focused);
-                button.Resources["ButtonBackgroundPressed"] = skin.Highlight(true);
-                button.Resources["ButtonBorderBrushPointerOver"] = marker;
-                button.Resources["ButtonBorderBrushPressed"] = marker;
+                button.Background = focused ? pressedFill : row.Id == opened ? hoverFill : Brush("000000", 0);
             }
             else
             {
                 button.Background = Brush(focused ? dark ? "305A75" : "D4EDE9" : row.Id == opened ? "E5EBEE" : "000000",
                     focused || opened == row.Id ? (byte)255 : (byte)0);
+            }
+            if (!contrast)
+            {
+                // Preserve the current selection and drag marker while hovering.
+                button.Resources["ButtonBackgroundPointerOver"] = focused || row.Id == opened ? button.Background : hoverFill;
+                button.Resources["ButtonBackgroundPressed"] = pressedFill;
+                button.Resources["ButtonBorderBrushPointerOver"] = marker;
+                button.Resources["ButtonBorderBrushPressed"] = marker;
             }
             AutomationProperties.SetName(button, title + (row.Hidden ? " · " + T("Hidden") : ""));
             button.Click += (_, _) =>
@@ -402,7 +409,6 @@ public sealed partial class MainWindow
         frame.Width = parent != null || opened != null && opened != "" ? narrow ? 294 : 300 : narrow ? 315 : 387;
         if (ShadowMenu)
         {
-            var contrast = new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast;
             skin.ApplyFrame(frame, true, contrast);
             if (preset && !contrast) frame.Background = Brush(skin.Fill, 235);
         }

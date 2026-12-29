@@ -423,7 +423,7 @@ public sealed partial class MainWindow
             var label = Text(T(key), 12, chosen, chosen ? Teal : Ink);
             label.HorizontalAlignment = Center;
             content.Children.Add(label);
-            var button = new Button
+            var button = new RightKitButton
             {
                 Content = content, HorizontalAlignment = HorizontalAlignment.Stretch,
                 Padding = chosen ? new(0, 7, 0, 7) : new(1, 8, 1, 8),
@@ -477,7 +477,7 @@ public sealed partial class MainWindow
                 Width = 32, Height = 32, CornerRadius = new(16), Background = Brush(Palette[i]),
                 Child = active ? Icon("\uE73E", 15, "FFFFFF") : null
             };
-            var button = new Button
+            var button = new RightKitButton
             {
                 HorizontalAlignment = Center, Content = swatch, Padding = new(3), CornerRadius = new(22),
                 BorderThickness = new(2), BorderBrush = Brush(Palette[i], active ? (byte)255 : (byte)0),

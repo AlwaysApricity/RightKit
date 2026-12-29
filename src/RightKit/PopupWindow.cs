@@ -32,6 +32,8 @@ internal sealed class PopupWindow : Window
     private readonly bool _highContrast = new AccessibilitySettings().HighContrast;
     private readonly nint _hwnd;
     private readonly PointInt32 _anchor;
+    private readonly SolidColorBrush _hover;
+    private PointInt32? _keyboardCursor;
     private readonly RectInt32 _workArea;
     private MenuEntry? _group;
     private bool _active;
@@ -73,6 +75,7 @@ internal sealed class PopupWindow : Window
             _ => Application.Current.RequestedTheme == ApplicationTheme.Dark
         };
         _skin = new MenuSkin(style, dark);
+        _hover = _skin.Highlight();
         bool acrylic = !_highContrast && _skin.FillAlpha < 255 &&
             Microsoft.UI.Composition.SystemBackdrops.DesktopAcrylicController.IsSupported();
         if (acrylic) SystemBackdrop = new DesktopAcrylicBackdrop();
@@ -84,7 +87,8 @@ internal sealed class PopupWindow : Window
         MenuSkin.ReserveScrollBar(_scroll);
         _frame.Child = _scroll;
         _frame.PreviewKeyDown += OnKey;
-        _frame.Loaded += (_, _) => { FitWindow(); FocusRow(0, initial: true); };
+        _frame.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) => ResumeHover()), true);
+        _frame.Loaded += (_, _) => { FitWindow(); FocusRow(0); };
         Content = _frame;
         ShowGroup(null);
         Activated += async (_, args) =>
@@ -190,7 +194,7 @@ internal sealed class PopupWindow : Window
     private void AddAction(string name, FrameworkElement icon, MenuEntry? item, Action run)
     {
         var content = _skin.Row(name, icon, item?.Kind == EntryKind.Group);
-        var button = new Button
+        var button = new RightKitButton
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
@@ -203,18 +207,43 @@ internal sealed class PopupWindow : Window
         AutomationProperties.SetName(button, name);
         if (!_highContrast)
         {
-            var active = _skin.Highlight();
+            // Keyboard focus has its own WinUI outline. Only hover fills a row.
             button.Foreground = _skin.TextBrush();
-            var idle = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
-            button.Background = idle;
-            button.Resources["ButtonBackgroundPointerOver"] = active;
+            button.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+            button.Resources["ButtonBackgroundPointerOver"] = _hover;
             button.Resources["ButtonBackgroundPressed"] = _skin.Highlight(pressed: true);
-            button.GotFocus += (_, _) => button.Background = button.FocusState == FocusState.Keyboard ? active : idle;
-            button.LostFocus += (_, _) => button.Background = idle;
+            button.PointerMoved += OnRowMouseMove;
         }
         button.Click += (_, _) => run();
         _actions.Add((button, item));
         _list.Children.Add(button);
+    }
+
+    private void ResumeHover()
+    {
+        if (_keyboardCursor == null) return;
+        _keyboardCursor = null;
+        _hover.Opacity = 1;
+    }
+
+    private void OnRowMouseMove(object sender, PointerRoutedEventArgs args)
+    {
+        if (sender is not Button button || args.Pointer.IsInContact ||
+            args.Pointer.PointerDeviceType != Microsoft.UI.Input.PointerDeviceType.Mouse) return;
+        // Resizing a group or scrolling to the focused row can generate a move
+        // under a stationary cursor. Keep the keyboard target in that case.
+        if (_keyboardCursor is { } previous && GetCursorPos(out var current) &&
+            previous.X == current.X && previous.Y == current.Y) return;
+        ResumeHover();
+        if (button.FocusState != FocusState.Pointer) button.Focus(FocusState.Pointer);
+    }
+
+    private void BeginKeyboardNavigation()
+    {
+        if (_highContrast) return;
+        GetCursorPos(out var cursor);
+        _keyboardCursor = cursor;
+        _hover.Opacity = 0;
     }
 
     private void OnKey(object sender, KeyRoutedEventArgs args)
@@ -222,29 +251,37 @@ internal sealed class PopupWindow : Window
         int index = _actions.FindIndex(row => row.Button.FocusState != FocusState.Unfocused);
         int count = _actions.Count;
         if (count == 0) return;
+        void MoveTo(int target)
+        {
+            BeginKeyboardNavigation();
+            FocusRow(target);
+        }
         switch (args.Key)
         {
-            case VirtualKey.Up: FocusRow(index <= 0 ? count - 1 : index - 1); break;
-            case VirtualKey.Down: FocusRow((index + 1) % count); break;
-            case VirtualKey.Home: FocusRow(0); break;
-            case VirtualKey.End: FocusRow(count - 1); break;
+            case VirtualKey.Up: MoveTo(index <= 0 ? count - 1 : index - 1); break;
+            case VirtualKey.Down: MoveTo((index + 1) % count); break;
+            case VirtualKey.Home: MoveTo(0); break;
+            case VirtualKey.End: MoveTo(count - 1); break;
             case VirtualKey.Right when index >= 0 && _actions[index].Item?.Kind == EntryKind.Group:
+                BeginKeyboardNavigation();
                 ShowGroup(_actions[index].Item); break;
             case VirtualKey.Back or VirtualKey.Left or VirtualKey.Escape when _group != null:
+                BeginKeyboardNavigation();
                 ShowGroup(null); break;
             case VirtualKey.Escape: Dismiss(); break;
-            default: return; // Let Button handle Enter and Space.
+            case VirtualKey.Tab or VirtualKey.Enter or VirtualKey.Space:
+                BeginKeyboardNavigation();
+                return; // Keep WinUI tab order and button activation.
+            default: return;
         }
         args.Handled = true;
     }
 
-    private void FocusRow(int index, bool initial = false)
+    private void FocusRow(int index)
     {
         if (_closing || index < 0 || index >= _actions.Count) return;
         var button = _actions[index].Button;
-        // A pointer-opened Windows menu has no preselected command. Retain
-        // keyboard navigation without painting the first row as hovered.
-        button.Focus(initial && _skin.Native && !_highContrast ? FocusState.Programmatic : FocusState.Keyboard);
+        button.Focus(_highContrast || _keyboardCursor != null ? FocusState.Keyboard : FocusState.Pointer);
         button.StartBringIntoView();
     }
 

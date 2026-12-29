@@ -64,7 +64,7 @@ public sealed partial class MainWindow
 
     private static Button Segment(string label, bool active, double inset)
     {
-        var button = new Button
+        var button = new RightKitButton
         {
             Content = Text(label, 14, active, active ? Teal : Muted),
             Background = Brush("FFFFFF", active ? (byte)255 : (byte)0),
@@ -106,7 +106,7 @@ public sealed partial class MainWindow
         if (glyph != null) content.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16 });
         if (!small) content.Children.Add(new TextBlock { Text = label, FontSize = 14,
             VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
-        var button = new Button { Content = content, Padding = new(small ? 8 : 12, 4, small ? 8 : 12, 4),
+        var button = new RightKitButton { Content = content, Padding = new(small ? 8 : 12, 4, small ? 8 : 12, 4),
             CornerRadius = ControlCorners, MinHeight = 32, VerticalContentAlignment = VerticalAlignment.Center };
         AutomationProperties.SetName(button, label);
         if (primary) button.Style = (Style)Application.Current.Resources["AccentButtonStyle"];

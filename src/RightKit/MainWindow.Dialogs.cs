@@ -6,6 +6,20 @@ namespace RightKit;
 
 public sealed partial class MainWindow
 {
+    private sealed partial class RightKitDialog : ContentDialog
+    {
+        public RightKitDialog()
+        {
+            // The dialog template creates its own standard buttons.
+            Opened += (_, _) =>
+            {
+                foreach (var name in new[] { "PrimaryButton", "SecondaryButton", "CloseButton" })
+                    if (GetTemplateChild(name) is Button button)
+                        RightKitButton.DisableBackgroundFade(button);
+            };
+        }
+    }
+
     // The native template owns the title, 24-DIP insets, command bar and focus
     // handling. Constrain only the body so its buttons always stay in view.
     private ContentDialog CreateDialog(string title, string primary, FrameworkElement content,
@@ -25,7 +39,7 @@ public sealed partial class MainWindow
             grid.Children.Add(choices);
             body = grid;
         }
-        var dialog = new ContentDialog
+        var dialog = new RightKitDialog
         {
             XamlRoot = Root.XamlRoot, Language = Root.Language, RequestedTheme = Root.ActualTheme, CornerRadius = PanelCorners,
             Title = title, Content = body, PrimaryButtonText = primary, SecondaryButtonText = secondary ?? "",
