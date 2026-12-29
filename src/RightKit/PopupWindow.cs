@@ -283,34 +283,24 @@ internal sealed class PopupWindow : Window
 
     private void FitWindow()
     {
-        double scale = Math.Max(1, GetDpiForWindow(_hwnd) / 96d);
+        var placement = PopupPlacement.ForWindow(_hwnd);
+        double scale = placement.Scale;
         double chrome = 2 * (_skin.Padding + 1);
         _list.Measure(new Windows.Foundation.Size(_skin.MaxWidth - chrome, double.PositiveInfinity));
         double desired = Math.Clamp(_list.DesiredSize.Width + chrome, _skin.MinWidth, _skin.MaxWidth);
-        int width = Math.Min(_workArea.Width, (int)Math.Ceiling(desired * scale));
+        int width = placement.Extent(desired, _workArea.Width);
         _list.Measure(new Windows.Foundation.Size(Math.Max(1, width / scale - chrome), double.PositiveInfinity));
-        int height = Math.Min(_workArea.Height, (int)Math.Ceiling((_list.DesiredSize.Height + chrome) * scale));
-        // Put the pointer over the non-actionable frame, clear of the rounded
-        // cutout. Otherwise Explorer keeps hovering the file underneath and
-        // its delayed tooltip covers the first command.
-        int insetX = (int)Math.Ceiling((_frame.CornerRadius.TopLeft + 2) * scale);
-        int insetY = (int)Math.Ceiling(4 * scale);
-        int x = _anchor.X - insetX;
-        int y = _anchor.Y - insetY;
-        if (x + width > _workArea.X + _workArea.Width) x = _anchor.X - width + insetX;
-        if (y + height > _workArea.Y + _workArea.Height) y = _anchor.Y - height + insetY;
-        AppWindow.MoveAndResize(new RectInt32(
-            Math.Clamp(x, _workArea.X, _workArea.X + _workArea.Width - width),
-            Math.Clamp(y, _workArea.Y, _workArea.Y + _workArea.Height - height), width, height));
+        var bounds = placement.Fit(_anchor, _workArea, desired, _list.DesiredSize.Height + chrome,
+            _frame.CornerRadius.TopLeft);
+        AppWindow.MoveAndResize(bounds);
         int diameter = (int)Math.Round(_frame.CornerRadius.TopLeft * 2 * scale);
         if (diameter == 0) return;
-        var region = CreateRoundRectRgn(0, 0, width + 1, height + 1, diameter, diameter);
+        var region = CreateRoundRectRgn(0, 0, bounds.Width + 1, bounds.Height + 1, diameter, diameter);
         // Windows assumes ownership of the clipping region on success.
         if (region != 0 && SetWindowRgn(_hwnd, region, true) == 0) DeleteObject(region);
     }
 
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out PointInt32 point);
-    [DllImport("user32.dll")] private static extern uint GetDpiForWindow(nint hwnd);
     [DllImport("user32.dll")] private static extern int SetWindowRgn(nint hwnd, nint region, bool redraw);
     [DllImport("gdi32.dll")] private static extern nint CreateRoundRectRgn(int left, int top, int right, int bottom, int w, int h);
     [DllImport("gdi32.dll")] private static extern bool DeleteObject(nint obj);

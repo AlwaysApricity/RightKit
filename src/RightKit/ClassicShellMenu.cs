@@ -132,7 +132,8 @@ internal static class ClassicShellMenu
             SetForegroundWindow(owner);
             tracking = true;
             const uint rightButton = 2, returnCommand = 0x100;
-            uint chosen = TrackPopupMenuEx(menu, returnCommand | rightButton, point.X, point.Y, owner, 0);
+            uint alignment = PopupPlacement.ForWindow(owner).TrackAlignment;
+            uint chosen = TrackPopupMenuEx(menu, returnCommand | rightButton | alignment, point.X, point.Y, owner, 0);
             tracking = false;
             ShowWindow(owner, 0);
             PostMessageW(owner, 0 /* WM_NULL */, 0, 0);

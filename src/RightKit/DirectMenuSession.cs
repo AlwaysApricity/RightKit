@@ -56,6 +56,7 @@ internal sealed class DirectMenuSession : IDisposable
             if (_provider == value) return;
             _provider = value;
             Invalidate();
+            _lastShown = ExplorerMenuKind.Unknown;
         }
     }
     private void Invalidate()
@@ -66,28 +67,73 @@ internal sealed class DirectMenuSession : IDisposable
     private Click? _press;
     private Click? _nativePress;
     private ExplorerMenuObservation? _lastOriginal;
-    internal ExplorerMenuKind LastOriginal => Volatile.Read(ref _lastOriginal)?.Kind ?? ExplorerMenuKind.Unknown;
+    private int _expanding;
+    private volatile ExplorerMenuKind _lastShown;
+    internal ExplorerMenuKind LastShown => _lastShown;
+    internal event Action? MenuObserved;
 
-    private async Task ObserveOriginal(Click click)
+    private void Publish(ExplorerMenuKind kind)
+    {
+        if (_lastShown == kind) return;
+        _lastShown = kind;
+        MenuObserved?.Invoke();
+    }
+
+    private async Task ObserveOriginal(Click click, bool expand)
     {
         try
         {
+            // No process inspection, UIA or window enumeration in the hook.
+            var start = Environment.TickCount64;
+            await Task.Delay(32).ConfigureAwait(false);
             GetWindowThreadProcessId(click.Root, out uint pid);
-            // Keep the first layer only. Selecting a command or opening a
-            // submenu cannot overwrite it after a subsequent mouse press.
-            for (int i = 0; i < 18; i++)
+            bool Current() => !_stopping && click.Id == Interlocked.Read(ref _sequence) &&
+                GetAncestor(click.View, 2) == click.Root && Environment.TickCount64 - start < 1600;
+            bool attempted = false;
+            while (Current())
             {
-                await Task.Delay(i < 5 ? 48 : 96).ConfigureAwait(false);
-                if (_stopping || click.Id != Interlocked.Read(ref _sequence) ||
-                    GetAncestor(click.View, 2) != click.Root) return;
-                var kind = ExplorerMenuObservation.Inspect(click.Root, pid, click.Point);
-                if (kind == ExplorerMenuKind.Unknown && i != 17) continue;
-                if (!_stopping && click.Id == Interlocked.Read(ref _sequence))
-                    Volatile.Write(ref _lastOriginal, new(click.Root, click.View, pid, kind, Environment.TickCount64));
-                return;
+                var popup = ExplorerMenuObservation.Inspect(click.Root, pid, click.Point);
+                if (!Current()) return;
+                if (popup.Kind != ExplorerMenuKind.Unknown)
+                {
+                    if (!attempted)
+                        Volatile.Write(ref _lastOriginal, new(click.Root, click.View, pid, popup.Kind, Environment.TickCount64));
+                    if (!expand || popup.Kind == ExplorerMenuKind.Classic)
+                    {
+                        Publish(popup.Kind);
+                        return;
+                    }
+                    if (!attempted)
+                    {
+                        attempted = true;
+                        bool Safe() => Current() && Provider == MenuProvider.ExplorerClassic &&
+                            Environment.TickCount64 - start < 650 && GetForegroundWindow() == click.Root &&
+                            !Modified() && GetCursorPos(out var cursor) &&
+                            Math.Abs(cursor.X - click.Point.X) < GetSystemMetrics(68) &&
+                            Math.Abs(cursor.Y - click.Point.Y) < GetSystemMetrics(69) &&
+                            ExplorerMenuObservation.Inspect(click.Root, pid, click.Point) == popup;
+                        if (Interlocked.CompareExchange(ref _expanding, 1, 0) != 0) { Publish(popup.Kind); return; }
+                        try
+                        {
+                            // Never retry Invoke. An error could mean that the menu
+                            // has already been replaced. Only the new HWND confirms it.
+                            if (!Safe() || !ExplorerTarget.TryExpandClassic(popup.Window, pid, Safe))
+                            {
+                                if (Current()) Publish(popup.Kind);
+                                return;
+                            }
+                        }
+                        finally { Volatile.Write(ref _expanding, 0); }
+                    }
+                }
+                await Task.Delay(Environment.TickCount64 - start < 300 ? 32 : 88).ConfigureAwait(false);
             }
+            if (!_stopping && click.Id == Interlocked.Read(ref _sequence)) Publish(ExplorerMenuKind.Unknown);
         }
-        catch (Exception) { /* Observation never interrupts native input. */ }
+        catch (Exception)
+        {
+            if (!_stopping && click.Id == Interlocked.Read(ref _sequence)) Publish(ExplorerMenuKind.Unknown);
+        }
     }
 
     private Click? _pending;
@@ -175,7 +221,7 @@ internal sealed class DirectMenuSession : IDisposable
             if (!FileView(view, root)) return false;
             var observed = Volatile.Read(ref _lastOriginal);
             GetWindowThreadProcessId(root, out uint pid);
-            if (Provider == MenuProvider.Explorer || Provider == MenuProvider.Classic &&
+            if (Provider is MenuProvider.Explorer or MenuProvider.ExplorerClassic || Provider == MenuProvider.Classic &&
                 observed?.MatchesClassic(root, view, pid, Environment.TickCount64) == true)
             {
                 // Preserve the complete menu supplied by Explorer/StartAllBack,
@@ -193,7 +239,7 @@ internal sealed class DirectMenuSession : IDisposable
             _nativePress = null;
             if (!Modified() && Math.Abs(original.Point.X - point.X) < GetSystemMetrics(68) &&
                 Math.Abs(original.Point.Y - point.Y) < GetSystemMetrics(69))
-                _ = ObserveOriginal(original);
+                _ = ObserveOriginal(original, Provider == MenuProvider.ExplorerClassic);
             return false;
         }
         if (_press is not { } start) return false;
@@ -286,7 +332,8 @@ internal sealed class DirectMenuSession : IDisposable
             click.Id == Interlocked.Read(ref _sequence);
         void Restore()
         {
-            if (PostButton(click, Down)) PostButton(click, Up);
+            if (PostButton(click, Down) && PostButton(click, Up) && Provider == MenuProvider.Classic && !Modified())
+                _ = ObserveOriginal(click, false);
         }
         try
         {
@@ -344,6 +391,8 @@ internal sealed class DirectMenuSession : IDisposable
     [DllImport("user32.dll")] private static extern bool ScreenToClient(nint window, ref PointInt32 point);
     [DllImport("user32.dll")] private static extern nint GetAncestor(nint window, uint flag);
     [DllImport("user32.dll")] private static extern nint GetShellWindow();
+    [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern bool GetCursorPos(out PointInt32 point);
     [DllImport("user32.dll")] private static extern nint WindowFromPoint(PointInt32 point);
     [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
     [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);

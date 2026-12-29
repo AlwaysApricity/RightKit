@@ -82,6 +82,7 @@ public sealed partial class MainWindow
             Btn(direct == null ? "StartDirect" : "StopDirect", SwitchDirect, "\uE7E8", direct == null)));
         details.Children.Add(Rule());
         details.Children.Add(SettingRow("\uE8FD", T("MenuProvider"), ProviderHint(), ProviderPicker()));
+        if (ExplorerSource && direct != null) details.Children.Add(ObservationLabel());
         details.Children.Add(Rule());
         var installed = tools.Count == 0 ? T("NoTools") :
             string.Join("   ·   ", tools.Select(tool => $"{tool.Name}  {tool.Version}".TrimEnd()));
@@ -140,11 +141,80 @@ public sealed partial class MainWindow
         return Row(left, control);
     }
 
+    private bool ExplorerSource => prefs.Provider is MenuProvider.Explorer or MenuProvider.ExplorerClassic;
+    private TextBlock? observationLabel;
+    private TextBlock? observationAdvice;
+
+    private TextBlock ObservationLabel()
+    {
+        observationLabel = Text("", 15, true, Teal, true);
+        AutomationProperties.SetLiveSetting(observationLabel, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
+        RefreshNativeStatus();
+        return observationLabel;
+    }
+
+    // Updating the label in place preserves keyboard focus and scroll position.
+    private void RefreshNativeStatus()
+    {
+        if (observationLabel == null) return;
+        var shown = direct?.LastShown ?? ExplorerMenuKind.Unknown;
+        observationLabel.Text = T(direct == null ? "ProviderOff" : shown switch
+        {
+            ExplorerMenuKind.Classic => "NativeObservedClassic",
+            ExplorerMenuKind.Modern => "NativeObservedModern",
+            _ => "NativeUnconfirmed"
+        });
+        bool fallback = prefs.Provider == MenuProvider.ExplorerClassic && shown == ExplorerMenuKind.Modern;
+        observationLabel.Foreground = Brush(fallback ? "945400" : Teal);
+        if (observationAdvice != null)
+            observationAdvice.Text = T(fallback ? "NativeManualExpand" : "NativeTestHint");
+    }
+
+    private void NativePage()
+    {
+        var options = Stack(spacing: 12);
+        options.Children.Add(Text(T("MenuProvider"), 16, true));
+        options.Children.Add(ProviderPicker());
+        options.Children.Add(Text(ProviderHint(), 14, false, Muted, true));
+        options.Children.Add(Rule());
+        options.Children.Add(SettingRow("\uE962", T("Direct"), T("DirectHint"),
+            Btn(direct == null ? "StartDirect" : "StopDirect", SwitchDirect, "\uE7E8", direct == null)));
+        var stack = Stack(spacing: 16);
+        stack.Children.Add(Card(options));
+        if (ExplorerSource)
+        {
+            var test = Stack(spacing: 9);
+            observationAdvice = Text("", 14, false, Muted, true);
+            test.Children.Add(ObservationLabel());
+            test.Children.Add(observationAdvice);
+            stack.Children.Add(Card(test));
+            if (tools.Any(t => t.Name == "StartAllBack"))
+            {
+                var sab = Stack(spacing: 8);
+                sab.Children.Add(Text("StartAllBack", 16, true));
+                sab.Children.Add(Text(T("SabHelp"), 14, false, Muted, true));
+                var cfg = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                    "StartAllBack", "StartAllBackCfg.exe");
+                if (Path.IsPathFullyQualified(cfg) && File.Exists(cfg))
+                    sab.Children.Add(Btn("SabOpen", () =>
+                    {
+                        using var child = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(cfg)
+                            { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(cfg)! });
+                    }, "\uE8A7"));
+                stack.Children.Add(Card(sab));
+            }
+        }
+        stack.Children.Add(Text(T("NativeStyleHint"), 14, false, Muted, true));
+        Body.Children.Add(Scroll(stack));
+        Footer();
+    }
+
     private string ProviderHint()
     {
         var key = prefs.Provider switch
         {
             MenuProvider.Explorer => "ProviderExplorerHint",
+            MenuProvider.ExplorerClassic => "ProviderExplorerClassicHint",
             MenuProvider.Classic => "ProviderClassicHint",
             _ => "ProviderLayoutHint"
         };
@@ -153,12 +223,13 @@ public sealed partial class MainWindow
 
     private ComboBox ProviderPicker()
     {
-        var combo = Combo([T("ProviderLayout"), T("ProviderExplorer"), T("ProviderClassic")],
-            (int)prefs.Provider, index =>
+        MenuProvider[] providers = [MenuProvider.Layout, MenuProvider.Explorer, MenuProvider.ExplorerClassic, MenuProvider.Classic];
+        var combo = Combo(providers.Select(p => T($"Provider{p}")).ToArray(),
+            Array.IndexOf(providers, prefs.Provider), index =>
             {
                 var previous = prefs.Provider;
-                if (index == (int)previous) return;
-                prefs.Provider = (MenuProvider)index;
+                if (providers[index] == previous) return;
+                prefs.Provider = providers[index];
                 if (!Attempt(prefs.Save)) prefs.Provider = previous;
                 if (direct != null)
                 {
@@ -176,6 +247,7 @@ public sealed partial class MainWindow
 
     private void AppearancePage()
     {
+        if (prefs.Provider != MenuProvider.Layout) { NativePage(); return; }
         var style = editor.Current.Layout.Style;
         var dark = style.Theme == 2 || (style.Theme == 0 && Application.Current.RequestedTheme == ApplicationTheme.Dark);
         var grid = new Grid { RowSpacing = 15, ColumnSpacing = 18 };

@@ -121,6 +121,12 @@ internal static class EditorTests
         keys.UnionWith(Enum.GetNames<Scene>());
         keys.UnionWith(Enum.GetNames<Surface>());
         keys.UnionWith(Enum.GetNames<EntryKind>());
+        foreach (string provider in Enum.GetNames<MenuProvider>())
+        {
+            keys.Add($"Provider{provider}");
+            keys.Add($"Provider{provider}Hint");
+        }
+        keys.UnionWith(["NativeObservedClassic", "NativeObservedModern", "NativeUnconfirmed"]);
 
         // Published test binaries can run without the checkout. Only inspect the two
         // source trees beside the project files, excluding build output.

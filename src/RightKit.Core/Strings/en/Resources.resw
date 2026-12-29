@@ -167,16 +167,21 @@
   <data name="Direct" xml:space="preserve"><value>Open on right-click</value></data>
   <data name="MenuProvider" xml:space="preserve"><value>Right-click menu source</value></data>
   <data name="ProviderLayout" xml:space="preserve"><value>RightKit layout</value></data>
-  <data name="ProviderExplorer" xml:space="preserve"><value>File Explorer menu</value></data>
-  <data name="ProviderClassic" xml:space="preserve"><value>Classic Windows menu</value></data>
+  <data name="ProviderExplorer" xml:space="preserve"><value>Windows 11 · System default</value></data>
+  <data name="ProviderClassic" xml:space="preserve"><value>Classic · Separate host</value></data>
+  <data name="ProviderExplorerClassic" xml:space="preserve"><value>Classic · File Explorer</value></data>
+  <data name="ProviderExplorerClassicHint" xml:space="preserve"><value>Keeps Explorer’s classic menu when available. If the Windows 11 menu opens first, RightKit tries to expand “Show more options” automatically. The first menu may appear briefly. Your choice is saved immediately.</value></data>
+  <data name="NativeManualExpand" xml:space="preserve"><value>Couldn’t confirm expansion. Choose “Show more options” manually or switch to the separate host.</value></data>
+  <data name="NativeTestHint" xml:space="preserve"><value>Right-click a folder in File Explorer, wait a moment, then dismiss the menu. The detected menu type appears here.</value></data>
+  <data name="NativeStyleHint" xml:space="preserve"><value>Windows and extensions provide the menu appearance and commands. Choose “RightKit layout” to customize and preview your own menu.</value></data>
   <data name="ProviderLayoutHint" xml:space="preserve"><value>Right-click to open your applied RightKit layout. Your source choice is saved immediately.</value></data>
-  <data name="ProviderExplorerHint" xml:space="preserve"><value>Right-click a folder to check for the Windows 11 top-level menu. If classic menus are enabled in StartAllBack, the classic menu appears. Your source choice is saved immediately.</value></data>
+  <data name="ProviderExplorerHint" xml:space="preserve"><value>File Explorer shows its current menu. If Windows or StartAllBack uses a classic menu, you’ll see it here too. Your choice is saved immediately.</value></data>
   <data name="ProviderClassicHint" xml:space="preserve"><value>Experimental. If RightKit recently confirmed that this window’s original menu is classic, it uses that menu first. Otherwise, a separate process queries Windows Shell. Some commands may be missing. Your source choice is saved immediately.</value></data>
   <data name="NativeObservedModern" xml:space="preserve"><value>Last detected menu was the Windows 11 top-level menu</value></data>
   <data name="NativeObservedClassic" xml:space="preserve"><value>Last detected menu was the classic menu</value></data>
   <data name="NativeUnconfirmed" xml:space="preserve"><value>Menu type not yet confirmed</value></data>
   <data name="SabOpen" xml:space="preserve"><value>Open StartAllBack</value></data>
-  <data name="SabHelp" xml:space="preserve"><value>To use the native Windows 11 top-level menu, open Explorer in StartAllBack and clear “Classic context menus”. This changes the system context menu.</value></data>
+  <data name="SabHelp" xml:space="preserve"><value>To allow the Windows 11 menu, clear “Classic context menus” in StartAllBack’s Explorer settings. This affects the system menu. RightKit leaves this setting unchanged.</value></data>
   <data name="ProviderOff" xml:space="preserve"><value>Enable “Open on right-click” to use the selected source.</value></data>
   <data name="DirectOn" xml:space="preserve"><value>Direct menu active</value></data>
   <data name="DirectHint" xml:space="preserve"><value>Switch menus for this session only. The default above applies on the next launch.</value></data>

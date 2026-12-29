@@ -30,11 +30,20 @@ internal sealed record ExplorerMenuObservation(nint Root, nint View, uint Proces
         };
     }
 
-    internal static ExplorerMenuKind Inspect(nint root, uint pid, PointInt32 anchor)
+    internal readonly record struct Popup(ExplorerMenuKind Kind, nint Window);
+
+    internal static bool IsExpandCommand(uint pid, object? owner, object? type, object? automationId,
+        object? enabled, object? offscreen) =>
+        pid > 0 && owner is int process && process == pid && type is 50011 /* MenuItem */ &&
+        automationId is "expandtoclassic" && enabled is true && offscreen is false;
+
+    internal static Popup Inspect(nint root, uint pid, PointInt32 anchor)
     {
-        if (pid == 0 || GetWindowThreadProcessId(root, out uint current) == 0 || current != pid)
-            return ExplorerMenuKind.Unknown;
-        var result = ExplorerMenuKind.Unknown;
+        uint rootThread = GetWindowThreadProcessId(root, out uint current);
+        if (pid == 0 || rootThread == 0 || current != pid) return default;
+        Popup result = default;
+        int tallest = 0;
+        int dpi = (int)Math.Clamp(GetDpiForWindow(root), 96u, 480u);
         // A popup must be local to this click. Examine window identity only,
         // off the low-level callback. Do not read UI names or load handlers.
         bool Visit(nint window, nint unused)
@@ -42,8 +51,8 @@ internal sealed record ExplorerMenuObservation(nint Root, nint View, uint Proces
             uint thread = GetWindowThreadProcessId(window, out uint owner);
             if (owner != pid || thread == 0 || !IsWindowVisible(window) || !GetWindowRect(window, out var r) ||
                 r.Right <= r.Left || r.Bottom <= r.Top ||
-                anchor.X < r.Left - 48 || anchor.X > r.Right + 48 ||
-                anchor.Y < r.Top - 100 || anchor.Y > r.Bottom + 100) return true;
+                anchor.X < r.Left - dpi / 2 || anchor.X > r.Right + dpi / 2 ||
+                anchor.Y < r.Top - dpi || anchor.Y > r.Bottom + dpi) return true;
             var text = new StringBuilder(96);
             if (GetClassNameW(window, text, text.Capacity) == 0) return true;
             string name = text.ToString();
@@ -54,8 +63,22 @@ internal sealed record ExplorerMenuObservation(nint Root, nint View, uint Proces
                 (info.Flags & 0x14) != 0 && info.MenuOwner != 0;
             bool sameOwner = menuMode ? GetAncestor(info.MenuOwner, 2) == root :
                 GetAncestor(window, 3) == root || GetAncestor(GetWindow(window, 4), 2) == root;
-            result = Classify(name, owner == pid, sameOwner, menuMode, true);
-            return result == ExplorerMenuKind.Unknown;
+            if (DwmGetWindowAttribute(window, 14, out uint cloaked, 4) == 0 && cloaked != 0) return true;
+            var kind = Classify(name, owner == pid, sameOwner, menuMode, true);
+            // The toolbar can be a separate, shorter bridge. Only query the
+            // command pane in this Explorer UI thread. A tracked HMENU wins
+            // while XAML is fading away after "Show more options".
+            if (kind == ExplorerMenuKind.Classic)
+            {
+                result = new(kind, window);
+                return false;
+            }
+            if (kind == ExplorerMenuKind.Modern && thread == rootThread && r.Bottom - r.Top > tallest)
+            {
+                tallest = r.Bottom - r.Top;
+                result = new(kind, window);
+            }
+            return true;
         }
         EnumWindows(Visit, 0);
         return result;
@@ -71,6 +94,8 @@ internal sealed record ExplorerMenuObservation(nint Root, nint View, uint Proces
     }
 
     private delegate bool Visitor(nint window, nint unused);
+    [DllImport("user32.dll")] private static extern uint GetDpiForWindow(nint window);
+    [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(nint hwnd, uint attr, out uint value, uint size);
     [DllImport("user32.dll")] private static extern bool EnumWindows(Visitor visitor, nint value);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint window);
     [DllImport("user32.dll")] private static extern bool GetWindowRect(nint window, out Rect rect);

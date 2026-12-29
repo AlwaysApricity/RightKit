@@ -9,6 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/RightKit.Core/RightKit.Core.csproj" />
     <Compile Include="../../src/RightKit/ClassicShellMenu.cs" Link="ClassicShellMenu.cs" />
+    <Compile Include="../../src/RightKit/PopupPlacement.cs" Link="PopupPlacement.cs" />
     <Compile Include="../../src/RightKit/ExplorerTarget.cs" Link="ExplorerTarget.cs" />
     <Compile Include="../../src/RightKit/ExplorerTarget.Interop.cs" Link="ExplorerTarget.Interop.cs" />
   </ItemGroup>

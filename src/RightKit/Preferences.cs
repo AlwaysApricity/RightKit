@@ -2,7 +2,9 @@ using System.Text.Json;
 
 namespace RightKit;
 
-internal enum MenuProvider { Layout, Explorer, Classic }
+// Persisted values. The original classic host stays opt-in independently of
+// the route that asks Explorer itself to expand its context menu.
+internal enum MenuProvider { Layout = 0, Explorer = 1, Classic = 2, ExplorerClassic = 3 }
 
 internal sealed class Preferences
 {

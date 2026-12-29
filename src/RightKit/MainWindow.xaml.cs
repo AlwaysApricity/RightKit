@@ -129,7 +129,7 @@ public sealed partial class MainWindow : Window
         try
         {
             tools = await Task.Run(Compatibility.Detect);
-            if (screen == "Settings") Navigate("Settings");
+            if (screen is "Settings" or "Appearance") Navigate(screen);
             else if (screen == "Editor") Footer();
         }
         catch (Exception e) { Fail(e); }
@@ -148,6 +148,7 @@ public sealed partial class MainWindow : Window
     {
         screen = next;
         generation++;
+        observationLabel = observationAdvice = null;
         menuHost = null;
         Resize();
         Sidebar();

@@ -3,7 +3,7 @@ using System.Text;
 
 namespace RightKit;
 
-// Only the read-only methods needed for the hit-test are projected. The unused
+// The hit-test and Explorer's "Show more options" bridge share UIA. The unused
 // slots retain the order of the system SDK's UIAutomationClient.h, ExDisp.h and
 // ShObjIdl_core.h. No Office, WPF, or third-party automation runtime is needed.
 internal sealed partial record ExplorerTarget
@@ -26,7 +26,7 @@ internal sealed partial record ExplorerTarget
         void CompareElements();
         void CompareRuntimeIds();
         void GetRootElement();
-        void ElementFromHandle();
+        IAutomationElement? ElementFromHandle(nint window);
         IAutomationElement? ElementFromPoint(Point point);
         void GetFocusedElement();
         void GetRootElementBuildCache();
@@ -49,12 +49,23 @@ internal sealed partial record ExplorerTarget
         void BuildUpdatedCache();
         void GetCurrentPropertyValue();
         [return: MarshalAs(UnmanagedType.Struct)] object? Property(int propertyId, int ignoreDefaultValue);
+        void GetCachedPropertyValue();
+        void GetCachedPropertyValueEx();
+        IAutomationInvoke? GetCurrentPatternAs(int patternId, in Guid iid);
+    }
+
+    [ComImport, Guid("FB377FBE-8EA6-46D5-9C73-6499642D3059"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IAutomationInvoke
+    {
+        void Invoke();
     }
 
     [ComImport, Guid("4042C624-389C-4AFC-A630-9DF854A541FC"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IAutomationTreeWalker
     {
         IAutomationElement? Parent(IAutomationElement child);
+        IAutomationElement? FirstChild(IAutomationElement parent);
+        IAutomationElement? LastChild(IAutomationElement parent);
     }
 
     [ComImport, Guid("9BA05972-F6A8-11CF-A442-00A0C90A8F39")]

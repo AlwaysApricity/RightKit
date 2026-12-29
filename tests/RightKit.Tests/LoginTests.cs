@@ -34,6 +34,15 @@ internal static class LoginTests
         Check(!(classic with { Kind = ExplorerMenuKind.Modern }).MatchesClassic(8, 12, 21, 200),
             "modern observation cannot substitute for classic");
         var classify = ExplorerMenuObservation.Classify;
+        var expand = ExplorerMenuObservation.IsExpandCommand;
+        Check(expand(21, 21, 50011, "expandtoclassic", true, false), "Show more options in this Explorer");
+        Check(!expand(21, 22, 50011, "expandtoclassic", true, false) &&
+            !expand(21, 21, 50011, "delete", true, false) && !expand(21, 21, 50011, "显示更多选项", true, false) &&
+            !expand(21, 21, 50000, "expandtoclassic", true, false) &&
+            !expand(21, 21, 50011, "expandtoclassic", false, false) &&
+            !expand(21, 21, 50011, "expandtoclassic", true, true) &&
+            !expand(21, 21, 50011, "expandtoclassic", true, null),
+            "do not invoke unrelated, disabled, ambiguous or hidden commands");
         Check(classify("#32768", true, true, true, true) == ExplorerMenuKind.Classic, "classic tracking");
         Check(classify("Microsoft.UI.Content.PopupWindowSiteBridge", true, true, false, true) ==
             ExplorerMenuKind.Modern, "modern popup");
@@ -74,6 +83,8 @@ internal static class LoginTests
             Check(!prefs.DefaultDirect && !prefs.MinimizeToTray && prefs.Instant && prefs.Language == "zh-Hant",
                 "upgrade respects old settings");
             Check(prefs.Provider == MenuProvider.Layout, "upgrade keeps independent layout");
+            Check((int)MenuProvider.Explorer == 1 && (int)MenuProvider.Classic == 2 &&
+                (int)MenuProvider.ExplorerClassic == 3, "new source cannot reinterpret a saved provider");
             prefs.MinimizeToTray = prefs.DefaultDirect = true;
             foreach (var provider in Enum.GetValues<MenuProvider>())
             {

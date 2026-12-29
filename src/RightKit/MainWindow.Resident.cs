@@ -51,7 +51,7 @@ public sealed partial class MainWindow
         // Review and History provide their own action bars. Restoring a draft
         // must not replace its Apply/Cancel buttons with the editor footer.
         if (!Root.IsLoaded || busy || !AppWindow.IsVisible) return;
-        if (screen == "Settings") Navigate(screen);
+        if (screen is "Settings" or "Appearance") Navigate(screen);
         else if (screen is "Editor" or "Appearance") Footer();
     }
 
@@ -85,6 +85,7 @@ public sealed partial class MainWindow
         "RightKit · " + T(direct == null ? "TraySystem" : prefs.Provider switch
         {
             MenuProvider.Explorer => "ProviderExplorer",
+            MenuProvider.ExplorerClassic => "ProviderExplorerClassic",
             MenuProvider.Classic => "ProviderClassic",
             _ => "TrayDirect"
         }),
