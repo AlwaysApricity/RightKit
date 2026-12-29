@@ -32,6 +32,7 @@ try {
         if (!(Test-Path -LiteralPath (Join-Path $destination $required))) { throw "Missing $required" }
     }
     Copy-Item -LiteralPath 'docs\portable.md' -Destination (Join-Path $destination 'README.md') -Force
+    Copy-Item -LiteralPath 'LICENSE' -Destination (Join-Path $destination 'LICENSE') -Force
     $stage = Join-Path $Output ("package-" + [guid]::NewGuid().ToString('N') + ".zip")
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [IO.Compression.ZipFile]::CreateFromDirectory($destination, $stage, [IO.Compression.CompressionLevel]::Optimal, $true)

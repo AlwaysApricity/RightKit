@@ -1,58 +1,72 @@
+<p align="center"><img src="assets/brand/RightKit.png" width="84" alt="RightKit"></p>
+
 # RightKit
 
-RightKit 是用 C# 和 WinUI 3 开发的 Windows 11 x64 右键菜单管理器。点击仿真菜单里的命令，可以查看命令来源和影响范围，再决定如何整理。默认使用草稿，统一预览后应用。
+[English](README.en.md) · **简体中文** · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md)
 
-**0.1.0 开发预览版** · [三语使用说明](docs/portable.md) · [管理器](src/RightKit) · [核心库](src/RightKit.Core) · [测试](tests/RightKit.Tests)
+RightKit 是一款用 C# 和 WinUI 3 开发的 Windows 右键菜单管理器。你可以把 Git Bash 和 Git GUI 收进「开发工具」分组，给常用命令改名、换图标，或者只在特定文件类型的菜单中添加程序。
 
-## 运行与试用
+**开发预览版 0.2.0** · Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
 
-完整解压 RightKit-win-x64.zip，运行目录内的 RightKit.exe。建议先在「选中文件夹」的「经典菜单」中创建「开发工具」分组，拖入一条可复制的程序命令，检查路径、参数和是否保留原项。在「查看更改」里核对实际写入，也可以直接放弃草稿。
+[便携版使用说明](docs/portable.md) · [管理器](src/RightKit) · [核心库](src/RightKit.Core) · [测试](tests/RightKit.Tests)
 
-| 功能 | 预览版范围 |
+## 先试着整理一个分组
+
+如果已有便携包，请完整解压 `RightKit-win-x64.zip`，在固定目录运行 `RightKit.exe`。也可以按下方步骤从源码构建。应用界面支持简体中文、繁體中文和 English，可跟随系统语言。
+
+1. 选择「选中文件夹」→「RightKit 菜单」。点「整理软件」复制可识别的命令，或用「添加软件」选择本机程序。这两种操作都保留原菜单入口。
+2. 点「新建分组」，输入「开发工具」。将命令拖到分组中央即可移入，拖到菜单项的上半部或下半部可调整顺序。选中命令后可按 `F2` 改名。
+3. 在「查看更改」中核对名称、顺序和影响范围，确认后点「应用更改」。只想试用时，点「放弃更改」即可。默认先预览，开启「即时生效」后每次确认都会写入。
+4. 要在资源管理器里试用，进入「设置」→「直接右键弹出」→「本次启用」。对本地文件夹点右键即可看到已应用的布局。按住 **Shift 再右键** 可打开原菜单。关闭管理器或点「切回系统菜单」即可停止。
+
+![编辑器设计稿，展示如何整理开发工具分组](docs/design/01-editor.png)
+
+*上图为设计稿。实际可见条目取决于所选对象、系统和已安装的扩展。*
+
+## 哪些菜单可以改
+
+| 位置 | 可用操作与影响范围 |
 | --- | --- |
-| Windows 11 首层 | 按场景列出可识别的扩展注册，符合条件时可整体禁用或恢复。系统内置项和动态生成的命令可能无法列出。 |
-| 经典菜单 | 支持对符合条件的静态项隐藏、更名、换图标，创建和排序自定义项、分组与分隔线。可把可识别的单对象命令复制进分组。共享命令保留原项。 |
-| 子菜单 | 支持部分「新建」模板和「发送到」目标的隐藏与恢复。「打开方式」的隐藏可能影响该应用关联的多种文件类型，保留默认应用设置。 |
-| 独立菜单 | 自定义命令、圆角、间距、颜色和透明度。可选的经典菜单入口需要再点击一次。多文件和混合选择可拖到 RightKit.exe。此电脑和回收站的独立布局仅供预览。 |
-| 兼容与语言 | 默认沿用系统或 StartAllBack 的右键外观和弹出方式。识别常见外壳工具，保护相关注册项。界面可跟随系统，或选择简体中文、繁體中文、English。 |
-| 应用与恢复 | 默认预览，也可开启即时模式。支持草稿撤销、重做、应用前备份、历史恢复及冲突检查。 |
+| Win 11 首层 | 查看能识别的扩展。部分扩展只能整体停用或恢复，会同时影响共用该扩展的多个入口。 |
+| 经典菜单 | 可将仅作用于当前位置的静态命令转为可排序的副本并隐藏原项。跨位置共享的命令在整理时保留原项。系统项和动态命令的顺序仍由 Windows 和扩展决定。 |
+| RightKit 菜单 | 独立调整顺序、分组、圆角、间距、配色和透明度。默认沿用系统或 StartAllBack 的弹出方式。直接弹出仅处理可识别的本地对象，无法确认选区时回退到原菜单。 |
+| 新建、发送到、打开方式 | 可隐藏或恢复部分模板、快捷方式和候选程序。隐藏「打开方式」中的程序可能影响多种文件类型，默认应用保持不变。 |
 
-管理器以当前用户身份运行。已启用经典菜单中的 RightKit 入口时，移动或删除目录前请先从设置移除入口并应用。请保留本地配置、历史记录和「发送到」备份，详见[使用说明](docs/portable.md)。
+**移除与恢复**　从菜单移除程序不会卸载软件。原始静态入口可以通过「显示已隐藏项」找回。已应用的改动可在「历史记录」中撤销。遇到其他软件改写同一项时，先核对冲突。
 
-## 从源码构建
+**命令参数**　仅选择可信程序。独立菜单用 `{path}` 传单个对象或当前目录，用 `{paths}` 传完整选区。可将多个文件，或文件与文件夹的混合选区，拖到 `RightKit.exe` 上。纯文件夹多选和网络路径暂不支持直接弹出。
 
-在 Windows x64 上准备 .NET 10 SDK、Windows SDK 和 WinUI 3 构建工具，从仓库根目录运行以下 PowerShell 命令。
+**移动便携目录前**　如果添加过经典菜单中的 RightKit 入口，先在「设置」里移除入口并应用。请保留 `%LOCALAPPDATA%\RightKit` 中的配置和历史，以及 `SendTo` 同级的 `RightKit.SendTo.Backup`，以便恢复已隐藏的快捷方式。
 
-~~~powershell
+## 从源码构建与测试
+
+在 Windows x64 上准备 .NET 10 SDK、Windows SDK 和 WinUI 3 构建工具。在仓库根目录通过 PowerShell 运行以下命令。
+
+```powershell
 .\build.ps1
-~~~
+```
 
-脚本依次还原依赖、构建 Release、运行测试并发布自包含目录。输出在 artifacts 下，包含可执行目录、ZIP 与 SHA-256 校验文件。依赖已缓存时可加 -Offline。加 -Scan 可对本机的 13 个场景做只读盘点，文件类型示例使用 .md。计数表示发现的注册项，实际菜单可见性由系统和扩展按选区决定。
+脚本还原依赖、构建 Release 并运行 6 组测试，然后在 `artifacts` 下生成自包含目录、ZIP 和 SHA-256 校验文件。依赖已缓存时可加 `-Offline`。加 `-Scan` 可只读扫描本机 13 个场景，统计的是注册项数量。
 
-测试覆盖编辑器、三语资源、经典和首层菜单的解析与变更计划、应用与回滚、模拟中断和「发送到」文件冲突。注册表写入使用隔离替身，「发送到」文件测试使用临时目录。本机已完成管理器启动、菜单读取和 StartAllBack 3.9.29 识别检查。真实修改后的弹出效果、撤销后外观以及其他外壳工具的共存仍需实测。
+可选的实机测试命令 `dotnet run --project tests/RightKit.Tests -c Release -- --live-test` 会在当前用户注册表中为随机扩展名创建临时关联，通过 Windows Shell 核对菜单并清理测试数据。
 
-## 已确认的设计目标
+## 设计与开发资料
 
-以下材料记录完整目标。资源管理器直接唤起独立菜单、任意重排第三方动态命令等能力仍在规划中。
+以下中文资料记录设计目标和参考依据。部分功能仍在开发中。
 
-[阅读 29 页合订版](output/pdf/RightKit-Review.pdf) · [首版需求与 14 条验收用例](docs/requirements.md) · [界面与交互](docs/interaction.md) · [技术方案](docs/architecture.md)
+[需求与验收](docs/requirements.md) · [界面与交互](docs/interaction.md) · [技术方案](docs/architecture.md) · [本地化](docs/localization.md) · [参考项目](docs/references.md) · [设计评审 PDF](output/pdf/RightKit-Review.pdf)
 
-![直接在菜单中整理开发工具](docs/design/01-editor.png)
+[编辑器](docs/design/01-editor.png) · [Win 11 首层](docs/design/02-system.png) · [经典菜单](docs/design/03-classic.png) · [菜单外观](docs/design/04-appearance.png) · [查看更改](docs/design/05-review.png) · [历史记录](docs/design/06-history.png) · [设置](docs/design/07-settings.png)
 
-## 设计稿
+[图标说明](assets/brand/README.md) · [PNG](assets/brand/RightKit.png) · [ICO](assets/brand/RightKit.ico)
 
-| 位置 | 关注点 |
-| --- | --- |
-| [01 选中文件夹](docs/design/01-editor.png) | 分组、拖动、命令属性 |
-| [02 Windows 11 首层](docs/design/02-system.png) | 多选与混选、共享扩展 |
-| [03 经典菜单](docs/design/03-classic.png) | 桌面与文件夹分别隐藏 |
-| [04 独立菜单](docs/design/04-appearance.png) | 显示模式、圆角、间距、配色与透明度 |
-| [05 查看更改](docs/design/05-review.png) | 统一应用前检查影响范围 |
-| [06 历史记录](docs/design/06-history.png) | 撤销与恢复冲突 |
-| [07 设置](docs/design/07-settings.png) | StartAllBack 共存和简体中文、繁體中文、English |
+## 开源许可
 
-## 评审材料
+RightKit 采用 [GNU Affero 通用公共许可证第 3 版](LICENSE)（仅限第 3 版）。
 
-- [三语文案与验收](docs/localization.md)
-- [五个本地参考项目与源码依据](docs/references.md)
-- [黑底 R 图标及生成说明](assets/brand/README.md) · [PNG](assets/brand/RightKit.png) · [ICO](assets/brand/RightKit.ico)
+- **分发代码或程序**　如果把 RightKit 代码整合进自己的软件并分发，且两者构成受本许可约束的衍生作品，须将整个作品按同一许可授权。分发可执行文件时，须按第 6 条向接收者提供完整的对应源码。
+- **通过网络提供修改版**　如果用户通过网络远程使用你修改的版本，须按第 13 条在显著位置向所有这些用户提供免费获取该版本对应源码的途径。
+
+单纯运行原版，或只在本地私下修改和使用，无须公开源码。仅与 RightKit 一起打包的独立程序也不会自动受本许可约束。第三方组件遵循各自的许可。完整条款见 [LICENSE](LICENSE)。
+
+`SPDX-License-Identifier: AGPL-3.0-only`
