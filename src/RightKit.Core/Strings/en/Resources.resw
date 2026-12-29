@@ -155,4 +155,8 @@
   <data name="DropFiles" xml:space="preserve"><value>Drop your selection onto RightKit.exe</value></data>
   <data name="Visible" xml:space="preserve"><value>Visible</value></data>
   <data name="Changes" xml:space="preserve"><value>Change details</value></data>
+  <data name="CopyAndHide" xml:space="preserve"><value>Copy and hide original</value></data>
+  <data name="HideOriginal" xml:space="preserve"><value>Also hide the original</value></data>
+  <data name="FollowTheme" xml:space="preserve"><value>System</value></data>
+  <data name="CopyCheck" xml:space="preserve"><value>Check the program, arguments and affected locations. The original stays visible by default.</value></data>
 </root>

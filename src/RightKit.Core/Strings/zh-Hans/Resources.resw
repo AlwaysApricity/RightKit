@@ -155,4 +155,8 @@
   <data name="DropFiles" xml:space="preserve"><value>将选区拖到 RightKit.exe 打开独立菜单</value></data>
   <data name="Visible" xml:space="preserve"><value>已显示</value></data>
   <data name="Changes" xml:space="preserve"><value>变更详情</value></data>
+  <data name="CopyAndHide" xml:space="preserve"><value>复制并隐藏原入口</value></data>
+  <data name="HideOriginal" xml:space="preserve"><value>同时隐藏原入口</value></data>
+  <data name="FollowTheme" xml:space="preserve"><value>跟随系统</value></data>
+  <data name="CopyCheck" xml:space="preserve"><value>请确认程序、参数和影响范围。原入口默认保留。</value></data>
 </root>

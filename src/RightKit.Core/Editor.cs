@@ -137,6 +137,23 @@ public sealed class Editor
 
     public void Add(MenuEntry item) => Replace(Scope.Of(item), items => items.Add(item), new("Add", item.Name, item.Scene));
 
+    public void CopyAndHide(MenuEntry source, MenuEntry copy)
+    {
+        // Only a verified, single-location static verb can be replaced. Never
+        // implicitly block a whole handler or hide commands in other locations.
+        if (!ClassicMenus.TryCopyCommand(source, out _) || source.Hidden || source.Locations.Length != 1 ||
+            copy.Kind != EntryKind.Custom || copy.Surface != Surface.Classic || Scope.Of(copy) != Scope.Of(source) ||
+            !Current.Layout.Items.Any(g => g.Id == copy.ParentId && g.Kind == EntryKind.Group && !g.Hidden &&
+                Scope.Of(g) == Scope.Of(copy))) throw new InvalidOperationException("Replacement is not available");
+        var key = Identity(source);
+        var original = Current.Changes.TryGetValue(key, out var pending) ? pending.Before : source;
+        var changes = new Dictionary<string, EditPair>(Current.Changes, StringComparer.OrdinalIgnoreCase)
+        {
+            [key] = new(original, original with { Hidden = true, Name = source.Name, Icon = source.Icon })
+        };
+        Replace(Scope.Of(copy), list => list.Add(copy), new("CopyAndHide", source.Name, source.Scene), changes);
+    }
+
     public void Remove(MenuEntry item) => Replace(Scope.Of(item), items =>
     {
         for (int i = 0; i < items.Count; i++)
@@ -157,7 +174,8 @@ public sealed class Editor
         }, new("Move", item.Name, item.Scene));
     }
 
-    private void Replace(Scope scope, Action<List<MenuEntry>> mutate, Change step)
+    private void Replace(Scope scope, Action<List<MenuEntry>> mutate, Change step,
+        Dictionary<string, EditPair>? changes = null)
     {
         var items = Current.Layout.Entries(scope).ToList();
         mutate(items);
@@ -167,7 +185,7 @@ public sealed class Editor
         var all = Current.Layout.Items.Where(i => Scope.Of(i) != scope).Concat(items).ToList();
         if (all.Select(x => x.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count() != all.Count)
             throw new InvalidOperationException("Duplicate ID");
-        Stage(Current with { Layout = Current.Layout with { Items = all } }, step);
+        Stage(Current with { Changes = changes ?? Current.Changes, Layout = Current.Layout with { Items = all } }, step);
     }
 
     private void Stage(Draft next, Change step)

@@ -15,6 +15,7 @@ internal static class EditorTests
             var store = new TransactionStore(directory.FullName, new NoRegistry());
             LayoutRoundTrip(store);
             BlockPreview(store);
+            CopyAndHide(store);
         }
         finally { directory.Delete(recursive: true); }
     }
@@ -157,6 +158,38 @@ internal static class EditorTests
         Check(editor.Preview(byType) is { Extension: ".md", Scene: Scene.Extension, Name: "Renamed" },
             "cross-scene overlay preserves the selected file type");
         editor.Discard();
+    }
+
+    private static void CopyAndHide(TransactionStore store)
+    {
+        var editor = new Editor(store);
+        var group = Entry("开发工具", EntryKind.Group) with { Surface = Surface.Classic };
+        var source = Entry("Fixture", EntryKind.Static) with
+        {
+            Surface = Surface.Classic, Id = @"classic:Directory\shell\RightKitFixture",
+            Source = @"HKCU\Software\Classes\Directory\shell\RightKitFixture",
+            Locations = [nameof(Scene.Folder)], Command = $"\"{Environment.ProcessPath}\" \"%1\""
+        };
+        Check(ClassicMenus.TryCopyCommand(source, out var copy), "portable single-item verb");
+        copy = copy with { ParentId = group.Id };
+        Throws<InvalidOperationException>(() => editor.CopyAndHide(source, copy));
+        editor.Add(group);
+        Throws<InvalidOperationException>(() => editor.CopyAndHide(source with
+        {
+            Locations = [nameof(Scene.Folder), nameof(Scene.Drive)]
+        }, copy));
+        Check(!editor.Preview(source).Hidden && editor.Current.Writes.Count == 0, "reject shared verb atomically");
+        editor.CopyAndHide(source, copy);
+        Check(editor.Preview(source).Hidden && editor.Current.Layout.Items.Contains(copy), "move into group");
+        Check(editor.Current.Writes.Count(i => i.Name == "LegacyDisable") == 1 &&
+              editor.Current.Writes.Any(i => i.Path.EndsWith(@"\command")), "joint write plan");
+        editor.Undo();
+        Check(!editor.Preview(source).Hidden && editor.Current.Layout.Items.Single() == group &&
+              editor.Current.Writes.Count == 0, "one undo removes the copy and restores the original");
+        editor.Redo();
+        Check(editor.Preview(source).Hidden && editor.Current.Layout.Items.Contains(copy), "one redo");
+        editor.Discard();
+        Check(!editor.Dirty && editor.Current.Writes.Count == 0, "discard joint plan");
     }
 
     private sealed class NoRegistry : ITransactionRegistry

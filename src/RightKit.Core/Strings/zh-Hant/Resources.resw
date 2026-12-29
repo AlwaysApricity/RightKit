@@ -155,4 +155,8 @@
   <data name="DropFiles" xml:space="preserve"><value>將所選項目拖曳到 RightKit.exe 開啟獨立選單</value></data>
   <data name="Visible" xml:space="preserve"><value>已顯示</value></data>
   <data name="Changes" xml:space="preserve"><value>變更詳細資料</value></data>
+  <data name="CopyAndHide" xml:space="preserve"><value>複製並隱藏原始項目</value></data>
+  <data name="HideOriginal" xml:space="preserve"><value>同時隱藏原始項目</value></data>
+  <data name="FollowTheme" xml:space="preserve"><value>跟隨系統</value></data>
+  <data name="CopyCheck" xml:space="preserve"><value>請確認程式、參數和影響範圍。預設保留原始項目。</value></data>
 </root>
