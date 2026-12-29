@@ -41,3 +41,37 @@ internal sealed class EditorNavigation
         offsets.TryGetValue((scope.Scene, scope.Surface), out var saved) &&
         StringComparer.OrdinalIgnoreCase.Equals(saved.Extension, scope.Extension) ? saved.Offset : 0;
 }
+
+// The preview, inspector and keyboard commands must agree on what is still on
+// screen. Search is flat, so it must never retain an invisible drop destination.
+internal sealed class EditorView
+{
+    public List<MenuEntry> Visible { get; } = [];
+    public int HiddenMatches { get; }
+    public MenuEntry? Selection { get; }
+    public MenuEntry? Group { get; }
+    public HashSet<string> HiddenGroups { get; }
+
+    public EditorView(IReadOnlyList<MenuEntry> rows, string filter, bool showHidden, string? selected, string? opened)
+    {
+        var matches = MenuSearch.Match(filter);
+        HiddenGroups = MenuSearch.HiddenGroups(rows);
+        foreach (var row in rows)
+        {
+            if (!matches(row)) continue;
+            if (!showHidden && (row.Hidden || HiddenGroups.Contains(row.ParentId)))
+            {
+                HiddenMatches++;
+                continue;
+            }
+            Visible.Add(row);
+        }
+        Selection = Visible.FirstOrDefault(row => row.Id == selected);
+        if (filter.Length != 0) return;
+        // Follow the selection through clearing search, moving and undoing a
+        // move. A stale open group would hide a top-level row on narrow windows.
+        if (Selection != null && Selection.Id != opened) opened = Selection.ParentId;
+        Group = Visible.FirstOrDefault(row => row.Id == opened && row.Kind == EntryKind.Group);
+        if (Selection is { ParentId.Length: > 0 } && Group == null) Selection = null;
+    }
+}

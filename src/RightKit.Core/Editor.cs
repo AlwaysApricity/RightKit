@@ -116,10 +116,16 @@ public sealed class Editor
     public static string Identity(MenuEntry item) =>
         item.Can(Capability.Block) && Guid.TryParse(item.Clsid, out var id) ? "block:" + id.ToString("N") : item.Id;
 
+    // Handler and packaged entries read the same Blocked value even when only
+    // one of them can write it. Never use this display key to authorize edits.
+    internal static string VisibilityKey(MenuEntry item) =>
+        item.Kind is EntryKind.Handler or EntryKind.Packaged &&
+        Guid.TryParse(item.Clsid, out var id) && id != Guid.Empty ? "block:" + id.ToString("N") : item.Id;
+
     public MenuEntry Preview(MenuEntry item)
     {
-        if (!Current.Changes.TryGetValue(Identity(item), out var pair)) return item;
-        return item.Can(Capability.Block)
+        if (!Current.Changes.TryGetValue(VisibilityKey(item), out var pair)) return item;
+        return pair.Before.Can(Capability.Block)
             ? item with { Hidden = pair.After.Hidden }
             : item with { Hidden = pair.After.Hidden, Name = pair.After.Name, Icon = pair.After.Icon };
     }

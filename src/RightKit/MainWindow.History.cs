@@ -81,7 +81,7 @@ public sealed partial class MainWindow
             {
                 summary.Children.Add(SummaryItem(item, false));
                 if (item.Kind == EntryKind.Group)
-                    foreach (var sub in children[item.Id]) summary.Children.Add(SummaryItem(sub, true));
+                    foreach (var sub in children[item.Id]) summary.Children.Add(SummaryItem(sub, true, item.Hidden));
             }
         }
         summary.Children.Add(Row(Text(T("Changes"), 14, false, Muted, true), Text($"{writes.Length}", 16, true, Teal)));
@@ -127,12 +127,13 @@ public sealed partial class MainWindow
         return grid;
     }
 
-    private FrameworkElement SummaryItem(MenuEntry item, bool nested)
+    private FrameworkElement SummaryItem(MenuEntry item, bool nested, bool parentHidden = false)
     {
         if (item.Kind == EntryKind.Separator) return Rule();
-        var row = WithHistoryIcon(ShellIcon.Create(item), Text(item.Name, 14, item.Kind == EntryKind.Group, Ink, true));
+        var row = WithHistoryIcon(ShellIcon.Create(item), Text(item.Name, 14, item.Kind == EntryKind.Group,
+            item.Hidden || parentHidden ? Muted : Ink, true));
         if (nested) row.Margin = new(24, 0, 0, 0);
-        if (item.Hidden) { row.Opacity = .55; return Row(row, Text(T("Hidden"), 12, false, Muted)); }
+        if (item.Hidden || parentHidden) return Row(row, Text(T("Hidden"), 12, false, Muted));
         return row;
     }
 

@@ -21,6 +21,14 @@
                 <Path Fill="#155569" Data="M0,425 C267,475 276,666 678,547 C876,484 981,364 1100,414 V600 H0 Z"/>
             </Canvas>
         </Viewbox>
-        <Grid x:Name="Dusk" Background="#71352F66" Visibility="Collapsed"/>
+        <Grid x:Name="Dusk" Visibility="Collapsed">
+            <Grid.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#D50D1D36"/>
+                    <GradientStop Color="#AF1C2A47" Offset="0.47"/>
+                    <GradientStop Color="#910A202E" Offset="1"/>
+                </LinearGradientBrush>
+            </Grid.Background>
+        </Grid>
     </Grid>
 </UserControl>

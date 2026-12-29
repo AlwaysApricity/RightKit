@@ -58,6 +58,9 @@
   <data name="Locked" xml:space="preserve"><value>此來源目前唯讀，以保留原有選單行為。</value></data>
   <data name="Properties" xml:space="preserve"><value>命令屬性</value></data>
   <data name="Name" xml:space="preserve"><value>顯示名稱</value></data>
+  <data name="NameRequired" xml:space="preserve"><value>請輸入顯示名稱。</value></data>
+  <data name="ProgramRequired" xml:space="preserve"><value>請選擇本機上現有的 .exe 檔案。</value></data>
+  <data name="HiddenParent" xml:space="preserve"><value>群組「{0}」已隱藏。若要顯示此命令，請先還原群組或將命令移出。</value></data>
   <data name="Icon" xml:space="preserve"><value>圖示路徑</value></data>
   <data name="Source" xml:space="preserve"><value>來源</value></data>
   <data name="Program" xml:space="preserve"><value>程式</value></data>
@@ -79,6 +82,9 @@
   <data name="DragHint" xml:space="preserve"><value>拖曳自訂命令以排序或移入群組</value></data>
   <data name="NoItems" xml:space="preserve"><value>此位置沒有可顯示的註冊項目</value></data>
   <data name="NoItemsHint" xml:space="preserve"><value>這裡只列出可辨識的註冊項目。系統內建與動態命令可能不會出現。</value></data>
+  <data name="NoMatches" xml:space="preserve"><value>找不到符合條件的選單項目</value></data>
+  <data name="ClearFilter" xml:space="preserve"><value>清除篩選</value></data>
+  <data name="HiddenMatches" xml:space="preserve"><value>有 {0} 個符合條件的項目已隱藏</value></data>
   <data name="PrivateEmpty" xml:space="preserve"><value>開始整理你的選單</value></data>
   <data name="PrivateHint" xml:space="preserve"><value>新增命令或群組，也可從傳統選單複製現有命令。</value></data>
   <data name="BadInput" xml:space="preserve"><value>請填寫名稱、選擇本機 .exe 檔案並檢查參數。</value></data>
@@ -266,7 +272,8 @@
   <data name="PortableEmpty" xml:space="preserve"><value>此備份不含選單項目，將清空獨立選單。</value></data>
   <data name="PortableFolder" xml:space="preserve"><value>工作目錄</value></data>
   <data name="FindBatch" xml:space="preserve"><value>批次隱藏或還原</value></data>
-  <data name="BatchHint" xml:space="preserve"><value>僅列出可還原的傳統靜態命令。勾選的命令將在列出的所有位置一起變更。擴充功能和系統子選單請逐項檢視。</value></data>
+  <data name="BatchHint" xml:space="preserve"><value>僅列出符合篩選條件且可還原的傳統命令。變更會同時影響列出的所有位置。</value></data>
+  <data name="BatchSelected" xml:space="preserve"><value>已選取 {0} / {1}</value></data>
   <data name="BatchHide" xml:space="preserve"><value>批次隱藏</value></data>
   <data name="BatchReveal" xml:space="preserve"><value>批次還原顯示</value></data>
   <data name="PreferencesAndBackup" xml:space="preserve"><value>介面與備份</value></data>

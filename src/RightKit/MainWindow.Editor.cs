@@ -14,6 +14,10 @@ public sealed partial class MainWindow
 {
     private Grid? menuHost;
     private ScrollViewer? mainScroll;
+    private TextBox? editorSearch;
+    private ToggleSwitch? hiddenToggle;
+    private string AddDestination => filter.Length == 0 && opened is { Length: > 0 } &&
+        rows.Any(r => r.Id == opened && r.Kind == EntryKind.Group && !r.Hidden) ? opened : "";
     private double verticalOffset;
     private Scope ReadScope => scene == Scene.OpenWith ? CurrentScope with { Extension = extension } : CurrentScope;
     private bool CustomSupported => surface == Surface.RightKit ||
@@ -85,10 +89,6 @@ public sealed partial class MainWindow
             var found = await inventory.ReadAsync(readScope, cancellation);
             if (generation != id || cancellation.IsCancellationRequested) return;
             rows = [.. editor.Current.Layout.Entries(target), .. found.Select(editor.Preview)];
-            // Undo, discard or refresh may have removed the destination for the next new item.
-            if (opened is { Length: > 0 } && !rows.Any(i => i.Id == opened && i.Kind == EntryKind.Group && !i.Hidden))
-                opened = null;
-            if (selected != null && FindSelected() == null) selected = null;
             DrawMenu();
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
@@ -135,13 +135,13 @@ public sealed partial class MainWindow
         {
             bool mini = compact || FileScene;
             left.Children.Add(Btn("Software", AddSoftware, "\uE710", small: mini));
-            if (CanOrganize) left.Children.Add(Btn("ManageApps", () => Organize(parentId: opened ?? ""), "\uE8CB", small: mini));
+            if (CanOrganize) left.Children.Add(Btn("ManageApps", () => Organize(parentId: AddDestination), "\uE8CB", small: mini));
             left.Children.Add(Btn("NewGroup", () => AddItem(EntryKind.Group), "\uE8F4", small: mini));
             left.Children.Add(Btn("Separator", () => AddItem(EntryKind.Separator), "\uE738", small: true));
             left.Children.Add(Btn("AddCommand", () => AddItem(EntryKind.Custom), "\uE756", small: true));
         }
         var shortSearch = compact || FileScene;
-        var search = new TextBox
+        var search = editorSearch = new TextBox
         {
             Text = filter, PlaceholderText = shortSearch ? T("SearchShort") : T("Search"),
             Width = tight ? 82 : narrow ? 98 : shortSearch ? 120 : 154,
@@ -158,7 +158,7 @@ public sealed partial class MainWindow
         };
         right.Children.Add(search);
         right.Children.Add(Btn("Refresh", Refresh, "\uE72C", small: true));
-        var hidden = new ToggleSwitch
+        var hidden = hiddenToggle = new ToggleSwitch
         {
             IsOn = showHidden, Header = null, OnContent = "", OffContent = "", MinWidth = 45, Width = 46,
             VerticalAlignment = VerticalAlignment.Center, MinHeight = 32
@@ -178,11 +178,45 @@ public sealed partial class MainWindow
         }
         if (iconOnly) right.Children.Add(Icon("\uE890"));
         else right.Children.Add(Text(T("ShowHidden"), 14, false, Muted));
-        hidden.Toggled += (_, _) => { showHidden = hidden.IsOn; DrawMenu(); };
+        hidden.Toggled += (_, _) => { if (generation == id) { showHidden = hidden.IsOn; DrawMenu(); } };
         right.Children.Add(hidden);
         var toolbar = Row(left, right);
         if (tight) toolbar.ColumnSpacing = 8;
         return toolbar;
+    }
+
+    private Border EmptyMenu(int hiddenMatches)
+    {
+        bool searching = filter.Length > 0;
+        var empty = Stack(spacing: 10);
+        var heading = hiddenMatches > 0 ? string.Format(lang.Culture, T("HiddenMatches"), hiddenMatches)
+            : T(searching ? "NoMatches" : ShadowMenu ? "PrivateEmpty" : "NoItems");
+        empty.Children.Add(Text(heading, 18, true, Ink, true));
+        var actions = Stack(true);
+        if (hiddenMatches > 0)
+            actions.Children.Add(Btn("ShowHidden", () => hiddenToggle!.IsOn = true, "\uE890", true));
+        if (searching)
+            actions.Children.Add(Btn("ClearFilter", () =>
+            {
+                editorSearch!.Text = "";
+                editorSearch.Focus(FocusState.Programmatic);
+            }, primary: hiddenMatches == 0));
+        else if (hiddenMatches == 0)
+        {
+            empty.Children.Add(Text(T(ShadowMenu ? "PrivateHint" : "NoItemsHint"), 14, false, Muted, true));
+            if (CustomSupported) actions.Children.Add(Btn("Software", AddSoftware, "\uE710", true));
+            if (CanOrganize) actions.Children.Add(Btn("ManageApps", () => Organize(), "\uE8CB"));
+        }
+        if (actions.Children.Count > 0)
+        {
+            actions.Language = Root.Language;
+            actions.Measure(new(double.PositiveInfinity, double.PositiveInfinity));
+            if (actions.DesiredSize.Width > 330) actions.Orientation = Orientation.Vertical;
+            empty.Children.Add(actions);
+        }
+        var card = ScrollCard(Scroll(empty), 16);
+        card.MaxWidth = 380;
+        return card;
     }
 
     private void DrawMenu()
@@ -193,36 +227,28 @@ public sealed partial class MainWindow
         dropTargets.Clear();
         menuHost.Children.Clear();
         menuHost.ColumnDefinitions.Clear();
-        var selection = FindSelected();
+        var view = new EditorView(rows, filter, showHidden, selected, opened);
+        var (selection, group, visible) = (view.Selection, view.Group, view.Visible);
+        selected = selection?.Id;
+        opened = group?.Id;
         var left = new Grid();
         left.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) });
         left.RowDefinitions.Add(new() { Height = GridLength.Auto });
-        var group = rows.FirstOrDefault(r => r.Id == opened && !r.Hidden);
-        var matches = MenuSearch.Match(filter);
-        var visible = rows.Where(x => (showHidden || !x.Hidden) && matches(x)).ToList();
         var roots = visible.Where(x => x.ParentId == "" || filter.Length > 0).ToList();
         var area = new Grid { ColumnSpacing = 5, HorizontalAlignment = Center, VerticalAlignment = VerticalAlignment.Center,
                               MaxWidth = group != null ? 750 : 480 };
         area.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
         if (roots.Count == 0)
         {
-            var empty = Stack(false, 14);
-            empty.Children.Add(Icon(ShadowMenu ? "\uE8F4" : "\uE721", 32, Teal));
-            empty.Children.Add(Text(T(ShadowMenu && !rows.Any() ? "PrivateEmpty" : "NoItems"), 20, true, Ink, true));
-            empty.Children.Add(Text(T(ShadowMenu ? "PrivateHint" : "NoItemsHint"), 15, false, Muted, true));
-            if (CustomSupported) empty.Children.Add(Btn("Software", AddSoftware, "\uE710", true));
-            if (CanOrganize) empty.Children.Add(Btn("ManageApps", () => Organize(), "\uE8CB"));
-            var card = Card(empty, 24);
-            card.MaxWidth = 375;
-            area.Children.Add(card);
+            area.Children.Add(EmptyMenu(view.HiddenMatches));
         }
         else
         {
             bool drill = group != null && filter.Length == 0 && (narrow || compact && selection != null);
-            if (!drill) area.Children.Add(MenuCard(roots, null));
+            if (!drill) area.Children.Add(MenuCard(roots, null, view.HiddenGroups));
             if (group != null && filter.Length == 0)
             {
-                var other = MenuCard(visible.Where(x => x.ParentId == group.Id).ToList(), group);
+                var other = MenuCard(visible.Where(x => x.ParentId == group.Id).ToList(), group, view.HiddenGroups);
                 if (!drill)
                 {
                     area.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
@@ -259,7 +285,7 @@ public sealed partial class MainWindow
         }
     }
 
-    private FrameworkElement MenuCard(List<MenuEntry> list, MenuEntry? parent)
+    private FrameworkElement MenuCard(List<MenuEntry> list, MenuEntry? parent, HashSet<string> hiddenGroups)
     {
         var style = editor.Current.Layout.Style;
         bool dark = DarkMenu;
@@ -267,8 +293,8 @@ public sealed partial class MainWindow
         bool preset = ShadowMenu && skin.Native;
         var contrast = new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast;
         // Standard button hover is nearly white on the light preview card.
-        var hoverFill = ShadowMenu ? skin.Highlight() : Themed("000000", "FFFFFF", 14);
-        var pressedFill = ShadowMenu ? skin.Highlight(true) : Themed("000000", "FFFFFF", 24);
+        var hoverFill = ShadowMenu ? skin.Highlight() : Themed("EFF3F5", "383838");
+        var pressedFill = ShadowMenu ? skin.Highlight(true) : Themed("DBE6EA", "444444");
         var panel = Stack(false, preset ? 0 : 1);
         panel.Background = Brush("000000", 0);
         // The independent menu preview always uses the chosen menu theme,
@@ -292,7 +318,7 @@ public sealed partial class MainWindow
         {
             var back = Btn("TopLevel", () => { opened = selected = null; DrawMenu(); }, "\uE72B", small: true);
             if (preset) back.Content = Icon("\uE72B", skin.IconSize, tone);
-            panel.Children.Add(Row(Text(parent.Name, fontSize, true, tone), back));
+            panel.Children.Add(Row(Text(GroupName(parent), fontSize, true, tone), back));
             panel.Children.Add(Divider());
             if (list.Count == 0)
             {
@@ -304,6 +330,7 @@ public sealed partial class MainWindow
         foreach (var row in list)
         {
             bool focused = row.Id == selected;
+            bool hidden = row.Hidden || hiddenGroups.Contains(row.ParentId);
             bool draggable = row.IsCustom || !row.Hidden && row.Kind == EntryKind.Static &&
                 editor.Imported(row, Surface.Classic) == null && ClassicMenus.TryCopyCommand(row, out _);
             var content = new Grid { ColumnSpacing = preset ? skin.ColumnSpacing : 12 };
@@ -320,12 +347,12 @@ public sealed partial class MainWindow
             else
             {
                 content.Children.Add(ShellIcon.Create(row, preset ? skin.IconSize : 18));
-                var label = Text(title, fontSize, focused, focused && !preset ? selectedText : tone);
+                var label = Text(title, fontSize, focused, focused && !preset ? selectedText : hidden ? secondary : tone);
                 MenuSkin.ShowFullTitleWhenTrimmed(label);
                 Grid.SetColumn(label, 1);
                 content.Children.Add(label);
             }
-            string suffix = row.Hidden ? "\uED1A" : row.Kind == EntryKind.Group ? "\uE76C" :
+            string suffix = hidden ? "\uED1A" : row.Kind == EntryKind.Group ? "\uE76C" :
                 draggable ? "\uE700" : row.Caps == Capability.None ? "\uE72E" : row.Can(Capability.Block) ? "\uE71B" : "";
             if (suffix != "")
             {
@@ -340,8 +367,7 @@ public sealed partial class MainWindow
                 BorderBrush = marker,
                 Padding = new(focused ? Math.Max(0, inset - 3) : inset, 0, inset, 0),
                 CornerRadius = ShadowMenu ? new(skin.RowRadius) : ControlCorners,
-                Height = row.Kind == EntryKind.Separator ? 21 : preset ? skin.RowHeight : ShadowMenu ? 31 + style.Gap : 38,
-                Opacity = row.Hidden ? 0.61 : 1
+                Height = row.Kind == EntryKind.Separator ? 21 : preset ? skin.RowHeight : ShadowMenu ? 31 + style.Gap : 38
             };
             if (preset)
             {
@@ -361,7 +387,7 @@ public sealed partial class MainWindow
                 button.Resources["ButtonBorderBrushPointerOver"] = marker;
                 button.Resources["ButtonBorderBrushPressed"] = marker;
             }
-            AutomationProperties.SetName(button, title + (row.Hidden ? " · " + T("Hidden") : ""));
+            AutomationProperties.SetName(button, title + (hidden ? " · " + T("Hidden") : ""));
             button.Click += (_, _) =>
             {
                 if (dragging) return;
@@ -384,11 +410,11 @@ public sealed partial class MainWindow
             if (draggable)
             {
                 BindSource(button, row);
-                BindDrop(button, row);
+                if (!hiddenGroups.Contains(row.ParentId)) BindDrop(button, row);
             }
             panel.Children.Add(button);
         }
-        if (parent != null) BindDrop(panel, parent);
+        if (parent is { Hidden: false }) BindDrop(panel, parent);
         if (parent == null && opened != null && rows.Any(x => x.ParentId.Length > 0))
         {
             var drop = Text(T("Drop"), 13, false, tone);
@@ -447,7 +473,7 @@ public sealed partial class MainWindow
     private void ResetDrag()
     {
         if (hoverTarget?.Element is Button target) target.BorderThickness = hoverTarget.Idle;
-        if (dragSource != null) dragSource.Opacity = dragSource.Tag is MenuEntry { Hidden: true } ? .61 : 1;
+        if (dragSource != null) dragSource.Opacity = 1;
         if (dragHint != null) dragHint.Text = defaultHint;
         hoverTarget = null;
         dragSource = null;
@@ -456,7 +482,6 @@ public sealed partial class MainWindow
 
     private void BindSource(Button source, MenuEntry item)
     {
-        source.Tag = item;
         source.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, e) =>
         {
             var point = e.GetCurrentPoint(Root);

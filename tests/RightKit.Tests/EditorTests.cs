@@ -145,6 +145,8 @@ internal static class EditorTests
             "Hidden", "Visible", "Enabled", "Disabled", "BeforeValue", "AfterValue", "CurrentValue", "NotPresent",
             "AppTheme", "AppThemeHint", "FollowTheme", "Light", "Dark",
             "Pending", "OnePending", "PathHint", "PathsHint",
+            "NoMatches", "ClearFilter", "HiddenMatches", "BatchHint", "BatchSelected",
+            "NameRequired", "ProgramRequired", "HiddenParent",
             "MenuLook", "LookWindows11", "LookClassic", "LookCustom", "LookHint"
         };
         keys.UnionWith(Enum.GetNames<Scene>());
@@ -383,9 +385,13 @@ internal static class EditorTests
         var second = original with { Id = "other", Name = "B", Scene = Scene.File, Surface = Surface.Modern };
         editor.Update(original, original with { Hidden = true }, "Block");
         Check(editor.Preview(second) is { Name: "B", Hidden: true }, "shared block preview");
+        var locked = second with { Kind = EntryKind.Packaged, Caps = Capability.None, Name = "Read only" };
+        Check(editor.Preview(locked) == locked with { Hidden = true }, "read-only extension previews only shared visibility");
+        var unrelated = locked with { Kind = EntryKind.Static };
+        Check(editor.Preview(unrelated) == unrelated, "a static command does not inherit the extension block");
         Check(editor.Current.Writes.Count == 1, "one CLSID switch");
         editor.Undo();
-        Check(!editor.Preview(second).Hidden && !editor.Dirty, "undo shared block");
+        Check(!editor.Preview(second).Hidden && !editor.Preview(locked).Hidden && !editor.Dirty, "undo shared block");
         editor.Discard();
         var verb = Entry("Repo", EntryKind.Static) with
         {

@@ -31,8 +31,10 @@ public sealed partial class MainWindow
         if (choices == null) body = Scroll(content);
         else
         {
-            // Keep search and mode controls fixed. A ListView scrolls itself.
-            var grid = new Grid { RowSpacing = 12 };
+            // Keep filters or validation fixed above the scrollable body.
+            // A collapsed validation message must not reserve an empty gap.
+            var grid = new Grid();
+            content.Margin = new(0, 0, 0, 12);
             grid.RowDefinitions.Add(new() { Height = GridLength.Auto });
             grid.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) });
             grid.Children.Add(content);
@@ -40,6 +42,7 @@ public sealed partial class MainWindow
             grid.Children.Add(choices);
             body = grid;
         }
+        if ((choices ?? body) is ScrollViewer viewer) MenuSkin.ReserveScrollBar(viewer);
         var dialog = new RightKitDialog
         {
             XamlRoot = Root.XamlRoot, Language = Root.Language, RequestedTheme = Root.RequestedTheme, CornerRadius = PanelCorners,
@@ -56,6 +59,34 @@ public sealed partial class MainWindow
         dialog.Opened += (_, _) => Root.SizeChanged += ResizeBody;
         dialog.Closed += (_, _) => Root.SizeChanged -= ResizeBody;
         return dialog;
+    }
+
+    private Grid SelectionBar(ContentDialog dialog, List<(CheckBox Box, MenuEntry Entry)> choices, out Action sync)
+    {
+        var all = new CheckBox { Content = T("SelectAll") };
+        var count = DialogText("", true, Teal);
+        bool changingAll = false;
+        void Sync()
+        {
+            if (changingAll) return;
+            int selectedCount = choices.Count(c => c.Box.IsChecked == true);
+            count.Text = string.Format(lang.Culture, T("BatchSelected"), selectedCount, choices.Count);
+            all.IsEnabled = choices.Count > 0;
+            all.IsChecked = selectedCount == 0 ? false : selectedCount == choices.Count ? true : null;
+            dialog.IsPrimaryButtonEnabled = selectedCount > 0;
+        }
+        all.Click += (_, _) =>
+        {
+            // WinUI toggles the header before Click. Resolve a partial selection
+            // from the rows so the next click always selects the remaining rows.
+            bool select = choices.Any(c => c.Box.IsChecked != true);
+            changingAll = true;
+            try { foreach (var (box, _) in choices) box.IsChecked = select; }
+            finally { changingAll = false; }
+            Sync();
+        };
+        sync = Sync;
+        return Row(all, count);
     }
 
     private TextBlock DialogText(string text, bool strong = false, SolidColorBrush? color = null)

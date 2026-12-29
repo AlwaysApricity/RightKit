@@ -58,6 +58,9 @@
   <data name="Locked" xml:space="preserve"><value>メニューの動作を維持するため、この項目は読み取り専用です。</value></data>
   <data name="Properties" xml:space="preserve"><value>プロパティ</value></data>
   <data name="Name" xml:space="preserve"><value>表示名</value></data>
+  <data name="NameRequired" xml:space="preserve"><value>表示名を入力してください。</value></data>
+  <data name="ProgramRequired" xml:space="preserve"><value>この PC にある .exe ファイルを選択してください。</value></data>
+  <data name="HiddenParent" xml:space="preserve"><value>グループ「{0}」は非表示です。先にグループを表示するか、このコマンドをグループの外に移動してください。</value></data>
   <data name="Icon" xml:space="preserve"><value>アイコンのパス</value></data>
   <data name="Source" xml:space="preserve"><value>登録元</value></data>
   <data name="Program" xml:space="preserve"><value>プログラム</value></data>
@@ -79,6 +82,9 @@
   <data name="DragHint" xml:space="preserve"><value>コマンドをドラッグして並べ替えやグループ化</value></data>
   <data name="NoItems" xml:space="preserve"><value>該当する登録項目はありません</value></data>
   <data name="NoItemsHint" xml:space="preserve"><value>認識できた登録項目のみを表示します。システムの組み込みコマンドや動的なコマンドは表示されない場合があります。</value></data>
+  <data name="NoMatches" xml:space="preserve"><value>一致するメニュー項目がありません</value></data>
+  <data name="ClearFilter" xml:space="preserve"><value>フィルターを解除</value></data>
+  <data name="HiddenMatches" xml:space="preserve"><value>一致した非表示項目（{0} 件）</value></data>
   <data name="PrivateEmpty" xml:space="preserve"><value>メニューを作成しましょう</value></data>
   <data name="PrivateHint" xml:space="preserve"><value>コマンドやグループを追加するか、クラシックメニューからコマンドをコピーしてください。</value></data>
   <data name="BadInput" xml:space="preserve"><value>名前を入力し、この PC 上の .exe ファイルを選んで、引数を確認してください。</value></data>
@@ -266,7 +272,8 @@
   <data name="PortableEmpty" xml:space="preserve"><value>このバックアップには項目がないため、RightKit メニューが空になります。</value></data>
   <data name="PortableFolder" xml:space="preserve"><value>作業フォルダー</value></data>
   <data name="FindBatch" xml:space="preserve"><value>一括で非表示・再表示</value></data>
-  <data name="BatchHint" xml:space="preserve"><value>元に戻せるクラシックメニューの静的コマンドだけが対象です。変更は各コマンドに表示されたすべての場所に反映されます。拡張機能やシステムのサブメニューは個別に確認してください。</value></data>
+  <data name="BatchHint" xml:space="preserve"><value>条件に一致し、元に戻せるクラシックメニューのコマンドのみを表示します。変更は表示されたすべての場所に反映されます。</value></data>
+  <data name="BatchSelected" xml:space="preserve"><value>選択中 {0} / {1}</value></data>
   <data name="BatchHide" xml:space="preserve"><value>選択項目を非表示</value></data>
   <data name="BatchReveal" xml:space="preserve"><value>選択項目を再表示</value></data>
   <data name="PreferencesAndBackup" xml:space="preserve"><value>表示とバックアップ</value></data>

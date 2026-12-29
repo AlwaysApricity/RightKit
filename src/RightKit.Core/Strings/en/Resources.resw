@@ -58,6 +58,9 @@
   <data name="Locked" xml:space="preserve"><value>Read-only to preserve existing menu behavior.</value></data>
   <data name="Properties" xml:space="preserve"><value>Properties</value></data>
   <data name="Name" xml:space="preserve"><value>Display name</value></data>
+  <data name="NameRequired" xml:space="preserve"><value>Enter a display name.</value></data>
+  <data name="ProgramRequired" xml:space="preserve"><value>Choose an existing .exe file on this PC.</value></data>
+  <data name="HiddenParent" xml:space="preserve"><value>The group “{0}” is hidden. Show the group or move this command out of it first.</value></data>
   <data name="Icon" xml:space="preserve"><value>Icon path</value></data>
   <data name="Source" xml:space="preserve"><value>Source</value></data>
   <data name="Program" xml:space="preserve"><value>Program</value></data>
@@ -79,6 +82,9 @@
   <data name="DragHint" xml:space="preserve"><value>Drag your commands to reorder or group them</value></data>
   <data name="NoItems" xml:space="preserve"><value>No matching registrations</value></data>
   <data name="NoItemsHint" xml:space="preserve"><value>Only recognized registrations are listed. Built-in or dynamic commands may be absent.</value></data>
+  <data name="NoMatches" xml:space="preserve"><value>No matching menu items</value></data>
+  <data name="ClearFilter" xml:space="preserve"><value>Clear filter</value></data>
+  <data name="HiddenMatches" xml:space="preserve"><value>Hidden matches ({0})</value></data>
   <data name="PrivateEmpty" xml:space="preserve"><value>Build your menu</value></data>
   <data name="PrivateHint" xml:space="preserve"><value>Add a command or group, or copy a command from Classic.</value></data>
   <data name="BadInput" xml:space="preserve"><value>Enter a name, choose a local .exe file and check the arguments.</value></data>
@@ -266,7 +272,8 @@
   <data name="PortableEmpty" xml:space="preserve"><value>This backup contains no items and will clear the RightKit menu.</value></data>
   <data name="PortableFolder" xml:space="preserve"><value>Working directory</value></data>
   <data name="FindBatch" xml:space="preserve"><value>Hide or restore in bulk</value></data>
-  <data name="BatchHint" xml:space="preserve"><value>Choose reversible static commands from the classic menu. Changes affect all locations listed for each command. Inspect extensions and system submenus individually.</value></data>
+  <data name="BatchHint" xml:space="preserve"><value>Only matching classic commands that can be restored are listed. Changes affect all listed locations.</value></data>
+  <data name="BatchSelected" xml:space="preserve"><value>Selected {0} / {1}</value></data>
   <data name="BatchHide" xml:space="preserve"><value>Hide selected commands</value></data>
   <data name="BatchReveal" xml:space="preserve"><value>Show selected commands</value></data>
   <data name="PreferencesAndBackup" xml:space="preserve"><value>Interface and backup</value></data>

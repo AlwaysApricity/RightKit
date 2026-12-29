@@ -131,6 +131,15 @@ public sealed partial class MainWindow
             panel.Children.Add(HistoryNote(T(item.Kind == EntryKind.OpenWith ? "OpenWithWarning" : "Shared"), true));
         }
         Info("Locations", lang.JoinList(item.Locations.Select(T)));
+        if (rows.FirstOrDefault(r => r.Id == item.ParentId && r.Kind == EntryKind.Group && r.Hidden) is { } hiddenGroup)
+        {
+            panel.Children.Add(HistoryNote(string.Format(lang.Culture, T("HiddenParent"), hiddenGroup.Name), true));
+            var parent = Btn("Parent", () => Locate(hiddenGroup), "\uE8F4");
+            parent.Content = Row(Text(GroupName(hiddenGroup), 14, true, Teal, true), Icon("\uE76C", 12, Teal));
+            parent.HorizontalAlignment = parent.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+            Describe(parent, $"{T("OpenEditor")} · {GroupName(hiddenGroup)}");
+            panel.Children.Add(parent);
+        }
         if (item.Can(Capability.Hide) || item.Can(Capability.Block))
         {
             var key = item.Can(Capability.Block) ? item.Hidden ? "Unblock" : "Block" : item.Hidden ? "Reveal" : "Hide";
@@ -170,10 +179,10 @@ public sealed partial class MainWindow
             panel.Children.Add(bar);
             if (surface == Surface.Classic && item.OriginId.Length > 0)
                 panel.Children.Add(Text(T("ImportedHint"), 13, false, Muted, true));
-            var groups = rows.Where(x => x.Kind == EntryKind.Group).ToList();
+            var groups = Destinations(rows, item);
             if (groups.Count > 0 && item.Kind != EntryKind.Group)
             {
-                var picker = Combo([T("TopLevel"), .. groups.Select(x => x.Name)], groups.FindIndex(g => g.Id == item.ParentId) + 1, i =>
+                var picker = Combo([T("TopLevel"), .. groups.Select(GroupName)], groups.FindIndex(g => g.Id == item.ParentId) + 1, i =>
                 {
                     opened = i == 0 ? "" : groups[i - 1].Id;
                     CommitEdit(() => editor.Move(item, opened));
@@ -209,13 +218,18 @@ public sealed partial class MainWindow
         return ScrollCard(Scroll(panel), compact ? 16 : 20);
     }
 
+    private static List<MenuEntry> Destinations(IEnumerable<MenuEntry> entries, MenuEntry item) =>
+        entries.Where(x => x.Kind == EntryKind.Group && (!x.Hidden || x.Id == item.ParentId)).ToList();
+
+    private string GroupName(MenuEntry group) => group.Hidden ? $"{group.Name} · {T("Hidden")}" : group.Name;
+
     private void AddItem(EntryKind kind)
     {
         var item = new MenuEntry
         {
             Id = Guid.NewGuid().ToString("N"), Scene = scene, Surface = surface,
             Extension = CurrentScope.Extension, Kind = kind, Name = kind == EntryKind.Separator ? T("Separator") : "",
-            ParentId = kind == EntryKind.Group ? "" : opened ?? "",
+            ParentId = kind == EntryKind.Group ? "" : AddDestination,
             Caps = Capability.Move | Capability.Hide | (kind == EntryKind.Separator ? Capability.None :
                     Capability.Edit | Capability.Icon | Capability.Rename),
             Arguments = kind != EntryKind.Custom ? "" : scene is Scene.Multi or Scene.Mixed ? "{paths}" : "{path}",
@@ -274,11 +288,11 @@ public sealed partial class MainWindow
                 panel.Children.Add(arguments);
             }
             if (item.Can(Capability.Icon)) FileField(icon, false);
-            var groups = editor.Current.Layout.Entries(Scope.Of(item)).Where(x => x.Kind == EntryKind.Group).ToList();
+            var groups = Destinations(editor.Current.Layout.Entries(Scope.Of(item)), item);
             ComboBox? parent = null;
             if (item.Kind == EntryKind.Custom && groups.Count > 0)
             {
-                parent = Combo([T("TopLevel"), .. groups.Select(x => x.Name)], groups.FindIndex(g => g.Id == item.ParentId) + 1, _ => { });
+                parent = Combo([T("TopLevel"), .. groups.Select(GroupName)], groups.FindIndex(g => g.Id == item.ParentId) + 1, _ => { });
                 parent.Header = T("Parent");
                 panel.Children.Add(parent);
             }
@@ -298,8 +312,11 @@ public sealed partial class MainWindow
             error.Visibility = Visibility.Collapsed;
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetLiveSetting(error,
                 Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Assertive);
-            panel.Children.Add(error);
-            var dialog = CreateDialog(T(heading), T("Save"), panel);
+            // Keep validation visible even when the form is taller than the
+            // viewport. Scrolling to a newly measured last row can miss it.
+            var dialog = CreateDialog(T(heading), T("Save"), error, choices: Scroll(panel));
+            foreach (var input in new[] { name, file, args, icon })
+                input.TextChanged += (_, _) => error.Visibility = Visibility.Collapsed;
             dialog.Opened += (_, _) => { name.Focus(FocusState.Programmatic); name.SelectAll(); };
             MenuEntry? result = null;
             dialog.PrimaryButtonClick += (_, e) =>
@@ -327,9 +344,13 @@ public sealed partial class MainWindow
                 catch (Exception ex)
                 {
                     e.Cancel = true;
-                    error.Text = T(ex is ArgumentException ? "BadInput" : "Conflict");
+                    bool missingName = string.IsNullOrWhiteSpace(name.Text);
+                    bool invalidFile = item.Kind == EntryKind.Custom && !Launcher.SafeProgram(file.Text.Trim().Trim('"'));
+                    error.Text = T(missingName ? "NameRequired" : invalidFile ? "ProgramRequired" :
+                        ex is ArgumentException ? "BadInput" : "Conflict");
                     error.Visibility = Visibility.Visible;
-                    DispatcherQueue.TryEnqueue(() => { if (error.IsLoaded) error.StartBringIntoView(); });
+                    if (missingName) name.Focus(FocusState.Programmatic);
+                    else if (invalidFile) file.Focus(FocusState.Programmatic);
                 }
             };
             await dialog.ShowAsync();

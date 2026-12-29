@@ -62,16 +62,31 @@ public sealed partial class MainWindow
         Child = child, Padding = new(4), CornerRadius = PanelCorners, Background = Themed("E7EDEF", "252525")
     };
 
+    // A selected option remains selected through WinUI's pointer states.
+    // Leave the system high-contrast resources in charge when enabled.
+    private void OptionFeedback(Button button, bool selected)
+    {
+        if (selected) AutomationProperties.SetItemStatus(button, T("Selected"));
+        if (new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast) return;
+        button.Resources["ButtonBackgroundPointerOver"] = selected
+            ? Themed("D2EEE9", "27504C") : Themed("DCE8EA", "3A3A3A");
+        button.Resources["ButtonBackgroundPressed"] = Themed("C6E6E1", "34615C");
+        if (!selected || button.BorderBrush == null) return;
+        button.Resources["ButtonBorderBrushPointerOver"] = button.BorderBrush;
+        button.Resources["ButtonBorderBrushPressed"] = button.BorderBrush;
+    }
+
     private Button Segment(string label, bool active, double inset)
     {
         var button = new RightKitButton
         {
             Content = Text(label, 14, active, active ? Teal : Muted),
-            Background = active ? Themed("FFFFFF", "3B3B3B") : Brush("000000", 0),
+            Background = active ? Themed("FFFFFF", "22423F") : Brush("000000", 0),
             BorderThickness = new(0), CornerRadius = ControlCorners, MinHeight = 32,
             HorizontalAlignment = HorizontalAlignment.Stretch, Padding = new(inset, 4, inset, 4)
         };
         AutomationProperties.SetName(button, label);
+        OptionFeedback(button, active);
         return button;
     }
 

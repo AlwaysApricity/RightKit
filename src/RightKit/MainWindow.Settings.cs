@@ -334,15 +334,13 @@ public sealed partial class MainWindow
 
         var preview = new Grid { CornerRadius = PanelCorners };
         preview.Children.Add(new Landscape { Night = dark });
-        var menu = StyleSample(style, dark, out var menuRows, out var caption);
-        // Let a full-width grid center the constrained sample. A ScrollViewer
-        // can otherwise offset the stretched border by its intrinsic text width.
-        var sample = Scroll(new Grid { Children = { menu } });
-        sample.Margin = new(12, 16, 12, 56);
+        var menu = StyleSample(style, dark, out var menuRows, out var caption, out var fitExample);
+        menu.Margin = new(12, 16, 12, 56);
+        preview.SizeChanged += (_, _) => fitExample(preview.ActualHeight);
         menu.VerticalAlignment = VerticalAlignment.Center;
         menu.Shadow = new Microsoft.UI.Xaml.Media.ThemeShadow();
         menu.Translation = new(0, 0, 22);
-        preview.Children.Add(sample);
+        preview.Children.Add(menu);
         var captionBox = PreviewCaption(Text(caption, 13, false, Brush("F5FEFF")));
         captionBox.Margin = new(20, 16, 20, 16);
         preview.Children.Add(captionBox);
@@ -383,6 +381,7 @@ public sealed partial class MainWindow
                 row.MinHeight = skin.RowHeight;
                 row.CornerRadius = new(skin.RowRadius);
             }
+            fitExample(preview.ActualHeight);
         }
 
         void SliderRow(string key, int max, int value, Action<int> update)
@@ -468,8 +467,9 @@ public sealed partial class MainWindow
                 Background = chosen ? AccentTint : Themed("F6F8F9", "2D2D2D"),
                 BorderBrush = chosen ? Teal : Hairline
             };
-            Describe(button, T(key));
-            if (chosen) AutomationProperties.SetItemStatus(button, T("Enabled"));
+            AutomationProperties.SetName(button, T(key));
+            MenuSkin.ShowFullTitleWhenTrimmed(label);
+            OptionFeedback(button, chosen);
             button.Click += (_, _) =>
             {
                 if (!chosen) CommitEdit(() => editor.SetStyle(style with { Look = look }));
@@ -522,6 +522,7 @@ public sealed partial class MainWindow
                 Background = CardFill
             };
             Describe(button, $"{T("Accent")} #{Palette[i]}");
+            OptionFeedback(button, active);
             button.Click += (_, _) =>
             {
                 if (!active) CommitEdit(() => editor.SetStyle(style with { Color = index }));
@@ -532,14 +533,20 @@ public sealed partial class MainWindow
         return colors;
     }
 
-    private Border StyleSample(Appearance style, bool dark, out List<Border> rowsInSample, out string caption)
+    private Border StyleSample(Appearance style, bool dark, out List<Border> rowsInSample, out string caption,
+        out Action<double> fitExample)
     {
         var highContrast = new AccessibilitySettings().HighContrast;
         var skin = new MenuSkin(style, dark);
         var list = Stack(spacing: 0);
         var rowContainers = new List<Border>();
         rowsInSample = rowContainers;
-        var frame = new Border { Child = list, MinWidth = 0, MaxWidth = skin.MaxWidth,
+        fitExample = _ => { };
+        // Scroll the rows inside the frame, as in the editor and popup, so
+        // small windows retain the rounded bottom border and scroll cue.
+        var scroll = Scroll(list);
+        MenuSkin.ReserveScrollBar(scroll);
+        var frame = new Border { Child = scroll, MinWidth = 0, MaxWidth = skin.MaxWidth,
             HorizontalAlignment = Center };
         skin.ApplyFrame(frame, true, highContrast);
         void Add(string label, FrameworkElement symbol, bool group = false, bool focus = false)
@@ -575,9 +582,25 @@ public sealed partial class MainWindow
             caption = T("SampleMenu");
             Add(T("Open"), Icon("\uE8B7", skin.IconSize, skin.TextBrush()));
             Add(T("OpenTerminal"), Icon("\uE756", skin.IconSize, skin.TextBrush()));
+            var terminal = rowContainers[^1];
             Divider();
             Add(T("DevTools"), Icon("\uE8B7", skin.IconSize, Brush("E4A11A")), true, true);
             Add(T("SendTo"), Icon("\uE724", skin.IconSize, skin.TextBrush()), true);
+            var sendTo = rowContainers[^1];
+            // Compact only illustrative rows. A user's own menu always shows
+            // every command at its configured size, with scrolling if needed.
+            fitExample = height =>
+            {
+                if (height <= 0) return;
+                var available = height - frame.Margin.Top - frame.Margin.Bottom - 2 * (skin.Padding + 1);
+                terminal.Visibility = sendTo.Visibility = Visibility.Visible;
+                foreach (var optional in new[] { sendTo, terminal })
+                {
+                    list.Measure(new Windows.Foundation.Size(skin.MaxWidth, double.PositiveInfinity));
+                    if (list.DesiredSize.Height <= available) break;
+                    optional.Visibility = Visibility.Collapsed;
+                }
+            };
         }
         Divider();
         Add(T("CopyAddress"), Icon("\uE8C8", skin.IconSize, skin.TextBrush()));

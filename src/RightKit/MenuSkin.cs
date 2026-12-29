@@ -41,7 +41,8 @@ internal sealed class MenuSkin(Appearance style, bool dark)
     {
         if (Native)
             return Brush(dark ? "FFFFFF" : "000000", (byte)(dark ? pressed ? 26 : 16 : pressed ? 18 : 11));
-        return Brush(Palette[Math.Clamp(style.Color, 0, Palette.Length - 1)], (byte)(pressed ? 92 : dark ? 110 : 41));
+        return Brush(Palette[Math.Clamp(style.Color, 0, Palette.Length - 1)],
+            (byte)(dark ? pressed ? 166 : 116 : pressed ? 92 : 41));
     }
 
     public void ApplyFrame(Border frame, bool translucent, bool highContrast)

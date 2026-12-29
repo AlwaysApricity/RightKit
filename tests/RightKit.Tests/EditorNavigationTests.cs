@@ -49,6 +49,31 @@ internal static class EditorNavigationTests
         nav.RememberOffset(txt, 36);
         Check(nav.Offset(md) == 0 && nav.Offset(txt) == 36 && nav.Offset(typed) == 120,
             "only the last file type per scene and surface retains its position");
+
+        MenuEntry group = new() { Id = "dev", Name = "Development", Kind = EntryKind.Group };
+        MenuEntry gui = new() { Id = "gui", Name = "Git GUI", ParentId = group.Id, Kind = EntryKind.Custom };
+        MenuEntry bash = new() { Id = "bash", Name = "Git Bash" };
+        MenuEntry[] rows = [group, gui, bash];
+        var view = new EditorView(rows, "Bash", false, gui.Id, group.Id);
+        Check(view.Visible.SequenceEqual([bash]) && view.Selection == null && view.Group == null,
+            "filtering out a selected command clears both the inspector and the add destination");
+        view = new(rows, "Git", false, gui.Id, group.Id);
+        Check(view.Selection == gui && view.Group == null, "search shows a matching child in the flat list");
+        view = new(rows, "", false, gui.Id, null);
+        Check(view.Selection == gui && view.Group == group, "clear filter returns to the matching child");
+        view = new(rows, "", false, group.Id, group.Id);
+        Check(view.Selection == group && view.Group == group, "an explicitly opened group stays open");
+        view = new([group, gui with { ParentId = "" }], "", false, gui.Id, group.Id);
+        Check(view.Selection?.Id == gui.Id && view.Group == null, "undo a move back to the top level");
+        rows[0] = group with { Hidden = true };
+        view = new(rows, "GUI", false, gui.Id, group.Id);
+        Check(view.HiddenMatches == 1 && view.Visible.Count == 0 && view.Selection == null, "hidden parent");
+        view = new(rows, "GUI", true, null, null);
+        Check(view.HiddenMatches == 0 && view.Visible.Single() == gui && !gui.Hidden, "show hidden keeps the child flag");
+        view = new(rows, "missing", false, null, null);
+        Check(view.Visible.Count == 0 && view.HiddenMatches == 0, "no match differs from a hidden match");
+        view = new([bash with { Hidden = true }], "", false, bash.Id, null);
+        Check(view.Selection == null && view.HiddenMatches == 1, "hiding a command dismisses its inspector");
     }
 
     private static void Check(bool condition, string description)

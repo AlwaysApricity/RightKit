@@ -29,8 +29,9 @@ public sealed partial class MainWindow
         Describe(query, T("FindHint"));
         query.Loaded += (_, _) => { if (!token.IsCancellationRequested) { query.Focus(FocusState.Programmatic); query.SelectAll(); } };
         MenuEntry[]? entries = null;
+        HashSet<string> hiddenGroups = [];
         var status = Text(T("Working"), 13, false, Muted, true);
-        MenuEntry[] candidates = [];
+        MenuMatch[] candidates = [];
         var batch = Btn("FindBatch", () => ReviewVisibility(candidates), "\uE762");
         batch.IsEnabled = false;
         var summary = Row(status, batch);
@@ -86,9 +87,9 @@ public sealed partial class MainWindow
         {
             if (entries == null || token.IsCancellationRequested) return;
             var results = MenuSearch.Find(entries, findQuery, findSurface == 0 ? null : surfaces[findSurface - 1], findFilter);
-            candidates = results.SelectMany(hit => hit.Entries.Where(Editor.CanBatchVisibility).Take(1)).ToArray();
+            candidates = results.Where(hit => hit.Entries.Any(Editor.CanBatchVisibility)).ToArray();
             batch.IsEnabled = candidates.Length > 0;
-            var view = results.Select(SearchRow).ToArray();
+            var view = results.Select(hit => SearchRow(hit, hiddenGroups)).ToArray();
             status.Text = string.Format(lang.Culture, T("FindCount"), view.Length, results.Sum(r => r.Entries.Count));
             var index = Array.FindIndex(view, row => row.Match.Identity == findSelection);
             details.Children.Clear();
@@ -106,7 +107,7 @@ public sealed partial class MainWindow
             if (list.SelectedItem is not MenuResultRow row || token.IsCancellationRequested) return;
             findSelection = row.Match.Identity;
             details.Children.Clear();
-            details.Children.Add(SearchDetails(row.Match));
+            details.Children.Add(SearchDetails(row.Match, hiddenGroups));
         };
         var timer = DispatcherQueue.CreateTimer();
         timer.Interval = TimeSpan.FromMilliseconds(125);
@@ -126,6 +127,7 @@ public sealed partial class MainWindow
             var snapshot = await MenuSearch.ReadAsync(inventory, extension, token);
             if (token.IsCancellationRequested) return;
             entries = [.. editor.Current.Layout.Items, .. snapshot.Entries.Select(editor.Preview)];
+            hiddenGroups = MenuSearch.HiddenGroups(entries);
             if (snapshot.Unavailable.Count > 0)
                 Alert(string.Format(lang.Culture, T("FindPartial"), lang.JoinList(snapshot.Unavailable.Select(s =>
                     T(s.Surface.ToString()) + " / " + T(s.Scene.ToString())))), true);
@@ -142,39 +144,46 @@ public sealed partial class MainWindow
         }
     }
 
-    private MenuResultRow SearchRow(MenuMatch match)
+    private string SceneLabel(MenuEntry entry) => T(entry.Scene.ToString()) +
+        (entry.Scene is Scene.Extension or Scene.OpenWith && entry.Extension.Length > 0 ? " " + entry.Extension : "");
+
+    private MenuResultRow SearchRow(MenuMatch match, HashSet<string> hiddenGroups)
     {
         var entry = match.Entries[0];
         var labels = string.Join(" / ", match.Entries.Select(e => e.Surface).Distinct().Select(s => T(s.ToString())));
-        var where = match.Entries.Count == 1 ? T(entry.Scene.ToString()) : string.Format(lang.Culture, T("FindPlaces"), match.Entries.Count);
-        var state = entry.Hidden ? T("Hidden") : !entry.IsCustom && entry.Caps == Capability.None ? T("ViewOnly") : "";
+        var where = match.Entries.Count <= 2 ? lang.JoinList(match.Entries.Select(SceneLabel).Distinct())
+            : string.Format(lang.Culture, T("FindPlaces"), match.Entries.Count);
+        var state = entry.Hidden || hiddenGroups.Contains(entry.ParentId) ? T("Hidden")
+            : !entry.IsCustom && entry.Caps == Capability.None ? T("ViewOnly") : "";
         return new(match, entry.Name, $"{labels}  ·  {where}", state);
     }
 
-    private async void ReviewVisibility(MenuEntry[] candidates)
+    private async void ReviewVisibility(MenuMatch[] matches)
     {
-        if (busy || candidates.Length == 0) return;
+        if (busy || matches.Length == 0) return;
         busy = true;
         try
         {
             var draft = editor.Current;
-            var panel = Stack(spacing: 12);
+            var candidates = matches.Select(m => (Entry: m.Entries.First(Editor.CanBatchVisibility), Match: m)).ToArray();
+            var panel = Stack(spacing: 6);
             var options = Stack(spacing: 8);
             var scroll = Scroll(options);
             var choices = new List<(CheckBox Box, MenuEntry Entry)>();
-            var dialog = CreateDialog(T("FindBatch"), T("Review"), panel,
+            bool hide = candidates.Any(c => !c.Entry.Hidden);
+            bool canSwitch = hide && candidates.Any(c => c.Entry.Hidden);
+            var dialog = CreateDialog(T(canSwitch ? "FindBatch" : hide ? "BatchHide" : "BatchReveal"), T("Review"), panel,
                 defaultButton: ContentDialogButton.Close, choices: scroll);
-            bool hide = candidates.Any(e => !e.Hidden);
+            var selection = SelectionBar(dialog, choices, out var sync);
             void ShowChoices()
             {
                 choices.Clear();
                 options.Children.Clear();
                 if (scroll.IsLoaded) scroll.ChangeView(null, 0, null, true);
-                dialog.IsPrimaryButtonEnabled = false;
-                foreach (var entry in candidates.Where(e => e.Hidden != hide))
+                foreach (var (entry, match) in candidates.Where(c => c.Entry.Hidden != hide))
                 {
                     var info = Stack(spacing: 4);
-                    var locations = string.Join(" / ", entry.Locations.Select(T));
+                    var locations = match.DescribeLocations(lang);
                     info.Children.Add(DialogText(entry.Name, true));
                     info.Children.Add(DialogText(locations, color: Teal));
                     info.Children.Add(DialogText(entry.Source, color: Muted));
@@ -184,16 +193,27 @@ public sealed partial class MainWindow
                         HorizontalContentAlignment = HorizontalAlignment.Stretch
                     };
                     Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, $"{entry.Name} · {locations} · {entry.Source}");
-                    box.Click += (_, _) => dialog.IsPrimaryButtonEnabled = choices.Any(c => c.Box.IsChecked == true);
+                    box.Checked += (_, _) => sync();
+                    box.Unchecked += (_, _) => sync();
                     options.Children.Add(box);
                     choices.Add((box, entry));
                 }
+                sync();
             }
             panel.Children.Add(DialogText(T("BatchHint"), color: Muted));
-            var mode = Combo([T("BatchHide"), T("BatchReveal")], hide ? 0 : 1, i => { hide = i == 0; ShowChoices(); });
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(mode, T("FindBatch"));
-            mode.IsEnabled = candidates.Any(e => e.Hidden) && candidates.Any(e => !e.Hidden);
-            panel.Children.Add(mode);
+            if (!string.IsNullOrWhiteSpace(findQuery))
+            {
+                var query = Text($"{T("SearchShort")}  ·  {findQuery.Trim()}", 14, true);
+                ToolTipService.SetToolTip(query, query.Text);
+                panel.Children.Add(query);
+            }
+            if (canSwitch)
+            {
+                var mode = Combo([T("BatchHide"), T("BatchReveal")], 0, i => { hide = i == 0; ShowChoices(); });
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(mode, T("FindBatch"));
+                panel.Children.Add(mode);
+            }
+            panel.Children.Add(selection);
             ShowChoices();
             if (await dialog.ShowAsync() != ContentDialogResult.Primary || !ReferenceEquals(editor.Current, draft)) return;
             var selectedRows = choices.Where(c => c.Box.IsChecked == true).Select(c => c.Entry).ToArray();
@@ -204,7 +224,7 @@ public sealed partial class MainWindow
         finally { busy = false; }
     }
 
-    private FrameworkElement SearchDetails(MenuMatch match)
+    private FrameworkElement SearchDetails(MenuMatch match, HashSet<string> hiddenGroups)
     {
         var panel = Stack(spacing: 12);
         var first = match.Entries[0];
@@ -212,17 +232,22 @@ public sealed partial class MainWindow
         if (first.Can(Capability.Block)) panel.Children.Add(HistoryNote(T("Shared"), true));
         if (first.Kind == EntryKind.OpenWith && first.Can(Capability.Hide))
             panel.Children.Add(HistoryNote(T("OpenWithWarning"), true));
+        if (match.AffectedEntries.Count > 1 || first.Locations.Length > 1)
+        {
+            panel.Children.Add(Text(T("Locations"), 13, false, Muted));
+            panel.Children.Add(Text(match.DescribeLocations(lang), 14, true, Ink, true));
+        }
         panel.Children.Add(Text(T("FindOpen"), 13, false, Muted, true));
         foreach (var entry in match.Entries)
         {
-            var caption = $"{T(entry.Surface.ToString())}  /  {T(entry.Scene.ToString())}";
-            if (entry.Scene is Scene.Extension or Scene.OpenWith) caption += "  " + entry.Extension;
+            var caption = $"{T(entry.Surface.ToString())}  /  {SceneLabel(entry)}";
             if (entry.Name != first.Name) caption += "  ·  " + entry.Name;
             var button = Btn("OpenEditor", () => Locate(entry));
             var label = Stack(spacing: 2);
             label.Children.Add(Text(caption, 14, true, Teal, true));
             var status = !entry.IsCustom && entry.Caps == Capability.None ? T("ViewOnly") : T("CanEdit");
-            label.Children.Add(Text($"{T(entry.Kind.ToString())}  ·  {T(entry.Hidden ? "Hidden" : "Visible")}  ·  {status}", 12, false, Muted));
+            bool hidden = entry.Hidden || hiddenGroups.Contains(entry.ParentId);
+            label.Children.Add(Text($"{T(entry.Kind.ToString())}  ·  {T(hidden ? "Hidden" : "Visible")}  ·  {status}", 12, false, Muted, true));
             button.Content = Row(label, Icon("\uE76C", 12, Teal));
             button.HorizontalAlignment = button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             Describe(button, $"{T("OpenEditor")} · {caption} · {status}");

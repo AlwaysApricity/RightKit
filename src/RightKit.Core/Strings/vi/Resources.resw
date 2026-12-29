@@ -58,6 +58,9 @@
   <data name="Locked" xml:space="preserve"><value>Mục này ở chế độ chỉ đọc để giữ nguyên cách hoạt động của menu.</value></data>
   <data name="Properties" xml:space="preserve"><value>Thuộc tính</value></data>
   <data name="Name" xml:space="preserve"><value>Tên hiển thị</value></data>
+  <data name="NameRequired" xml:space="preserve"><value>Vui lòng nhập tên hiển thị.</value></data>
+  <data name="ProgramRequired" xml:space="preserve"><value>Chọn một tệp .exe có trên máy tính này.</value></data>
+  <data name="HiddenParent" xml:space="preserve"><value>Nhóm “{0}” đang bị ẩn. Hãy hiện nhóm hoặc chuyển lệnh này ra khỏi nhóm trước.</value></data>
   <data name="Icon" xml:space="preserve"><value>Đường dẫn biểu tượng</value></data>
   <data name="Source" xml:space="preserve"><value>Nguồn</value></data>
   <data name="Program" xml:space="preserve"><value>Chương trình</value></data>
@@ -79,6 +82,9 @@
   <data name="DragHint" xml:space="preserve"><value>Kéo lệnh để sắp xếp hoặc đưa vào nhóm</value></data>
   <data name="NoItems" xml:space="preserve"><value>Không có mục đăng ký phù hợp</value></data>
   <data name="NoItemsHint" xml:space="preserve"><value>Chỉ các mục đăng ký mà RightKit nhận diện được mới xuất hiện ở đây. Một số lệnh tích hợp sẵn hoặc lệnh động có thể không hiển thị.</value></data>
+  <data name="NoMatches" xml:space="preserve"><value>Không tìm thấy mục menu phù hợp</value></data>
+  <data name="ClearFilter" xml:space="preserve"><value>Xóa bộ lọc</value></data>
+  <data name="HiddenMatches" xml:space="preserve"><value>Có {0} mục phù hợp đang bị ẩn</value></data>
   <data name="PrivateEmpty" xml:space="preserve"><value>Tạo menu của bạn</value></data>
   <data name="PrivateHint" xml:space="preserve"><value>Thêm lệnh hoặc nhóm mới, hoặc sao chép lệnh từ menu cổ điển.</value></data>
   <data name="BadInput" xml:space="preserve"><value>Nhập tên, chọn tệp .exe trên máy và kiểm tra đối số.</value></data>
@@ -266,7 +272,8 @@
   <data name="PortableEmpty" xml:space="preserve"><value>Bản sao lưu này không có mục nào. Nếu nhập, menu RightKit sẽ bị xóa hết.</value></data>
   <data name="PortableFolder" xml:space="preserve"><value>Thư mục làm việc</value></data>
   <data name="FindBatch" xml:space="preserve"><value>Ẩn hoặc hiện hàng loạt</value></data>
-  <data name="BatchHint" xml:space="preserve"><value>Chọn các lệnh tĩnh có thể khôi phục trong menu cổ điển. Thay đổi áp dụng cho mọi vị trí được liệt kê của từng lệnh. Hãy kiểm tra riêng từng tiện ích mở rộng và menu con của hệ thống.</value></data>
+  <data name="BatchHint" xml:space="preserve"><value>Chỉ liệt kê các lệnh trong menu cổ điển khớp với bộ lọc và có thể khôi phục. Thay đổi áp dụng cho mọi vị trí được liệt kê.</value></data>
+  <data name="BatchSelected" xml:space="preserve"><value>Đã chọn {0} / {1}</value></data>
   <data name="BatchHide" xml:space="preserve"><value>Ẩn các lệnh đã chọn</value></data>
   <data name="BatchReveal" xml:space="preserve"><value>Hiện các lệnh đã chọn</value></data>
   <data name="PreferencesAndBackup" xml:space="preserve"><value>Giao diện và sao lưu</value></data>

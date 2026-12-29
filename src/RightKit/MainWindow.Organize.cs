@@ -17,14 +17,7 @@ public sealed partial class MainWindow
         selected = row.Id;
         opened = row.ParentId;
         filter = "";
-        if (row.Hidden) showHidden = true;
-        // A hidden group cannot be expanded. Use the editor's flat search view
-        // so the selected child remains visible and its parent can be changed.
-        if (row.ParentId.Length > 0 && editor.Current.Layout.Items.Any(x => x.Id == row.ParentId && x.Hidden))
-        {
-            opened = null;
-            filter = row.Name;
-        }
+        if (row.Hidden || editor.Current.Layout.Items.Any(x => x.Id == row.ParentId && x.Hidden)) showHidden = true;
         navigation.RememberOffset(ReadScope, 0);
         verticalOffset = 0;
         Navigate("Editor");
@@ -56,10 +49,10 @@ public sealed partial class MainWindow
             var hint = DialogText("", color: Muted);
             var items = Stack(spacing: 4);
             var check = new List<(CheckBox Box, MenuEntry Entry)>();
-            var all = new CheckBox { Content = T("SelectAll") };
             var options = Scroll(items);
             var dialog = CreateDialog(T("ChooseApps"), T("Arrange"), panel, choices: options);
             var where = DialogText("", true, Teal);
+            var selection = SelectionBar(dialog, check, out var sync);
             void RefreshList()
             {
                 var hide = destination == Surface.Classic && !shared;
@@ -67,7 +60,6 @@ public sealed partial class MainWindow
                 check.Clear();
                 items.Children.Clear();
                 hint.Text = T(hide ? "OrderHint" : shared ? "CopyCheck" : "ImportAppsHint");
-                all.IsChecked = checkAll;
                 var group = groups.FirstOrDefault(g => g.Id == parentId && g.Surface == destination);
                 where.Text = T(destination.ToString()) + "  /  " + (group?.Name ?? T("TopLevel"));
                 foreach (var item in candidates.Where(i => editor.CanImport(i, destination, hide)))
@@ -79,15 +71,13 @@ public sealed partial class MainWindow
                     };
                     Describe(box, item.Name + "\n" + item.Command);
                     check.Add((box, item));
-                    void Sync() => dialog.IsPrimaryButtonEnabled = check.Any(v => v.Box.IsChecked == true);
-                    box.Checked += (_, _) => Sync();
-                    box.Unchecked += (_, _) => Sync();
+                    box.Checked += (_, _) => sync();
+                    box.Unchecked += (_, _) => sync();
                     items.Children.Add(box);
                 }
                 if (check.Count == 0) items.Children.Add(DialogText(T("NoSources"), color: Muted));
-                all.Visibility = check.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
                 if (options.IsLoaded) options.ChangeView(null, 0, null, true);
-                dialog.IsPrimaryButtonEnabled = checkAll && check.Count > 0;
+                sync();
             }
             if (canReplace && ordered == null)
             {
@@ -101,8 +91,7 @@ public sealed partial class MainWindow
             }
             panel.Children.Add(where);
             panel.Children.Add(hint);
-            panel.Children.Add(all);
-            all.Click += (_, _) => { foreach (var (box, _) in check) box.IsChecked = all.IsChecked; };
+            panel.Children.Add(selection);
             RefreshList();
             if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
             var chosen = check.Where(t => t.Box.IsChecked == true).Select(t => t.Entry).ToArray();
@@ -162,7 +151,7 @@ public sealed partial class MainWindow
             list.SelectionChanged += (_, _) => dialog.IsPrimaryButtonEnabled = list.SelectedItem is ListViewItem;
             var result = await dialog.ShowAsync();
             if (result == ContentDialogResult.Primary && list.SelectedItem is ListViewItem { Tag: MenuEntry app })
-                draft = app with { ParentId = opened ?? "" };
+                draft = app with { ParentId = AddDestination };
             else browse = result == ContentDialogResult.Secondary;
         }
         catch (Exception ex) { Fail(ex); }
