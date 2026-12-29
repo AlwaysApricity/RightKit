@@ -26,6 +26,7 @@ internal static class Program
             Run(nameof(ClassicTests), ClassicTests.Run);
             Run(nameof(EditorTests), EditorTests.Run);
             Run(nameof(OrderingTests), OrderingTests.Run);
+            Run(nameof(LoginTests), LoginTests.Run);
             if (args.Length != 0)
             {
                 try { Scan(); }

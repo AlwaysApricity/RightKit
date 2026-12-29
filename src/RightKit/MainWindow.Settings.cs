@@ -12,12 +12,60 @@ public sealed partial class MainWindow
 {
     private void Settings()
     {
-        var stack = Stack(spacing: 14);
+        var stack = Stack(spacing: 12);
+        var resident = Stack(spacing: compact ? 5 : 9);
+        stack.Children.Add(Text(T("Resident"), 19, true));
+        ToggleSwitch Toggle(string label, bool on, Action<bool> handler)
+        {
+            var control = new ToggleSwitch
+            {
+                IsOn = on, OnContent = T("Enabled"), OffContent = T("Disabled"),
+                MinWidth = 119
+            };
+            AutomationProperties.SetName(control, T(label));
+            control.Toggled += (_, _) =>
+            {
+                Notice.IsOpen = false;
+                Attempt(() => handler(control.IsOn));
+                Navigate("Settings");
+            };
+            return control;
+        }
+
+        resident.Children.Add(SettingRow("\uE962", T("DefaultDirect"), T("DefaultDirectHint"),
+            Toggle("DefaultDirect", prefs.DefaultDirect, SetDefaultDirect)));
+        resident.Children.Add(Rule());
+        var state = LoginStatus.Conflict;
+        bool readable = Attempt(() => state = login.Status);
+        var loginHint = !readable ? T("LoginError") : state switch
+        {
+            LoginStatus.Moved => T("LoginMoved"),
+            LoginStatus.Disabled => T("LoginDisabled"),
+            LoginStatus.Conflict => T("LoginConflict"),
+            _ => T("LoginHint")
+        };
+        var loginControls = Stack(true, 12);
+        if (state == LoginStatus.Enabled)
+            loginControls.Children.Add(Btn("RestartInTray", () => ExitManager(true), "\uE72C"));
+        if (state is LoginStatus.Moved or LoginStatus.Disabled)
+            loginControls.Children.Add(Btn("LoginRemove", () => { SetLogin(false); Navigate("Settings"); }));
+        var loginSwitch = Toggle("Login", state == LoginStatus.Enabled, SetLogin);
+        loginSwitch.IsEnabled = readable && state is not (LoginStatus.Conflict or LoginStatus.Disabled);
+        loginControls.Children.Add(loginSwitch);
+        resident.Children.Add(SettingRow("\uE7E8", T("Login"), loginHint, loginControls));
+        resident.Children.Add(Rule());
+        var trayControls = Stack(true, 12);
+        if (prefs.MinimizeToTray)
+            trayControls.Children.Add(Btn("TrayExit", () => ExitManager(), "\uE7E8"));
+        trayControls.Children.Add(Toggle("Tray", prefs.MinimizeToTray, SetTrayMode));
+        resident.Children.Add(SettingRow("\uE896", T("Tray"), T("TrayHint"), trayControls));
+        stack.Children.Add(Card(resident, compact ? 15 : 20));
+
         var title = Text(T("Compatibility"), 19, true);
         title.Margin = new(0, 7, 0, 0);
         stack.Children.Add(title);
 
-        var details = Stack(spacing: 15);
+        var details = Stack(spacing: compact ? 6 : 10);
         var status = Stack(true, 9);
         status.Children.Add(Icon("\uE73E", 15, Teal));
         status.Children.Add(Text(T(direct == null ? "Keep" : "DirectOn"), 14, true, Teal));
@@ -27,18 +75,18 @@ public sealed partial class MainWindow
             VerticalAlignment = VerticalAlignment.Center, Child = status
         }));
         details.Children.Add(Rule());
+        details.Children.Add(SettingRow("\uE962", T("Direct"), T("DirectHint"),
+            Btn(direct == null ? "StartDirect" : "StopDirect", SwitchDirect, "\uE7E8", direct == null)));
+        details.Children.Add(Rule());
         var installed = tools.Count == 0 ? T("NoTools") :
             string.Join("   ·   ", tools.Select(tool => $"{tool.Name}  {tool.Version}".TrimEnd()));
         details.Children.Add(SettingRow("\uE770", installed, tools.Count == 0 ? "" : T("Detected"),
             Btn("Refresh", Detect, "\uE72C")));
-        details.Children.Add(Rule());
-        details.Children.Add(SettingRow("\uE962", T("Direct"), T("DirectHint"),
-            Btn(direct == null ? "StartDirect" : "StopDirect", SwitchDirect, "\uE7E8", direct == null)));
 
         // This is an optional verb, not a replacement for the shell's popup.
         var enabled = editor.Current.Layout.Launcher.Length != 0;
         var changed = editor.Current.Layout.Launcher != editor.Applied.Launcher;
-        var launcherName = $"{T("RightKit")}   ·   {T(enabled ? "Enabled" : "Disabled")}";
+        var launcherName = $"{T("ClassicShortcut")}   ·   {T(enabled ? "Enabled" : "Disabled")}";
         if (changed) launcherName += $"   ·   {T("ChangeList")}";
         var registration = Btn(enabled ? "DisableLauncher" : "EnableLauncher",
             () => CommitEdit(() => editor.SetLauncher(enabled ? "" : Environment.ProcessPath!)),
@@ -62,6 +110,7 @@ public sealed partial class MainWindow
                 prefs.Language = chosen;
                 if (!Attempt(prefs.Save)) prefs.Language = previous;
                 lang = new(prefs.Language);
+                UpdateTray();
                 Navigate("Settings");
             });
         choices.Width = narrow ? 208 : 259;

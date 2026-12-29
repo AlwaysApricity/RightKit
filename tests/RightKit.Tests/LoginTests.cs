@@ -1,0 +1,158 @@
+using Microsoft.Win32;
+using RightKit.Core;
+
+namespace RightKit.Tests;
+
+internal static class LoginTests
+{
+    public static void Run()
+    {
+        PreferencesRoundTrip();
+        ManagerRouting();
+        TrayCallbacks();
+        // All paths, including StartupApproved, are relative to an isolated
+        // registry subtree. The test never registers an actual startup entry.
+        string path = @"Software\RightKit.LoginTests." + Guid.NewGuid().ToString("N");
+        using (var prior = Registry.CurrentUser.OpenSubKey(path))
+            Check(prior == null, "unexpected fixture collision");
+        var root = Registry.CurrentUser.CreateSubKey(path);
+        try { using (root) Exercise(root); }
+        finally { Registry.CurrentUser.DeleteSubKeyTree(path); }
+        using var remaining = Registry.CurrentUser.OpenSubKey(path);
+        Check(remaining == null, "temporary registry subtree removed");
+    }
+
+    private static void TrayCallbacks()
+    {
+        var input = new TrayInput();
+        const uint id = TrayInput.IconId;
+        static nint Pack(uint message) => (nint)((id << 16) | message);
+        Check(input.Read(true, 0, Pack(0x202), 10) == TrayInput.Command.Open, "left click opens manager");
+        Check(input.Read(true, 0, Pack(0x400), 20) == TrayInput.Command.Ignore, "deduplicate selection");
+        Check(input.Read(true, 0, Pack(0x401), 200) == TrayInput.Command.Open, "keyboard selection");
+        Check(input.Read(true, 0, Pack(0x7b), 205) == TrayInput.Command.Menu, "right click opens menu");
+        Check(input.Read(true, id, 0x202, 400) == TrayInput.Command.Ignore, "reject wrong icon id");
+        Check(input.Read(false, id, 0x202, 500) == TrayInput.Command.Open, "legacy activation");
+        Check(input.Read(false, id, 0x205, 510) == TrayInput.Command.Menu, "legacy context menu");
+        Check(input.Read(false, id + 1, 0x205, 520) == TrayInput.Command.Ignore, "another icon");
+    }
+
+    private static void PreferencesRoundTrip()
+    {
+        var temp = Directory.CreateTempSubdirectory("RightKit-preferences-");
+        try
+        {
+            var file = Path.Combine(temp.FullName, "preferences.json");
+            var errors = new List<Exception>();
+            Preferences Read() => Preferences.Load(temp.FullName, errors.Add);
+            var prefs = Read();
+            Check(!prefs.DefaultDirect && !prefs.MinimizeToTray, "first launch preserves system behavior");
+            File.WriteAllText(file, """{"Language":"zh-Hant","Instant":true}""");
+            prefs = Read();
+            Check(!prefs.DefaultDirect && !prefs.MinimizeToTray && prefs.Instant && prefs.Language == "zh-Hant",
+                "upgrade respects old settings");
+            prefs.MinimizeToTray = prefs.DefaultDirect = true;
+            prefs.Save();
+            var loaded = Read();
+            Check(loaded.DefaultDirect && loaded.MinimizeToTray && loaded.Instant && loaded.Language == "zh-Hant",
+                "background settings persist independently of language");
+            loaded.MinimizeToTray = false;
+            loaded.Save();
+            Check(Read() is { DefaultDirect: true, MinimizeToTray: false } && errors.Count == 0,
+                "changing tray preference does not disable the default menu");
+            File.WriteAllText(file, "{");
+            Check(Read() is { DefaultDirect: false, MinimizeToTray: false } && errors.Count == 1,
+                "malformed settings recover with system menu and visible manager");
+        }
+        finally { temp.Delete(true); }
+    }
+
+    private static void ManagerRouting()
+    {
+        string name = @"Local\RightKit.Tests." + Guid.NewGuid().ToString("N");
+        using var raised = new AutoResetEvent(false);
+        using (var instance = ManagerInstance.Acquire(true, name)!)
+        {
+            Check(ManagerInstance.Acquire(true, name) == null, "no second manager at login");
+            instance.Listen(() => raised.Set());
+            Check(!raised.WaitOne(80), "duplicate login command cannot open the manager");
+            Check(ManagerInstance.Acquire(false, name) == null && raised.WaitOne(2000), "manual launch restores manager");
+            Check(ManagerInstance.Acquire(false, name) == null && raised.WaitOne(2000), "repeated manual launch");
+        }
+        using var fresh = ManagerInstance.Acquire(false, name);
+        Check(fresh != null, "clean shutdown releases manager");
+    }
+
+    private static void Exercise(RegistryKey root)
+    {
+        const string app = @"D:\工具 文件夹\RightKit.exe";
+        const string name = "RightKit";
+        var startup = new LoginStartup(app, root);
+        Check(startup.Status == LoginStatus.Off, "missing key");
+        startup.SetEnabled(false);
+        Check(root.SubKeyCount == 0, "disabling absent entry creates no keys");
+        startup.SetEnabled(true);
+        startup.SetEnabled(true);
+        using var run = root.OpenSubKey(LoginStartup.Run, writable: true)!;
+        object? Value() => run.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+        string expected = $"\"{app}\" --startup";
+        Check(run.ValueCount == 1 && run.GetValueKind(name) == RegistryValueKind.String &&
+            Equals(Value(), expected) && startup.Status == LoginStatus.Enabled, "quoted Unicode path");
+        Check(new LoginStartup(app.ToLowerInvariant(), root).Status == LoginStatus.Enabled, "path case");
+        run.SetValue("Unrelated", "untouched");
+
+        var moved = new LoginStartup(@"D:\RightKit 新版\RightKit.exe", root);
+        Check(moved.Status == LoginStatus.Moved && Equals(Value(), expected), "move detection is read-only");
+        moved.SetEnabled(true);
+        Check(moved.Status == LoginStatus.Enabled && startup.Status == LoginStatus.Moved, "repair moved entry");
+        startup.SetEnabled(false);
+        startup.SetEnabled(false);
+        Check(Value() == null && Equals(run.GetValue("Unrelated"), "untouched"), "only our entry removed");
+
+        foreach (var other in new[] { "", "RightKit.exe --startup", "\"C:\\Other.exe\" --startup",
+                     $"\"{app}\" --startup --extra", $"\"C:\\Other.exe\" \"{app}\" --startup" })
+        {
+            run.SetValue(name, other);
+            Check(startup.Status == LoginStatus.Conflict, "foreign command");
+            Throws<InvalidOperationException>(() => startup.SetEnabled(true));
+            Throws<InvalidOperationException>(() => startup.SetEnabled(false));
+            Check(Equals(Value(), other), "foreign command retained");
+        }
+        run.SetValue(name, expected, RegistryValueKind.ExpandString);
+        Check(startup.Status == LoginStatus.Conflict, "expandable value");
+        run.SetValue(name, 9, RegistryValueKind.DWord);
+        Throws<InvalidOperationException>(() => startup.SetEnabled(false));
+        Check(Equals(Value(), 9), "foreign type retained");
+        run.DeleteValue(name);
+        var longPath = new LoginStartup(@"C:\" + new string('a', 240) + @"\RightKit.exe", root);
+        Throws<PathTooLongException>(() => longPath.SetEnabled(true));
+        Check(Value() == null, "oversized command refused");
+
+        using var approval = root.CreateSubKey(LoginStartup.Approved);
+        foreach (byte state in new byte[] { 2, 3, 6, 7, 8, 9 })
+        {
+            byte[] original = new byte[12];
+            original[0] = state;
+            approval.SetValue(name, original);
+            startup.SetEnabled(true);
+            startup.SetEnabled(true);
+            Check(startup.Status == (state is 3 or 7 or 9 ? LoginStatus.Disabled : LoginStatus.Enabled),
+                "respect Windows startup preference");
+            startup.SetEnabled(false);
+            Check(startup.Status == LoginStatus.Off && approval.GetValue(name) is byte[] after &&
+                original.SequenceEqual(after), "Windows startup preference preserved");
+        }
+    }
+
+    private static void Check(bool ok, string description)
+    {
+        if (!ok) throw new Exception("Login test: " + description);
+    }
+
+    private static void Throws<T>(Action action) where T : Exception
+    {
+        try { action(); }
+        catch (T) { return; }
+        throw new Exception("Expected " + typeof(T).Name);
+    }
+}

@@ -161,7 +161,7 @@
   <data name="CopyCheck" xml:space="preserve"><value>Check the program, arguments and affected locations. The original stays visible by default.</value></data>
   <data name="Direct" xml:space="preserve"><value>Open on right-click</value></data>
   <data name="DirectOn" xml:space="preserve"><value>Direct menu active</value></data>
-  <data name="DirectHint" xml:space="preserve"><value>Use the applied layout in Explorer and on the desktop until you close the editor. Shift + right-click opens the original menu.</value></data>
+  <data name="DirectHint" xml:space="preserve"><value>Switch menus for this session only. The default above applies on the next launch.</value></data>
   <data name="Bypass" xml:space="preserve"><value>Shift + right-click or an unrecognized selection uses the original menu.</value></data>
   <data name="BypassShort" xml:space="preserve"><value>Shift + right-click for system menu</value></data>
   <data name="StartDirect" xml:space="preserve"><value>Enable for session</value></data>
@@ -193,4 +193,23 @@
   <data name="GroupDrop" xml:space="preserve"><value>Drop in the middle to group or at the edges to reorder</value></data>
   <data name="DragApps" xml:space="preserve"><value>Drag apps to reorder or group</value></data>
   <data name="CLSID" xml:space="preserve"><value>Class identifier (CLSID)</value></data>
+  <data name="Resident" xml:space="preserve"><value>Startup and tray</value></data>
+  <data name="DefaultDirect" xml:space="preserve"><value>Use RightKit menu by default</value></data>
+  <data name="DefaultDirectHint" xml:space="preserve"><value>Use the applied layout now and on every launch. Shift + right-click opens the original menu.</value></data>
+  <data name="Login" xml:space="preserve"><value>Start at sign-in</value></data>
+  <data name="LoginHint" xml:space="preserve"><value>Start in the tray when you sign in to Windows. Turn this off before moving the app.</value></data>
+  <data name="LoginError" xml:space="preserve"><value>Could not access your startup entry. Check the app folder and your permissions.</value></data>
+  <data name="LoginDisabled" xml:space="preserve"><value>Windows disabled RightKit at sign-in. You can enable it under Startup apps in Task Manager.</value></data>
+  <data name="LoginMoved" xml:space="preserve"><value>Another RightKit folder is registered. Turn this on to use this copy, or remove the old entry.</value></data>
+  <data name="LoginConflict" xml:space="preserve"><value>Another command uses this startup name. It has been left unchanged.</value></data>
+  <data name="LoginRemove" xml:space="preserve"><value>Remove entry</value></data>
+  <data name="RestartInTray" xml:space="preserve"><value>Restart in tray</value></data>
+  <data name="Tray" xml:space="preserve"><value>Minimize to tray</value></data>
+  <data name="TrayHint" xml:space="preserve"><value>Minimizing or closing the window keeps RightKit running. Click the tray icon to reopen it, or right-click to switch menus or exit.</value></data>
+  <data name="TrayError" xml:space="preserve"><value>The tray icon is unavailable. The manager will stay visible. Launch RightKit again to restore it.</value></data>
+  <data name="TrayOpen" xml:space="preserve"><value>Open RightKit</value></data>
+  <data name="TrayExit" xml:space="preserve"><value>Exit RightKit</value></data>
+  <data name="TraySystem" xml:space="preserve"><value>System menu</value></data>
+  <data name="TrayDirect" xml:space="preserve"><value>Direct menu</value></data>
+  <data name="ClassicShortcut" xml:space="preserve"><value>RightKit shortcut in the Classic menu</value></data>
 </root>

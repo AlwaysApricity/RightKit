@@ -8,5 +8,8 @@
   <ItemGroup>
     <ProjectReference Include="../../src/RightKit.Core/RightKit.Core.csproj" />
     <Compile Include="../../src/RightKit/DirectMenuRequest.cs" Link="DirectMenuRequest.cs" />
+    <Compile Include="../../src/RightKit/Preferences.cs" Link="Preferences.cs" />
+    <Compile Include="../../src/RightKit/ManagerInstance.cs" Link="ManagerInstance.cs" />
+    <Compile Include="../../src/RightKit/TrayInput.cs" Link="TrayInput.cs" />
   </ItemGroup>
 </Project>

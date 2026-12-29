@@ -161,7 +161,7 @@
   <data name="CopyCheck" xml:space="preserve"><value>请确认程序、参数和影响范围。原入口默认保留。</value></data>
   <data name="Direct" xml:space="preserve"><value>直接右键弹出</value></data>
   <data name="DirectOn" xml:space="preserve"><value>RightKit 直接右键已开启</value></data>
-  <data name="DirectHint" xml:space="preserve"><value>仅本次运行生效。桌面或资源管理器中直接显示已应用的 RightKit 布局。按住 Shift 再右键使用原菜单。关闭管理器后自动停止。</value></data>
+  <data name="DirectHint" xml:space="preserve"><value>只切换本次运行的菜单。下次启动仍使用上方的默认设置。</value></data>
   <data name="Bypass" xml:space="preserve"><value>按住 Shift 再右键使用原菜单。无法确认选区时保留原菜单。</value></data>
   <data name="BypassShort" xml:space="preserve"><value>Shift + 右键用原菜单</value></data>
   <data name="StartDirect" xml:space="preserve"><value>本次启用</value></data>
@@ -193,4 +193,23 @@
   <data name="GroupDrop" xml:space="preserve"><value>把命令拖到分组中间可移入，拖到上下边缘可排序</value></data>
   <data name="DragApps" xml:space="preserve"><value>拖动软件排序或移入分组</value></data>
   <data name="CLSID" xml:space="preserve"><value>类标识符 (CLSID)</value></data>
+  <data name="Resident" xml:space="preserve"><value>启动与托盘</value></data>
+  <data name="DefaultDirect" xml:space="preserve"><value>默认使用 RightKit 菜单</value></data>
+  <data name="DefaultDirectHint" xml:space="preserve"><value>立即生效，每次启动自动使用已应用的布局。按住 Shift 再右键使用原菜单。</value></data>
+  <data name="Login" xml:space="preserve"><value>登录时启动</value></data>
+  <data name="LoginHint" xml:space="preserve"><value>登录 Windows 后在托盘运行。移动便携目录前请先关闭此选项。</value></data>
+  <data name="LoginError" xml:space="preserve"><value>无法访问当前用户的启动项。请检查便携目录和写入权限。</value></data>
+  <data name="LoginDisabled" xml:space="preserve"><value>Windows 已禁用 RightKit 启动项。可在任务管理器的「启动应用」中重新启用。</value></data>
+  <data name="LoginMoved" xml:space="preserve"><value>启动项指向另一个 RightKit 目录。开启可改为当前目录，也可移除旧启动项。</value></data>
+  <data name="LoginConflict" xml:space="preserve"><value>同名启动项属于其他命令，已保留原设置。</value></data>
+  <data name="LoginRemove" xml:space="preserve"><value>移除启动项</value></data>
+  <data name="RestartInTray" xml:space="preserve"><value>重启到托盘</value></data>
+  <data name="Tray" xml:space="preserve"><value>最小化到托盘</value></data>
+  <data name="TrayHint" xml:space="preserve"><value>最小化或关闭窗口时，RightKit 继续运行。单击托盘图标恢复，右键可切换菜单或退出。</value></data>
+  <data name="TrayError" xml:space="preserve"><value>托盘图标不可用，管理器已保持打开。可重新运行 RightKit 恢复窗口。</value></data>
+  <data name="TrayOpen" xml:space="preserve"><value>打开 RightKit</value></data>
+  <data name="TrayExit" xml:space="preserve"><value>完全退出</value></data>
+  <data name="TraySystem" xml:space="preserve"><value>系统菜单</value></data>
+  <data name="TrayDirect" xml:space="preserve"><value>独立菜单</value></data>
+  <data name="ClassicShortcut" xml:space="preserve"><value>经典菜单中的 RightKit 入口</value></data>
 </root>

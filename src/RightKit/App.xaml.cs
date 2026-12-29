@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.UI.Xaml;
 using RightKit.Core;
 
@@ -9,6 +8,7 @@ public partial class App : Application
     internal static readonly string DataPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RightKit");
     private Window? window;
+    private ManagerInstance? instance;
 
     public App()
     {
@@ -28,7 +28,7 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        var prefs = Preferences.Load();
+        var prefs = Preferences.Load(DataPath, Log);
         var store = new TransactionStore(DataPath);
         var cli = Environment.GetCommandLineArgs();
         try
@@ -49,13 +49,42 @@ public partial class App : Application
             }
             else
             {
-                window = new MainWindow(store, prefs);
+                bool signIn = cli is [_, "--startup"];
+                // An old Run command must not reactivate a previous portable
+                // copy after the user has moved or disabled the startup item.
+                if (signIn && new LoginStartup(Environment.ProcessPath!).Status != LoginStatus.Enabled)
+                {
+                    Exit();
+                    return;
+                }
+                instance = ManagerInstance.Acquire(signIn);
+                if (instance == null) { Exit(); return; }
+                var manager = new MainWindow(store, prefs);
+                window = manager;
+                var queue = manager.DispatcherQueue;
+                instance.Listen(() =>
+                {
+                    // Another copy may be starting just as the UI thread exits.
+                    try
+                    {
+                        queue.TryEnqueue(() =>
+                        {
+                            try { manager.ShowManager(); }
+                            catch (Exception error) { Log(error); }
+                        });
+                    }
+                    catch (Exception error) { Log(error); }
+                });
+                manager.Closed += (_, _) => instance?.Dispose();
+                manager.BeginSession(signIn);
+                return;
             }
             window.Activate();
         }
         catch (Exception e)
         {
             Log(e);
+            instance?.Dispose();
             window = new Window
             {
                 Title = "RightKit",
@@ -66,29 +95,5 @@ public partial class App : Application
             };
             window.Activate();
         }
-    }
-}
-
-internal sealed class Preferences
-{
-    public string Language { get; set; } = "";
-    public bool Instant { get; set; }
-    private static string FilePath => Path.Combine(App.DataPath, "preferences.json");
-    internal static Preferences Load()
-    {
-        try { return File.Exists(FilePath) ? JsonSerializer.Deserialize<Preferences>(File.ReadAllText(FilePath)) ?? new() : new(); }
-        catch (Exception error) when (error is IOException or JsonException or UnauthorizedAccessException)
-        {
-            App.Log(error);
-            return new();
-        }
-    }
-
-    internal void Save()
-    {
-        Directory.CreateDirectory(App.DataPath);
-        var temp = FilePath + "." + Guid.NewGuid().ToString("N");
-        File.WriteAllText(temp, JsonSerializer.Serialize(this));
-        File.Move(temp, FilePath, true);
     }
 }

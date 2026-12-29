@@ -161,7 +161,7 @@
   <data name="CopyCheck" xml:space="preserve"><value>請確認程式、參數和影響範圍。預設保留原始項目。</value></data>
   <data name="Direct" xml:space="preserve"><value>直接按右鍵開啟</value></data>
   <data name="DirectOn" xml:space="preserve"><value>RightKit 直接開啟已啟用</value></data>
-  <data name="DirectHint" xml:space="preserve"><value>僅在本次執行期間生效。在桌面或檔案總管直接顯示已套用的 RightKit 配置。按住 Shift 再按右鍵可使用原選單。關閉管理器後自動停止。</value></data>
+  <data name="DirectHint" xml:space="preserve"><value>只切換這次執行的選單。下次啟動仍會使用上方的預設值。</value></data>
   <data name="Bypass" xml:space="preserve"><value>按住 Shift 再按右鍵可開啟原選單。無法確認選取範圍時保留原選單。</value></data>
   <data name="BypassShort" xml:space="preserve"><value>Shift + 右鍵開啟原選單</value></data>
   <data name="StartDirect" xml:space="preserve"><value>本次啟用</value></data>
@@ -193,4 +193,23 @@
   <data name="GroupDrop" xml:space="preserve"><value>將命令拖至群組中央可移入，拖至上下邊緣可排序</value></data>
   <data name="DragApps" xml:space="preserve"><value>拖曳軟體排序或移入群組</value></data>
   <data name="CLSID" xml:space="preserve"><value>類別識別碼 (CLSID)</value></data>
+  <data name="Resident" xml:space="preserve"><value>啟動與系統匣</value></data>
+  <data name="DefaultDirect" xml:space="preserve"><value>預設使用 RightKit 選單</value></data>
+  <data name="DefaultDirectHint" xml:space="preserve"><value>立即生效，每次啟動會自動使用已套用的配置。按住 Shift 再按右鍵可使用原選單。</value></data>
+  <data name="Login" xml:space="preserve"><value>登入時啟動</value></data>
+  <data name="LoginHint" xml:space="preserve"><value>登入 Windows 後在系統匣執行。移動可攜版資料夾前請先關閉此選項。</value></data>
+  <data name="LoginError" xml:space="preserve"><value>無法存取目前使用者的啟動項目。請檢查可攜版資料夾及寫入權限。</value></data>
+  <data name="LoginDisabled" xml:space="preserve"><value>Windows 已停用 RightKit 啟動項目。可在工作管理員的「啟動應用程式」中重新啟用。</value></data>
+  <data name="LoginMoved" xml:space="preserve"><value>啟動項目指向另一個 RightKit 資料夾。開啟可改用目前的資料夾，也可移除舊項目。</value></data>
+  <data name="LoginConflict" xml:space="preserve"><value>同名啟動項目屬於其他命令，已保留原設定。</value></data>
+  <data name="LoginRemove" xml:space="preserve"><value>移除啟動項目</value></data>
+  <data name="RestartInTray" xml:space="preserve"><value>重新啟動至系統匣</value></data>
+  <data name="Tray" xml:space="preserve"><value>最小化至系統匣</value></data>
+  <data name="TrayHint" xml:space="preserve"><value>最小化或關閉視窗時，RightKit 會繼續執行。按一下系統匣圖示還原，按右鍵可切換選單或結束。</value></data>
+  <data name="TrayError" xml:space="preserve"><value>系統匣圖示無法使用，管理器將保持開啟。可重新執行 RightKit 還原視窗。</value></data>
+  <data name="TrayOpen" xml:space="preserve"><value>開啟 RightKit</value></data>
+  <data name="TrayExit" xml:space="preserve"><value>完全結束</value></data>
+  <data name="TraySystem" xml:space="preserve"><value>系統選單</value></data>
+  <data name="TrayDirect" xml:space="preserve"><value>獨立選單</value></data>
+  <data name="ClassicShortcut" xml:space="preserve"><value>傳統選單中的 RightKit 項目</value></data>
 </root>

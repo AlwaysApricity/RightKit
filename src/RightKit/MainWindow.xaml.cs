@@ -56,17 +56,28 @@ public sealed partial class MainWindow : Window
             p.PreferredMinimumWidth = Math.Min(width, (int)(845 * dpi));
             p.PreferredMinimumHeight = Math.Min(height, (int)(560 * dpi));
         }
-        Root.Loaded += (_, _) => { Navigate("Editor"); Detect(); };
-        Closed += (_, _) => StopDirect();
+        Root.Loaded += (_, _) => { Navigate(screen); Detect(); };
+        Closed += (_, _) =>
+        {
+            closing = true;
+            StopDirect();
+            tray?.Dispose();
+            tray = null;
+        };
         Root.SizeChanged += (_, _) => { if (Root.IsLoaded && Resize()) Navigate(screen); };
         AppWindow.Closing += (_, args) =>
         {
-            if (closing || !editor.Dirty) return;
-            args.Cancel = true;
-            DispatcherQueue.TryEnqueue(async () =>
+            if (closing) return;
+            if (prefs.MinimizeToTray)
             {
-                if (await ResolveDraft()) { closing = true; Close(); }
-            });
+                args.Cancel = true;
+                if (EnsureTray()) HideManager();
+                else DispatcherQueue.TryEnqueue(TrayUnavailable);
+                return;
+            }
+            if (!editor.Dirty && !busy) return;
+            args.Cancel = true;
+            DispatcherQueue.TryEnqueue(() => ExitManager());
         };
         Shortcut(VirtualKey.Z, true, () => { if (editor.Dirty) { editor.Undo(); Navigate("Editor"); } });
         Shortcut(VirtualKey.Y, true, () => { editor.Redo(); Navigate("Editor"); });

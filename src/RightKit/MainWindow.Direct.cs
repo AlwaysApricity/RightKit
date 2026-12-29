@@ -1,5 +1,3 @@
-using Microsoft.UI.Windowing;
-using Microsoft.UI.Xaml;
 using RightKit.Core;
 using Windows.Graphics;
 
@@ -13,29 +11,38 @@ public sealed partial class MainWindow
 
     private void SwitchDirect()
     {
-        if (direct != null) StopDirect();
-        else
-        {
-            var queue = DispatcherQueue;
-            try
-            {
-                direct = new DirectMenuSession((target, point, ready) =>
-                    queue.TryEnqueue(() => OpenDirect(target, point, ready)), popup =>
-                    queue.TryEnqueue(() =>
-                    {
-                        // HWND values can be recycled while a dismissal is queued.
-                        if (ReferenceEquals(popup, registration)) activePopup?.Dismiss();
-                    }));
-            }
-            catch (Exception error)
-            {
-                App.Log(error);
-                Alert(T("DirectError"), true);
-                return;
-            }
-        }
         Notice.IsOpen = false;
-        Navigate(screen);
+        if (direct != null) StopDirect();
+        else if (!StartDirect())
+        {
+            ShowManager();
+            return;
+        }
+        UpdateTray();
+        RefreshSessionStatus();
+    }
+
+    private bool StartDirect()
+    {
+        if (direct != null) return true;
+        var queue = DispatcherQueue;
+        try
+        {
+            direct = new DirectMenuSession((target, point, ready) =>
+                queue.TryEnqueue(() => OpenDirect(target, point, ready)), popup =>
+                queue.TryEnqueue(() =>
+                {
+                    // HWND values can be recycled while a dismissal is queued.
+                    if (ReferenceEquals(popup, registration)) activePopup?.Dismiss();
+                }));
+            return true;
+        }
+        catch (Exception error)
+        {
+            App.Log(error);
+            Alert(T("DirectError"), true);
+            return false;
+        }
     }
 
     private void StopDirect()
@@ -58,10 +65,9 @@ public sealed partial class MainWindow
                 scene = target.Scene;
                 surface = Surface.RightKit;
                 ResetSelection();
-                Navigate("Editor");
-                if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } p)
-                    p.Restore();
-                Activate();
+                screen = "Editor";
+                ShowManager();
+                if (Root.IsLoaded) Navigate("Editor");
             }
             pending = new PopupWindow(editor.Applied, lang, target.Scene, target.Paths, point, EditTarget);
             var popup = new DirectMenuSession.Popup(WinRT.Interop.WindowNative.GetWindowHandle(pending));

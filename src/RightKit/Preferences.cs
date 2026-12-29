@@ -1,0 +1,46 @@
+using System.Text.Json;
+
+namespace RightKit;
+
+internal sealed class Preferences
+{
+    public string Language { get; set; } = "";
+    public bool Instant { get; set; }
+    public bool DefaultDirect { get; set; }
+    public bool MinimizeToTray { get; set; }
+
+    private string _directory = "";
+
+    public static Preferences Load(string directory, Action<Exception> log)
+    {
+        Preferences? result = null;
+        var path = Path.Combine(directory, "preferences.json");
+        try
+        {
+            if (File.Exists(path)) result = JsonSerializer.Deserialize<Preferences>(File.ReadAllText(path));
+        }
+        catch (Exception error) when (error is IOException or JsonException or UnauthorizedAccessException)
+        {
+            log(error);
+        }
+        result ??= new();
+        result._directory = directory;
+        return result;
+    }
+
+    public void Save()
+    {
+        Directory.CreateDirectory(_directory);
+        var path = Path.Combine(_directory, "preferences.json");
+        var temp = path + "." + Guid.NewGuid().ToString("N");
+        try
+        {
+            File.WriteAllText(temp, JsonSerializer.Serialize(this));
+            File.Move(temp, path, true);
+        }
+        finally
+        {
+            if (File.Exists(temp)) File.Delete(temp);
+        }
+    }
+}
