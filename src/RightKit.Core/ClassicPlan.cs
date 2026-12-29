@@ -14,6 +14,7 @@ public static partial class ClassicMenus
 
     public static IReadOnlyList<RegistryEdit> Plan(MenuEntry original, MenuEntry updated)
     {
+        if (original.ExternalDisabled || updated.ExternalDisabled) throw new InvalidOperationException(original.Source);
         if (original.Id != updated.Id || original.Kind != updated.Kind ||
             original.Surface != Surface.Classic || updated.Surface != original.Surface ||
             original.Scene != updated.Scene || original.Source != updated.Source ||

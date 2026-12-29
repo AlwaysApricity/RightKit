@@ -98,12 +98,17 @@ public static partial class ClassicMenus
         using var machine = Registry.LocalMachine.OpenSubKey(Classes + relative);
         string label = Resolve(Read(key, "MUIVerb"), Resolve(Read(key), verb));
         bool hidden = key.GetValue("LegacyDisable") != null;
+        // A user override cannot restore a machine-level disablement. Do
+        // not offer partial edits to a command another tool has switched off.
+        bool externallyDisabled = hidden && machine?.GetValue("LegacyDisable") != null &&
+            (command.Length > 0 && !IsSystemExecutable(command) ||
+             Guid.TryParse(Read(key, "ExplorerCommandHandler"), out _));
         var caps = Capability.None;
         // An allowlisted state provider can retain its own availability check.
         // Never turn arbitrary DLL-backed commands into static shortcuts.
         bool oink = IgnoreCase.Equals(verb, OinkVerb);
         bool supported = oink && IsOinkRegistration(scene, root, key, action, command);
-        if (scene is not (Scene.Mixed or Scene.Multi) && EditableClass(root)
+        if (!externallyDisabled && scene is not (Scene.Mixed or Scene.Multi) && EditableClass(root)
             && IsEditableVerb(verb) && command.Length > 0
             && key.GetValue("ExplorerCommandHandler") == null
             && (supported || !oink && key.GetValue("CommandStateHandler") == null)
@@ -122,7 +127,7 @@ public static partial class ClassicMenus
             Name = MenuLabel(label),
             Kind = EntryKind.Static, Scene = scene, Extension = ext, Caps = caps,
             Source = ((user?.OpenSubKeyExists("command") == true || machine == null) ? @"HKCU\" : @"HKLM\") + Classes + relative,
-            Command = command, Icon = Read(key, "Icon"), Hidden = hidden,
+            Command = command, Icon = Read(key, "Icon"), Hidden = hidden, ExternalDisabled = externallyDisabled,
             CommandStateHandler = supported ? OinkHandler : "",
             Clsid = Read(key, "ExplorerCommandHandler"), Locations = Locations(root)
         };
@@ -148,7 +153,7 @@ public static partial class ClassicMenus
                 if (!Guid.TryParse(name, out var id))
                 {
                     string value = Text(Registry.ClassesRoot, path + "\\" + name);
-                    if (!Guid.TryParse(value, out id))
+                    if (name.EndsWith("-}", StringComparison.Ordinal) || !Guid.TryParse(value, out id))
                     {
                         if (!TryDisabledHandler(name, value, out id)) continue;
                         target = disabled;
@@ -160,25 +165,13 @@ public static partial class ClassicMenus
         }
         var result = new List<MenuEntry>();
         var states = ModernMenus.ReadBlocks(map.Keys.Select(id => id.ToString("B")));
-        // A normal registration anywhere in the scanned classes takes precedence.
-        // Never use a reconstructed identifier to read or change the Blocked value.
-        foreach (var (clsid, refs) in map.Concat(disabled.Where(pair => !map.ContainsKey(pair.Key))))
+        foreach (var (clsid, refs) in map)
         {
-            var matches = refs.Where(r => roots.Contains(r.Root, IgnoreCase)).ToList();
-            if (scene == Scene.Mixed && matches.Count == 0 && refs.Any(r => r.Root == "*")
-                && refs.Any(r => r.Root is "Directory" or "Folder"))
-                matches.AddRange(refs.Where(r => r.Root == "*"));
-            if (matches.Count == 0) continue;
+            if (MatchHandler(scene, roots, refs) is not { } match) continue;
             string id = clsid.ToString("B").ToUpperInvariant();
-            var (root, name) = matches[0];
+            var (root, name) = match;
             string key = root + Handlers + "\\" + name;
             string lib = Environment.ExpandEnvironmentVariables(Text(Registry.ClassesRoot, $@"CLSID\{id}\InprocServer32")).Trim('"');
-            if (!map.ContainsKey(clsid))
-            {
-                var disabledRow = ReadDisabledHandler(clsid, lib, key, scene, ext, refs);
-                if (disabledRow != null) result.Add(disabledRow);
-                continue;
-            }
             string label = Guid.TryParse(name, out _) ? Text(Registry.ClassesRoot, $@"CLSID\{id}") : name.Trim();
             if (label.Length == 0) label = Text(Registry.ClassesRoot, key);
             if (label.Length == 0) label = id;
@@ -191,10 +184,36 @@ public static partial class ClassicMenus
                 Id = "handler:" + id, Kind = EntryKind.Handler, Scene = scene, Extension = ext,
                 Name = Resolve(label, name), Source = source, Icon = lib, Clsid = id,
                 Hidden = state.Hidden, Caps = eligible && state.Editable ? Capability.Block : Capability.None,
+                ExternalDisabled = state.Hidden && !state.Editable,
+                HandlerRegistrations = refs.Select(r => r.Root + Handlers + "\\" + r.Name).ToArray(),
                 Locations = refs.SelectMany(r => Locations(r.Root)).Distinct().ToArray()
             });
         }
+        // A wildcard handler can coexist with a disabled file-type registration.
+        // Suppress stale markers only where the same class is still registered.
+        foreach (var (clsid, refs) in disabled)
+        {
+            if (map.TryGetValue(clsid, out var active))
+                refs.RemoveAll(d => active.Any(a => IgnoreCase.Equals(a.Root, d.Root)));
+            if (MatchHandler(scene, roots, refs) is not { } match) continue;
+            var library = Text(Registry.ClassesRoot, $@"CLSID\{clsid:B}\InprocServer32");
+            var row = ReadDisabledHandler(clsid, Environment.ExpandEnvironmentVariables(library).Trim('"'),
+                match.Root + Handlers + "\\" + match.Name, scene, ext, refs);
+            if (row != null) result.Add(row);
+        }
         return result;
+    }
+
+    internal static (string Root, string Name)? MatchHandler(Scene scene, string[] roots,
+        List<(string Root, string Name)>? refs)
+    {
+        if (refs == null) return null;
+        foreach (var reference in refs)
+            if (roots.Contains(reference.Root, IgnoreCase)) return reference;
+        if (scene == Scene.Mixed && refs.Any(r => r.Root is "Directory" or "Folder"))
+            foreach (var reference in refs)
+                if (reference.Root == "*") return reference;
+        return null;
     }
 
     private static string[] Locations(string root) => root switch

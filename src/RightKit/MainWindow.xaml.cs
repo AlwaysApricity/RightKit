@@ -35,6 +35,10 @@ public sealed partial class MainWindow : Window
     private int generation;
     private IReadOnlyList<MenuEntry> rows = [];
     private IReadOnlyList<DetectedTool> tools = [];
+    private DetectedTool? huorong;
+    private IReadOnlyList<MenuEntry>? displayedInventory;
+    private bool recheckOnReturn;
+    private int activation;
     private Scope RootScope => new(scene, surface, scene == Scene.Extension ? extension : "");
     private Scope CurrentScope => InBranch ? RootScope with { Branch = trail[^1].Id } : RootScope;
     private bool FileScene => navigation.FileScene;
@@ -73,11 +77,20 @@ public sealed partial class MainWindow : Window
         Root.Loaded += (_, _) => { Navigate(screen); Detect(); };
         Activated += (_, args) =>
         {
-            if (args.WindowActivationState != WindowActivationState.Deactivated && !closing)
-                RefreshPopupStatus();
+            activation++;
+            if (args.WindowActivationState == WindowActivationState.Deactivated)
+            {
+                recheckOnReturn = !closing && !busy && huorong != null;
+                return;
+            }
+            if (recheckOnReturn)
+            {
+                recheckOnReturn = false;
+                CheckMenuChanges(activation);
+            }
+            if (!closing) RefreshPopupStatus();
             // Windows may change the startup permission while Settings is open.
-            if (args.WindowActivationState != WindowActivationState.Deactivated &&
-                Root.IsLoaded && !closing && !busy && screen == "Settings" && ReadLoginStatus() != displayedLogin)
+            if (Root.IsLoaded && !closing && !busy && screen == "Settings" && ReadLoginStatus() != displayedLogin)
                 Navigate("Settings");
         };
         Closed += (_, _) =>
@@ -167,18 +180,54 @@ public sealed partial class MainWindow : Window
     {
         try
         {
-            tools = await Task.Run(Compatibility.Detect);
+            var detected = await Task.Run(Compatibility.Detect);
+            huorong = detected.FirstOrDefault(t => t.Name == "Huorong");
+            tools = detected.Where(t => t.Name != "Huorong").ToArray();
             if (screen is "Settings" or "Appearance") Navigate(screen);
             else if (screen is "Editor" or "FindMenus") Footer();
         }
         catch (Exception e) { Fail(e); }
     }
 
-    private void Refresh()
+    private void InvalidateMenuViews()
     {
         snapshot = null;
         branchPreviews.Clear();
         inventory.Invalidate();
+    }
+
+    // Recheck on return to the manager, never on the Explorer popup path.
+    // Compare the raw inventory, not a preview overlaid with pending edits.
+    private async void CheckMenuChanges(int revision)
+    {
+        if (closing || busy || !Root.IsLoaded) return;
+        var token = pageRead?.Token ?? default;
+        try
+        {
+            await Task.Delay(250, token);
+            if (closing || busy || revision != activation || dragSource != null || token.IsCancellationRequested) return;
+            inventory.Invalidate();
+            if (displayedInventory is not { } previous || screen is not ("Editor" or "FindMenus")) return;
+            IReadOnlyList<MenuEntry> current;
+            if (screen == "FindMenus")
+            {
+                var result = await MenuSearch.ReadAsync(inventory, navigation.ShellExtension, token);
+                if (result.Unavailable.Count > 0) return;
+                current = result.Entries;
+            }
+            else current = await inventory.ReadAsync(ReadScope, token);
+            if (closing || busy || revision != activation || dragSource != null || token.IsCancellationRequested ||
+                !ReferenceEquals(previous, displayedInventory) || MenuInventory.SameEntries(previous, current)) return;
+            Navigate(screen);
+            if (editor.Dirty) Alert(T("ExternalDraft"), true);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex) { if (!closing && !token.IsCancellationRequested) Fail(ex); }
+    }
+
+    private void Refresh()
+    {
+        InvalidateMenuViews();
         Notice.IsOpen = false;
         if (!editor.Dirty) Attempt(editor.Reload);
         classicPopups.Configure(editor.Applied.ClassicPopups, refresh: true);
@@ -202,6 +251,7 @@ public sealed partial class MainWindow : Window
 
     private void Navigate(string next)
     {
+        displayedInventory = null;
         if (!prefs.MenuEnabled && next == "Appearance") next = "Settings";
         if (next == "Review" && screen != "Review") reviewReturn = screen;
         if (resultDraft != null && !ReferenceEquals(resultDraft, editor.Current))

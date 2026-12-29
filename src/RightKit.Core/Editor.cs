@@ -274,7 +274,7 @@ public sealed class Editor
     }
 
     public static bool CanBatchVisibility(MenuEntry item) =>
-        item is { Surface: Surface.Classic, Kind: EntryKind.Static, Clsid.Length: 0 } &&
+        item is { Surface: Surface.Classic, Kind: EntryKind.Static, Clsid.Length: 0, ExternalDisabled: false } &&
         item.Can(Capability.Hide) && !item.Can(Capability.Block);
 
     // Only selected, reversible classic verbs. A shared path is one write and
@@ -525,13 +525,7 @@ public sealed class Editor
         // Do not turn that into an edit to a legacy or empty layout file.
         if (updated != originalJson && updated == JsonSerializer.Serialize(applied)) updated = originalJson;
         ClassicMenus.VerifyStateBindings(Current, false);
-        foreach (var pair in Current.Changes.Values)
-        {
-            // A packaged class may have been upgraded or removed while the
-            // draft was open. Recheck ownership just before the transaction.
-            if (pair.Before.Kind == EntryKind.Packaged) ModernMenus.PlanBlock(pair.Before, pair.After.Hidden);
-            else ClassicMenus.Verify(pair, false);
-        }
+        foreach (var pair in Current.Changes.Values) ClassicMenus.Verify(pair, false);
         bool committed = store.Apply(JsonSerializer.Serialize(Current.Steps), originalJson, updated, Current.Writes, () =>
         {
             foreach (var pair in Current.Changes.Values) ClassicMenus.Verify(pair, true);

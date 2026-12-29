@@ -43,6 +43,23 @@ public sealed class MenuInventory
         }
     }
 
+    // Array properties of records compare by reference. Identical snapshots
+    // must not disturb selection, scroll position or typing on window return.
+    public static bool SameEntries(IReadOnlyList<MenuEntry> previous, IReadOnlyList<MenuEntry> current)
+    {
+        if (previous.Count != current.Count) return false;
+        for (var i = 0; i < current.Count; i++)
+        {
+            var a = previous[i];
+            var b = current[i];
+            if (!a.Locations.SequenceEqual(b.Locations) ||
+                !a.HandlerRegistrations.SequenceEqual(b.HandlerRegistrations) ||
+                a != (b with { Locations = a.Locations, HandlerRegistrations = a.HandlerRegistrations }))
+                return false;
+        }
+        return true;
+    }
+
     public async Task<IReadOnlyList<MenuEntry>> ReadAsync(Scope scope, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();

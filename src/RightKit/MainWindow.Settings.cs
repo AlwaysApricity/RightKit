@@ -99,6 +99,20 @@ public sealed partial class MainWindow
             SettingRow("\uE790", T("Mode"), T(direct == null ? "Coexist" : "Bypass"), badge),
             SettingRow("\uE770", installed, tools.Count == 0 ? "" : T("Detected"), Btn("Refresh", Detect, "\uE72C"))
         };
+        if (huorong != null)
+        {
+            var inspect = Btn("DisabledElsewhere", () =>
+            {
+                InvalidateMenuViews();
+                findSurface = 0;
+                findQuery = "";
+                findSelection = null;
+                findFilter = MenuFilter.ExternalDisabled;
+                Navigate("FindMenus");
+            }, "\uE721");
+            compatibility.Add(SettingRow("\uEA18", $"{T("HuorongManager")}  {huorong.Version}".TrimEnd(),
+                T("HuorongHint"), inspect));
+        }
         // A pre-existing classic shortcut is a separate, user-installed
         // registration. Keep its removal action available without adding one.
         var enabled = editor.Current.Layout.Launcher.Length != 0;

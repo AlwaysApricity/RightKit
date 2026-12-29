@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <root>
+  <data name="DisabledElsewhere" xml:space="preserve"><value>外部停用</value></data>
+  <data name="HuorongManager" xml:space="preserve"><value>火絨安全軟體 · 右鍵管理</value></data>
+  <data name="HuorongHint" xml:space="preserve"><value>從火絨切回時，RightKit 會檢查目前清單。可按 F5 重新掃描。外部停用項目可能來自不同工具。</value></data>
+  <data name="ExternalDraft" xml:space="preserve"><value>選單狀態已變更，已保留草稿。請檢查待套用項目，復原衝突的修改後再套用。</value></data>
   <data name="Desktop" xml:space="preserve"><value>桌面空白處</value></data>
   <data name="Background" xml:space="preserve"><value>資料夾空白處</value></data>
   <data name="Folder" xml:space="preserve"><value>選取的資料夾</value></data>
@@ -61,7 +65,7 @@
   <data name="Block" xml:space="preserve"><value>停用整個擴充功能</value></data>
   <data name="Unblock" xml:space="preserve"><value>重新啟用擴充功能</value></data>
   <data name="External" xml:space="preserve"><value>應用程式動態項目</value></data>
-  <data name="ExternalDisabled" xml:space="preserve"><value>此選單項目已由其他工具停用。請使用原工具重新啟用。</value></data>
+  <data name="ExternalDisabled" xml:space="preserve"><value>此項目已在 RightKit 外停用。請使用原軟體或管理工具復原，然後按 F5 重新掃描。</value></data>
   <data name="CoodeskerHelp" xml:space="preserve"><value>酷呆桌面會在選單開啟時加入這個項目。隱藏後，按住 Shift 在桌面空白處按右鍵可暫時顯示。</value></data>
   <data name="LiveEdit" xml:space="preserve"><value>整理動態子選單</value></data>
   <data name="LiveHint" xml:space="preserve"><value>規則僅在 RightKit 執行時生效。檔案總管仍負責顯示原生選單。若無法辨識子選單，選單會維持原樣。名稱過長時，系統選單可能無法完整顯示。</value></data>

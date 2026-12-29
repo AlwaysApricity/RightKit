@@ -7,11 +7,14 @@ public static partial class ClassicMenus
     private const string FileExts = @"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\";
     private const string Inactive = "RightKit.Disabled.";
     private static readonly string[] CreationValues = ["NullFile", "Data", "Command", "FileName", "Directory"];
+    private static readonly string[] NewKeys = ["ShellNew", "-ShellNew", "ShellNew.DisabledByUser"];
 
-    private static IReadOnlyList<MenuEntry> ReadNew()
+    private static IReadOnlyList<MenuEntry> ReadNew(string? onlyExtension = null)
     {
         var rows = new List<MenuEntry>();
-        foreach (string ext in Registry.ClassesRoot.GetSubKeyNames().Where(k => k == "Folder" || k.StartsWith('.')))
+        IEnumerable<string> extensions = onlyExtension != null ? [onlyExtension] :
+            Registry.ClassesRoot.GetSubKeyNames().Where(k => k == "Folder" || k.StartsWith('.'));
+        foreach (string ext in extensions)
         {
             try
             {
@@ -21,29 +24,33 @@ public static partial class ClassicMenus
                 string[] bases = ValidSegment(prog) ? [ext, ext + "\\" + prog] : [ext];
                 foreach (var root in bases)
                 {
-                    foreach (var suffix in new[] { "ShellNew", "-ShellNew" })
+                    using var child = root == ext ? null : extension.OpenSubKey(prog);
+                    if (root != ext && child == null) continue;
+                    var parent = child ?? extension;
+                    var keys = parent.GetSubKeyNames();
+                    foreach (var suffix in NewKeys)
                     {
+                        if (!keys.Contains(suffix, IgnoreCase)) continue;
                         string relative = root + "\\" + suffix;
-                        using var key = Registry.ClassesRoot.OpenSubKey(relative);
+                        using var key = parent.OpenSubKey(suffix);
                         if (key == null) continue;
                         var names = key.GetValueNames();
-                        bool active = CreationValues.Any(v => names.Contains(v, IgnoreCase));
-                        bool saved = CreationValues.Any(v => names.Contains(Inactive + v, IgnoreCase));
-                        if (!active && !saved) continue;
-                        bool hidden = !active || suffix == "-ShellNew";
+                        if (NewTemplateState(suffix, names, keys) is not { } state) continue;
                         string label = Resolve(Read(key, "ItemName"), "");
                         if (label.Length == 0 && ValidSegment(prog))
                             label = Resolve(Text(Registry.ClassesRoot, prog, "FriendlyTypeName"), Text(Registry.ClassesRoot, prog));
                         if (label.Length == 0) label = ext;
                         string source = SourceOf(relative);
-                        bool editable = suffix == "ShellNew" && active != saved && UserTemplate(relative, source)
-                            && CreationValues.All(v => StringOrMissing(key, v) && StringOrMissing(key, Inactive + v));
+                        var signature = state.CanToggle && UserTemplate(relative, source)
+                            ? TemplateSignature(key, names, prog, state.Hidden) : null;
                         rows.Add(new MenuEntry
                         {
                             Scene = Scene.New, Kind = EntryKind.New, Id = "new:" + relative, Source = source,
                             Name = label == ext ? label : $"{MenuLabel(label)} ({ext})", Extension = ext,
-                            Icon = Read(key, "IconPath"), Command = Read(key, "Command"), Hidden = hidden,
-                            Caps = editable ? Capability.Hide : Capability.None, Locations = [nameof(Scene.New)]
+                            Icon = Read(key, "IconPath"),
+                            Command = Read(key, state.Hidden && !state.External ? Inactive + "Command" : "Command"),
+                            Hidden = state.Hidden, ExternalDisabled = state.External, NewTemplateSignature = signature,
+                            Caps = signature != null ? Capability.Hide : Capability.None, Locations = [nameof(Scene.New)]
                         });
                     }
                 }
@@ -57,7 +64,7 @@ public static partial class ClassicMenus
     {
         var segments = relative.Split('\\');
         return segments.Length is 2 or 3 && segments.All(ValidSegment) && segments[^1] == "ShellNew"
-            && NormalizeExtension(segments[0]).Length > 0
+            && segments[0].StartsWith('.') && NormalizeExtension(segments[0]).Length > 0
             && IgnoreCase.Equals(source, @"HKCU\" + Classes + relative)
             && !Registry.LocalMachine.OpenSubKeyExists(Classes + relative);
     }
@@ -170,7 +177,7 @@ public static partial class ClassicMenus
             throw new ArgumentException(nameof(original));
 
         string source = original.Id["new:".Length..];
-        if (!UserTemplate(source, original.Source)) throw new InvalidOperationException(nameof(original.Source));
+        VerifyNew(new(original, updated), false);
         string path = Classes + source;
         using var key = Registry.CurrentUser.OpenSubKey(path) ?? throw new InvalidOperationException(nameof(original));
         var edits = new List<RegistryEdit>();

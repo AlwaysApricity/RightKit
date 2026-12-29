@@ -101,9 +101,12 @@ public sealed partial class MainWindow
 
         try
         {
-            var found = ShadowMenu ? await InheritedRows(target, cancellation) :
-                [.. editor.Current.Layout.Entries(target), .. (await inventory.ReadAsync(readScope, cancellation)).Select(PreviewEntry)];
+            var scanned = ShadowMenu ? null : await inventory.ReadAsync(readScope, cancellation);
             if (generation != id || cancellation.IsCancellationRequested) return;
+            var found = scanned == null ? await InheritedRows(target, cancellation) :
+                [.. editor.Current.Layout.Entries(target), .. scanned.Select(PreviewEntry)];
+            if (generation != id || cancellation.IsCancellationRequested) return;
+            displayedInventory = scanned;
             // Coodesker inserts its own entry above the Shell verbs, even
             // when custom classic commands are registered at the top.
             if (target is { Scene: Scene.Desktop, Surface: Surface.Classic } &&

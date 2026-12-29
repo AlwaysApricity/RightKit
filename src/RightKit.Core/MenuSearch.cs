@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace RightKit.Core;
 
-public enum MenuFilter { All, Visible, Hidden, Editable, ReadOnly }
+public enum MenuFilter { All, Visible, Hidden, Editable, ReadOnly, ExternalDisabled }
 public sealed record MenuMatch(string Identity, IReadOnlyList<MenuEntry> Entries)
 {
     // All known occurrences of the same switch, for impact display only.
@@ -158,6 +158,7 @@ public static class MenuSearch
             MenuFilter.Hidden => IsHidden(e),
             MenuFilter.Editable => e.IsCustom || e.Caps != Capability.None,
             MenuFilter.ReadOnly => !e.IsCustom && e.Caps == Capability.None,
+            MenuFilter.ExternalDisabled => e.ExternalDisabled,
             _ => true
         };
 

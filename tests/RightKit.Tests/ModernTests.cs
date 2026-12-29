@@ -76,7 +76,15 @@ public static class ModernTests
         Expect<XmlException>(() => Parse("<!DOCTYPE foo><foo/>"));
         Check(!ModernMenus.CanBlock("invalid"));
         Check(!ModernMenus.CanBlock(Guid.Empty.ToString()));
+        Check(ModernMenus.IsPlainBlock(Microsoft.Win32.RegistryValueKind.String, ""));
+        Check(!ModernMenus.IsPlainBlock(Microsoft.Win32.RegistryValueKind.String, "Managed by another tool"));
+        Check(!ModernMenus.IsPlainBlock(Microsoft.Win32.RegistryValueKind.ExpandString, ""));
+        Check(!ModernMenus.IsPlainBlock(Microsoft.Win32.RegistryValueKind.String, null));
         Check(Compatibility.Identify("StartAllBack 3.9.29", "") == "StartAllBack");
+        Check(Compatibility.Identify("火绒安全软件", "北京火绒网络科技有限公司") == "Huorong");
+        Check(Compatibility.Identify("Huorong Internet Security", "Huorong") == "Huorong");
+        Check(Compatibility.Identify("火绒安全软件", "Example") == null);
+        Check(Compatibility.Identify("火绒安全软件手册", "火绒") == null);
         Check(Compatibility.Identify("Coodesker", "Coodesker") == "Coodesker");
         Check(Compatibility.Identify("酷呆桌面", "www.coodesker.com") == "Coodesker");
         Check(Compatibility.Identify("kdesktopshellext", "Kingsoft") == null);

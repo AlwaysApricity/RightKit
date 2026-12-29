@@ -51,7 +51,7 @@ public sealed partial class MainWindow
         var source = ToolbarCombo(T("AllSurfaces"), [T("AllSurfaces"), .. surfaces.Select(s => T(s.ToString()))],
             findSurface, index => { findSurface = index; ShowResults(); });
         options.Children.Add(source);
-        var state = ToolbarCombo(T("AllStates"), [T("AllStates"), T("Visible"), T("Hidden"), T("CanEdit"), T("ViewOnly")],
+        var state = ToolbarCombo(T("AllStates"), [T("AllStates"), T("Visible"), T("Hidden"), T("CanEdit"), T("ViewOnly"), T("DisabledElsewhere")],
             (int)findFilter, index => { findFilter = (MenuFilter)index; ShowResults(); });
         options.Children.Add(state);
         options.Children.Add(Btn("Refresh", Refresh, "\uE72C", small: true));
@@ -128,6 +128,7 @@ public sealed partial class MainWindow
         {
             var snapshot = await MenuSearch.ReadAsync(inventory, navigation.ShellExtension, token);
             if (token.IsCancellationRequested) return;
+            if (snapshot.Unavailable.Count == 0) displayedInventory = snapshot.Entries;
             entries = [.. MenuSearch.LayoutEntries(editor.Current.Layout, prefs.MenuEnabled),
                 .. snapshot.Entries.Select(PreviewEntry)];
             hiddenGroups = MenuSearch.HiddenGroups(entries);
@@ -155,7 +156,8 @@ public sealed partial class MainWindow
         var labels = string.Join(" / ", match.Entries.Select(e => e.Surface).Distinct().Select(s => T(s.ToString())));
         var where = match.Entries.Count <= 2 ? lang.JoinList(match.Entries.Select(SceneLabel).Distinct())
             : string.Format(lang.Culture, T("FindPlaces"), match.Entries.Count);
-        var state = entry.Kind == EntryKind.External && entry.Caps == Capability.None ? T("External")
+        var state = entry.ExternalDisabled ? T("DisabledElsewhere")
+            : entry.Kind == EntryKind.External && entry.Caps == Capability.None ? T("External")
             : entry.Hidden || hiddenGroups.Contains(entry.ParentId) ? T("Hidden")
             : !entry.IsCustom && entry.Caps == Capability.None ? T("ViewOnly") : "";
         return new(match, PopupTitle(entry), $"{labels}  ·  {where}", state);
@@ -250,7 +252,7 @@ public sealed partial class MainWindow
             var label = Stack(spacing: 2);
             label.Children.Add(Text(caption, 14, true, Teal, true));
             bool externalOnly = entry.Kind == EntryKind.External && entry.Caps == Capability.None;
-            var status = externalOnly ? T("External") :
+            var status = entry.ExternalDisabled ? T("DisabledElsewhere") : externalOnly ? T("External") :
                 !entry.IsCustom && entry.Caps == Capability.None ? T("ViewOnly") : T("CanEdit");
             bool hidden = entry.Hidden || hiddenGroups.Contains(entry.ParentId);
             var description = externalOnly ? status :

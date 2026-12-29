@@ -384,7 +384,7 @@ public sealed partial class MainWindow
                 return;
             }
             // Even a partial multi-batch undo must refresh the live layout and history.
-            inventory.Invalidate();
+            InvalidateMenuViews();
             editor.Reload();
             bool active = classicPopups.Configure(editor.Applied.ClassicPopups);
             historySelection = lastAttempt;

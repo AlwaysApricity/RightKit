@@ -489,6 +489,8 @@ internal static class EditorTests
         var unrelated = locked with { Kind = EntryKind.Static };
         Check(editor.Preview(unrelated) == unrelated, "a static command does not inherit the extension block");
         Check(editor.Current.Writes.Count == 1 && !editor.CanQuickApply, "one CLSID switch requires review");
+        Throws<InvalidOperationException>(() => editor.Apply());
+        Check(editor.Dirty && !ModernMenus.IsBlocked(original.Clsid), "missing registration keeps the draft without writing Blocked");
         editor.SetStyle(new(Width: 299));
         Check(!editor.CanQuickApply, "appearance edits cannot bypass the registry review");
         editor.Undo();

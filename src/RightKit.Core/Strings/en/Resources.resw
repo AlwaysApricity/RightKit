@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <root>
+  <data name="DisabledElsewhere" xml:space="preserve"><value>Disabled elsewhere</value></data>
+  <data name="HuorongManager" xml:space="preserve"><value>Huorong · Context menu manager</value></data>
+  <data name="HuorongHint" xml:space="preserve"><value>RightKit checks the current list when you return from Huorong. Press F5 to rescan. Other tools may also have disabled items.</value></data>
+  <data name="ExternalDraft" xml:space="preserve"><value>The menu changed. Your draft is still here. Review pending changes and undo any conflicting edits before applying.</value></data>
   <data name="Desktop" xml:space="preserve"><value>Desktop background</value></data>
   <data name="Background" xml:space="preserve"><value>Folder background</value></data>
   <data name="Folder" xml:space="preserve"><value>Selected folder</value></data>
@@ -61,7 +65,7 @@
   <data name="Block" xml:space="preserve"><value>Disable entire extension</value></data>
   <data name="Unblock" xml:space="preserve"><value>Enable entire extension</value></data>
   <data name="External" xml:space="preserve"><value>Dynamic app entry</value></data>
-  <data name="ExternalDisabled" xml:space="preserve"><value>Another tool disabled this menu item. Use that tool to restore it.</value></data>
+  <data name="ExternalDisabled" xml:space="preserve"><value>This item was disabled outside RightKit. Restore it in the original app or menu manager, then press F5 to rescan.</value></data>
   <data name="CoodeskerHelp" xml:space="preserve"><value>Coodesker adds this entry when the menu opens. If it’s hidden, hold Shift and right-click an empty area of the desktop to show it temporarily.</value></data>
   <data name="LiveEdit" xml:space="preserve"><value>Organize dynamic submenu</value></data>
   <data name="LiveHint" xml:space="preserve"><value>Rules apply only while RightKit is running. File Explorer still displays the native menu. If RightKit can’t identify the submenu, the menu stays unchanged. Long names may be cut off.</value></data>

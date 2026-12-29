@@ -120,7 +120,7 @@ public sealed partial class MainWindow
             ApplyNotice(InfoBarSeverity.Error, T("ApplyFailed"), ErrorMessage(error));
             return false;
         }
-        finally { inventory.Invalidate(); }
+        finally { InvalidateMenuViews(); }
 
         // A draft counts editing steps, not physical registry values. A
         // net-zero edit has no backup and must not show a success count.

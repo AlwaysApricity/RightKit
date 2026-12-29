@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <root>
+  <data name="DisabledElsewhere" xml:space="preserve"><value>Đã tắt bên ngoài</value></data>
+  <data name="HuorongManager" xml:space="preserve"><value>Huorong · Quản lý menu chuột phải</value></data>
+  <data name="HuorongHint" xml:space="preserve"><value>RightKit kiểm tra danh sách hiện tại khi bạn quay lại từ Huorong. Nhấn F5 để quét lại. Các công cụ khác cũng có thể đã tắt một số mục.</value></data>
+  <data name="ExternalDraft" xml:space="preserve"><value>Menu đã thay đổi. Bản nháp vẫn được giữ lại. Hãy kiểm tra các thay đổi đang chờ và hoàn tác các chỉnh sửa xung đột trước khi áp dụng.</value></data>
   <data name="Desktop" xml:space="preserve"><value>Màn hình nền</value></data>
   <data name="Background" xml:space="preserve"><value>Nền thư mục</value></data>
   <data name="Folder" xml:space="preserve"><value>Thư mục đã chọn</value></data>
@@ -61,7 +65,7 @@
   <data name="Block" xml:space="preserve"><value>Tắt toàn bộ tiện ích</value></data>
   <data name="Unblock" xml:space="preserve"><value>Bật toàn bộ tiện ích</value></data>
   <data name="External" xml:space="preserve"><value>Mục động của ứng dụng</value></data>
-  <data name="ExternalDisabled" xml:space="preserve"><value>Một công cụ khác đã tắt mục menu này. Hãy dùng công cụ đó để bật lại.</value></data>
+  <data name="ExternalDisabled" xml:space="preserve"><value>Mục này đã bị tắt bên ngoài RightKit. Hãy bật lại trong ứng dụng hoặc công cụ quản lý ban đầu, rồi nhấn F5 để quét lại.</value></data>
   <data name="CoodeskerHelp" xml:space="preserve"><value>Coodesker thêm mục này khi menu mở. Nếu mục này bị ẩn, hãy giữ Shift và nhấp chuột phải vào chỗ trống trên màn hình nền để tạm hiển thị.</value></data>
   <data name="LiveEdit" xml:space="preserve"><value>Sắp xếp menu con động</value></data>
   <data name="LiveHint" xml:space="preserve"><value>Quy tắc chỉ có hiệu lực khi RightKit đang chạy. File Explorer vẫn hiển thị menu gốc. Nếu không nhận diện được menu con, RightKit sẽ giữ nguyên menu. Tên quá dài có thể bị cắt bớt.</value></data>

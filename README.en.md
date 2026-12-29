@@ -93,6 +93,12 @@ Use **Settings → RightKit menu backup** to export or import JSON. Import repla
 
 RightKit menu backups include the inheritance setting and per-location rules. RightKit queries native commands again for each selection. Backups omit selected paths and temporary command IDs.
 
+## Using RightKit alongside Huorong
+
+When RightKit detects Huorong, open **Settings → Menu compatibility → Disabled elsewhere**. This read-only list includes classic extensions, Windows 11 commands and New templates. The same filter is available in global search. Windows registrations do not identify which tool disabled each item.
+
+After changing a switch in Huorong, return to RightKit to recheck the current list or press F5 to rescan. Restore externally disabled entries in the original tool. RightKit rechecks extension registrations when you apply changes. If a conflict appears, undo the conflicting draft edits and rescan before editing again.
+
 ## What you can change
 
 ### Organize native dynamic submenus (experimental)

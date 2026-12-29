@@ -12,10 +12,16 @@ public static partial class ClassicMenus
     public static void Verify(EditPair pair, bool applied)
     {
         var original = pair.Before;
-        if (original is { Kind: EntryKind.Handler, Surface: Surface.Classic } && NvidiaHandler(original.Clsid))
+        if (original is { Kind: EntryKind.New, Scene: Scene.New, Surface: Surface.Classic })
         {
-            // Revalidate the driver binding and effective block state on both
-            // sides of the transaction. A matching state produces no edit.
+            VerifyNew(pair, applied);
+            return;
+        }
+        if (original.Kind is EntryKind.Handler or EntryKind.Packaged)
+        {
+            // A second manager can disable a registration without touching
+            // Blocked. Validate both the registration and the shared switch.
+            if (original.Kind == EntryKind.Handler) VerifyHandler(original);
             var current = applied ? pair.After : original;
             _ = ModernMenus.PlanBlock(current, current.Hidden);
             return;
@@ -44,6 +50,34 @@ public static partial class ClassicMenus
         {
             throw new InvalidOperationException(original.Source, error);
         }
+    }
+
+    private static void VerifyHandler(MenuEntry row)
+    {
+        if (row.Surface != Surface.Classic || row.Id != "handler:" + row.Clsid ||
+            !Guid.TryParseExact(row.Clsid, "B", out var id) || row.HandlerRegistrations.Length == 0 ||
+            !HandlerLibraryAllowed(row.Clsid, row.Icon))
+            throw new InvalidOperationException(row.Source);
+        try
+        {
+            var library = Environment.ExpandEnvironmentVariables(
+                Text(Registry.ClassesRoot, $@"CLSID\{row.Clsid}\InprocServer32")).Trim('"');
+            if (!IgnoreCase.Equals(library, row.Icon)) throw new InvalidOperationException(row.Source);
+            bool foundSource = false;
+            // A single block affects all locations. Check each original key,
+            // including registrations whose key name itself is the CLSID.
+            foreach (var relative in row.HandlerRegistrations)
+            {
+                using var key = Registry.ClassesRoot.OpenSubKey(relative);
+                var name = relative[(relative.LastIndexOf('\\') + 1)..];
+                if (key == null || (!Guid.TryParse(name, out var actual) && !Guid.TryParse(Read(key), out actual))
+                    || actual != id)
+                    throw new InvalidOperationException(row.Source);
+                if (IgnoreCase.Equals(SourceOf(relative), row.Source)) foundSource = true;
+            }
+            if (!foundSource) throw new InvalidOperationException(row.Source);
+        }
+        catch (Exception ex) when (ReadError(ex)) { throw new InvalidOperationException(row.Source, ex); }
     }
 
     internal static void VerifyEffective(EditPair pair, bool applied, MenuEntry? live, string inheritedIcon = "")

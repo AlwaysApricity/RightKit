@@ -76,6 +76,12 @@ public static class Compatibility
     internal static string? Identify(string displayName, string publisher)
     {
         var title = displayName.Trim();
+        // An installation record only identifies the suite. Never attribute
+        // an individual disabled registration to a particular manager.
+        if ((title is "火绒安全软件" or "火絨安全軟體" ||
+             title.Equals("Huorong Internet Security", StringComparison.OrdinalIgnoreCase)) &&
+            (publisher.Contains("火绒", StringComparison.Ordinal) || publisher.Contains("火絨", StringComparison.Ordinal) ||
+             publisher.Contains("Huorong", StringComparison.OrdinalIgnoreCase))) return "Huorong";
         if (Coodesker.IsInstallation(title, publisher)) return "Coodesker";
         foreach (var name in MenuProviders)
         {

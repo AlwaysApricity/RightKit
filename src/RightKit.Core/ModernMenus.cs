@@ -62,7 +62,7 @@ public static class ModernMenus
                 Caps = command.Verified && status.Editable ? Capability.Block : Capability.None,
                 Locations = command.AffectedLocations(),
                 Hidden = status.Hidden || command.ExternalDisabled,
-                ExternalDisabled = command.ExternalDisabled
+                ExternalDisabled = command.ExternalDisabled || status.Hidden && !status.Editable
             });
         }
         return entries.OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(e => e.Id).ToList();
@@ -171,9 +171,14 @@ public static class ModernMenus
                 if (machineNames?.Contains(id) == true) result[id] = (true, false);
                 else if (user != null && userNames!.Contains(id))
                 {
-                    // A concurrent deletion or non-string value is never editable.
+                    // RightKit writes an empty REG_SZ. Preserve another
+                    // manager's annotations and unexpected value types.
                     result[id] = (true, false);
-                    try { result[id] = (true, user.GetValueKind(id) == RegistryValueKind.String); }
+                    try
+                    {
+                        result[id] = (true, IsPlainBlock(user.GetValueKind(id),
+                            user.GetValue(id, null, RegistryValueOptions.DoNotExpandEnvironmentNames)));
+                    }
                     catch (Exception ex) when (Compatibility.ReadFailed(ex)) { }
                 }
                 else result[id] = (false, true);
@@ -185,6 +190,9 @@ public static class ModernMenus
         }
         return result;
     }
+
+    internal static bool IsPlainBlock(RegistryValueKind kind, object? value) =>
+        kind == RegistryValueKind.String && value is "";
 
     private static bool TryId(string? text, out string id)
     {

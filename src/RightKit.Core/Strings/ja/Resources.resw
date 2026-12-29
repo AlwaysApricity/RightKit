@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <root>
+  <data name="DisabledElsewhere" xml:space="preserve"><value>外部で無効</value></data>
+  <data name="HuorongManager" xml:space="preserve"><value>Huorong · 右クリックメニュー管理</value></data>
+  <data name="HuorongHint" xml:space="preserve"><value>Huorong から戻ると、現在の一覧を確認します。F5 キーでも再スキャンできます。他のツールで無効にした項目も含まれます。</value></data>
+  <data name="ExternalDraft" xml:space="preserve"><value>メニューが変更されました。下書きは保持されています。保留中の変更を確認し、競合する編集を元に戻してから適用してください。</value></data>
   <data name="Desktop" xml:space="preserve"><value>デスクトップの背景</value></data>
   <data name="Background" xml:space="preserve"><value>フォルダーの背景</value></data>
   <data name="Folder" xml:space="preserve"><value>選択したフォルダー</value></data>
@@ -61,7 +65,7 @@
   <data name="Block" xml:space="preserve"><value>拡張機能全体を無効にする</value></data>
   <data name="Unblock" xml:space="preserve"><value>拡張機能全体を有効にする</value></data>
   <data name="External" xml:space="preserve"><value>アプリの動的な項目</value></data>
-  <data name="ExternalDisabled" xml:space="preserve"><value>このメニュー項目は別のツールで無効になっています。そのツールで再度有効にしてください。</value></data>
+  <data name="ExternalDisabled" xml:space="preserve"><value>この項目は RightKit 以外で無効にされています。元のアプリまたは管理ツールで有効にし、F5 キーで再スキャンしてください。</value></data>
   <data name="CoodeskerHelp" xml:space="preserve"><value>Coodesker はメニューを開くときにこの項目を追加します。非表示にしても、Shift を押しながらデスクトップの何もない場所を右クリックすると一時的に表示できます。</value></data>
   <data name="LiveEdit" xml:space="preserve"><value>動的サブメニューを整理</value></data>
   <data name="LiveHint" xml:space="preserve"><value>ルールは RightKit の実行中のみ有効です。標準メニューは引き続きエクスプローラーが表示します。サブメニューを識別できない場合は変更しません。長い名前は途中で切れる場合があります。</value></data>

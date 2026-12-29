@@ -20,6 +20,10 @@ internal static class MenuSearchTests
             Source = @"HKCU\Software\Classes\Directory", Command = @"""D:\My Tools\Code.exe"" ""%1""", Caps = Capability.Hide
         };
         var other = first with { Id = "classic:sourceB", Name = first.Name, Command = "Other.exe", Hidden = true };
+        var external = other with { Id = "inactive", ExternalDisabled = true, Caps = Capability.None };
+        Check(MenuSearch.Find([first, other, external], "", filter: MenuFilter.ExternalDisabled)
+            .Single().Entries.Single() == external, "external filter excludes local edits and hidden items");
+        Check(!Editor.CanBatchVisibility(external), "externally disabled entries are never part of a batch");
         var mixed = first with { Scene = Scene.Mixed, Caps = Capability.None };
         var shortcut = first with
         {

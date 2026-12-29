@@ -16,6 +16,7 @@ public static class ClassicTests
         SpecialMenus();
         ExternallyDisabledHandlers();
         DriverHandlers();
+        CheckLiveHandlers();
     }
 
     private static void Check(bool ok, string label)
@@ -184,8 +185,10 @@ public static class ClassicTests
             "exact external marker is case insensitive");
         Check(ClassicMenus.TryDisabledHandler("AccExt", "{2A118EB5-5797-4F5E-8B3D-F4ECBA3C98E4-}", out var sync) &&
             ClassicMenus.DescribeDisabledHandler(sync,
-                @"C:\Apps\Adobe\CoreSyncExtension\CoreSync_x64.dll", source, Scene.File, "", []) is
+                @"C:\Apps\Adobe\CoreSyncExtension\CoreSync_x64.dll", source.Replace(key, "AccExt"), Scene.File, "", []) is
                 { ExternalDisabled: true, Hidden: true, Caps: Capability.None }, "CoreSync registration");
+        Check(ClassicMenus.DescribeDisabledHandler(sync, @"C:\Apps\Adobe\CoreSyncExtension\CoreSync_x64.dll",
+            source, Scene.File, "", []) == null, "conflicting source ignored");
         foreach (var bad in new[] { id.ToString("B"), marker + " ", " " + marker, marker[..^1],
             marker.Replace("-}", "--}"), marker.Replace("-", ""), "{00000000-0000-0000-0000-000000000000-}",
             "{E2BF9676-5F8F-435C-97EB-11607A5BEDF7-}", "{23170F69-40C1-278A-1000-000100020000-}" })
@@ -206,6 +209,64 @@ public static class ClassicTests
             MenuSearch.Find([row], "Adobe", filter: MenuFilter.Editable).Length == 0, "discoverable only as locked");
         Invalid(() => ModernMenus.PlanBlock(row, false));
         Invalid(() => ClassicMenus.Plan(row, row with { Hidden = false }));
+        OtherDisabledHandlers();
+    }
+
+    private static void OtherDisabledHandlers()
+    {
+        const string zip = "{23170F69-40C1-278A-1000-000100020000-}";
+        const string sharing = "{E2BF9676-5F8F-435C-97EB-11607A5BEDF7-}";
+        const string portable = "{D6791A63-E7E2-4FEE-BF52-5DED8E86E9B8-}";
+        const string example = "{F76C83CF-8759-4F89-B163-4100E389C598-}";
+        foreach (var (root, key, value, library, scene) in new[]
+        {
+            ("*", "7-Zip", zip, @"C:\Apps\7-Zip\7-zip.dll", Scene.File),
+            ("AllFilesystemObjects", "modernsharing", sharing, Path.Combine(Environment.SystemDirectory, "ntshrui.dll"), Scene.File),
+            ("Drive", portable, "", Path.Combine(Environment.SystemDirectory, "wpdshext.dll"), Scene.Drive),
+            ("Directory", "Sample extension", example, @"C:\Tools\Sample.dll", Scene.Folder)
+        })
+        {
+            Check(ClassicMenus.TryDisabledHandler(key, value, out var id), "named or GUID key marker");
+            var source = $@"HKLM\Software\Classes\{root}\shellex\ContextMenuHandlers\{key}";
+            var row = ClassicMenus.DescribeDisabledHandler(id, library, source, scene, "", [scene.ToString()]);
+            Check(row is { Hidden: true, ExternalDisabled: true, Caps: Capability.None, Clsid: "", Icon: "", Command: "" }
+                && row.Id.StartsWith("external-disabled:") && !ClassicPopupRule.Supports(row), "display only");
+            Invalid(() => ModernMenus.PlanBlock(row!, false));
+        }
+        Check(!ClassicMenus.TryDisabledHandler("7-Zip", example, out _) &&
+            !ClassicMenus.TryDisabledHandler("Other", zip, out _) &&
+            !ClassicMenus.TryDisabledHandler(portable, example, out _) &&
+            !ClassicMenus.TryDisabledHandler("Other", example + " ", out _) &&
+            !ClassicMenus.TryDisabledHandler("Other", example.Replace("-}", "--}"), out _), "no ambiguous marker");
+        Check(ClassicMenus.DescribeDisabledHandler(new Guid(sharing.Replace("-}", "}")), @"C:\Apps\ntshrui.dll",
+            @"HKLM\Software\Classes\AllFilesystemObjects\shellex\ContextMenuHandlers\modernsharing",
+            Scene.File, "", []) == null, "system provider requires system server");
+
+        List<(string Root, string Name)> active = [("Directory", "7-Zip")];
+        List<(string Root, string Name)> disabled = [("*", "7-Zip")];
+        Check(ClassicMenus.MatchHandler(Scene.File, ["*"], active) == null &&
+            ClassicMenus.MatchHandler(Scene.File, ["*"], disabled) != null &&
+            ClassicMenus.MatchHandler(Scene.Folder, ["Directory", "Folder"], active) != null,
+            "active elsewhere does not mask a disabled file registration");
+        Check(ClassicMenus.MatchHandler(Scene.Mixed, ["AllFilesystemObjects"], active) == null &&
+            ClassicMenus.MatchHandler(Scene.Mixed, ["AllFilesystemObjects"], disabled) == null &&
+            ClassicMenus.MatchHandler(Scene.Mixed, ["AllFilesystemObjects"], [.. active, .. disabled]) != null,
+            "mixed selection requires both roots within the same state");
+    }
+
+    private static void CheckLiveHandlers()
+    {
+        foreach (var entry in ClassicMenus.Scan(Scene.File, "").Concat(ClassicMenus.Scan(Scene.Folder, ""))
+            .Where(r => r.Kind == EntryKind.Handler && r.Can(Capability.Block)))
+        {
+            var change = new EditPair(entry, entry with { Hidden = !entry.Hidden });
+            ClassicMenus.Verify(change, false);
+            Invalid(() => ClassicMenus.Verify(change, true));
+            foreach (var stale in new[] { entry with { HandlerRegistrations = [] },
+                entry with { HandlerRegistrations = [.. entry.HandlerRegistrations, @"*\shellex\ContextMenuHandlers\Missing.RightKit.Test"] },
+                entry with { Icon = entry.Icon + ".old" }, entry with { Source = "different" } })
+                Invalid(() => ClassicMenus.Verify(new(stale, stale with { Hidden = !stale.Hidden }), false));
+        }
     }
 
     private static void DriverHandlers()

@@ -9,6 +9,12 @@ public static class InventoryTests
 
     public static void Run()
     {
+        var row = new MenuEntry { Id = "item", Name = "Menu", Locations = ["Folder"], HandlerRegistrations = ["a"] };
+        Check(MenuInventory.SameEntries([row], [row with { Locations = ["Folder"], HandlerRegistrations = ["a"] }]));
+        Check(!MenuInventory.SameEntries([row], [row with { HandlerRegistrations = ["b"] }]));
+        Check(!MenuInventory.SameEntries([row], [row with { ExternalDisabled = true }]));
+        Check(!MenuInventory.SameEntries([row], [row with { Hidden = true }]));
+        Check(!MenuInventory.SameEntries([row], []));
         Snapshots().WaitAsync(Timeout).GetAwaiter().GetResult();
         RefreshDuringScan().WaitAsync(Timeout).GetAwaiter().GetResult();
         ConcurrentSearch().WaitAsync(Timeout).GetAwaiter().GetResult();

@@ -279,6 +279,36 @@ internal static class LiveTests
         using var key = Registry.CurrentUser.OpenSubKey(root);
         Require(key is { SubKeyCount: 0, ValueCount: 0 }, "Fixture uninstall left entries.");
         Console.WriteLine("PASS source registration restored and fixture uninstalled");
+        CheckOtherManager(root, ext);
+    }
+
+    private static void CheckOtherManager(string root, string ext)
+    {
+        // Mirror a local handler in the reserved association only. Never
+        // invoke it, edit the real bindings or write to the global block list.
+        var zip = ClassicMenus.Scan(Scene.File, "").FirstOrDefault(e =>
+            e.Id == ClassicPopupRule.Zip && !e.Hidden && e.Can(Capability.Block) &&
+            e.Icon.EndsWith(@"\7-zip.dll", StringComparison.OrdinalIgnoreCase));
+        if (zip == null) return;
+        string relative = root + @"\shellex\ContextMenuHandlers\7-Zip";
+        using var key = Registry.CurrentUser.CreateSubKey(relative);
+        key.SetValue("", zip.Clsid);
+        var entry = ClassicMenus.Scan(Scene.Extension, ext).Single(e => e.Id == zip.Id);
+        var pair = new EditPair(entry, entry with { Hidden = true });
+        ClassicMenus.Verify(pair, false);
+        key.SetValue("", zip.Clsid[..^1] + "-}");
+        var snapshot = ClassicMenus.Scan(Scene.Extension, ext);
+        var off = snapshot.Single(e => e.Source == @"HKCU\" + relative);
+        Require(off is { Hidden: true, ExternalDisabled: true, Caps: Capability.None, Clsid: "" } &&
+            snapshot.Any(e => e.Id == zip.Id && !e.Hidden), "Mixed registration states lost.");
+        bool rejected = false;
+        try { ClassicMenus.Verify(pair, false); }
+        catch (InvalidOperationException) { rejected = true; }
+        Require(rejected, "Stale 7-Zip draft would have blocked an externally disabled registration.");
+        key.SetValue("", zip.Clsid);
+        ClassicMenus.Verify(pair, false);
+        Require(!ClassicMenus.Scan(Scene.Extension, ext).Any(e => e.Id == off.Id), "Disabled marker persisted.");
+        Console.WriteLine("PASS isolated 7-Zip registration: external disable, reject stale draft, restore");
     }
 
     private static void Require(bool ok, string error)
