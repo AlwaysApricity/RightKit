@@ -13,9 +13,14 @@ internal sealed partial record ExplorerTarget
     [DllImport("user32.dll")] private static extern nint WindowFromPhysicalPoint(Point point);
     [DllImport("user32.dll")] private static extern nint GetAncestor(nint window, uint flags);
     [DllImport("user32.dll")] private static extern bool IsChild(nint parent, nint child);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint window);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint window, out uint id);
     [DllImport("shell32.dll", ExactSpelling = true)]
     private static extern int SHGetNameFromIDList(nint pidl, uint kind, [MarshalAs(UnmanagedType.LPWStr)] out string name);
+    [DllImport("shell32.dll", ExactSpelling = true)]
+    private static extern int SHGetIDListFromObject([MarshalAs(UnmanagedType.IUnknown)] object item, out nint pidl);
+    [DllImport("shell32.dll", ExactSpelling = true)]
+    private static extern nint ILFindLastID(nint pidl);
 
     [ComImport, Guid("FF48DBA4-60EF-4201-AA87-54103EEF594E")]
     private class AutomationClient { }
@@ -121,6 +126,17 @@ internal sealed partial record ExplorerTarget
     private interface IShellView
     {
         nint GetWindow();
+        void ContextSensitiveHelp();
+        void TranslateAccelerator();
+        void EnableModeless();
+        void UIActivate();
+        [PreserveSig] int Refresh();
+        void CreateViewWindow();
+        void DestroyViewWindow();
+        void GetCurrentInfo();
+        void AddPropertySheetPages();
+        void SaveViewState();
+        [PreserveSig] int SelectItem(nint child, uint flags);
     }
 
     [ComImport, Guid("CDE725B0-CCC9-4519-917E-325D72FAB4CE"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

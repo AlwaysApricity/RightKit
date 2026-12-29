@@ -35,14 +35,19 @@ public sealed record Layout
     public int Version { get; init; } = 1;
     public Appearance Style { get; init; } = new();
     public List<MenuEntry> Items { get; init; } = [];
+    public bool InheritNative { get; init; } = true;
+    public List<NativeRule> NativeRules { get; init; } = [];
+    public List<NativeOrder> NativeOrder { get; init; } = [];
     public string Launcher { get; init; } = "";
 
     public static Layout Parse(string json)
     {
         if (string.IsNullOrEmpty(json)) return new();
         var layout = JsonSerializer.Deserialize<Layout>(json);
-        if (layout is not { Version: 1, Style: not null, Items: not null })
+        if (layout is not { Version: 1, Style: not null, Items: not null, NativeRules: not null, NativeOrder: not null } ||
+            layout.Items.Any(row => row == null || row.Kind == EntryKind.Native))
             throw new InvalidDataException("Layout");
+        NativeLayout.Validate(layout);
         return layout;
     }
 
@@ -69,6 +74,8 @@ public sealed class Editor
     private readonly Stack<Draft> redo = new();
     private Layout applied;
     private string originalJson;
+    private Scope nativeScope;
+    private MenuEntry[] nativeRows = [];
     public Draft Current { get; private set; }
     public bool Dirty => Current.Steps.Count > 0;
     public bool RequiresReview => Current.Steps.Any(step => step.Action is "PortableImport" or "BatchHide" or "BatchReveal");
@@ -113,6 +120,35 @@ public sealed class Editor
         Current = next;
     }
 
+    // Keep a single transient editor snapshot. A menu open in Explorer has its
+    // own lifetime, and may have different verbs for the same location.
+    public void SetNative(Scope scope, IReadOnlyList<MenuEntry> native)
+    {
+        NativeLayout.CheckSnapshot(scope, native);
+        nativeScope = scope;
+        nativeRows = [.. native];
+    }
+
+    public bool CanRestoreNative(Scope scope) => NativeLayout.HasChanges(Current.Layout, scope);
+
+    public void RestoreNative(Scope scope)
+    {
+        if (!CanRestoreNative(scope)) return;
+        var layout = Current.Layout with
+        {
+            NativeRules = Current.Layout.NativeRules.Where(r => r.Scope != scope).ToList(),
+            NativeOrder = Current.Layout.NativeOrder.Where(o => o.Scope != scope).ToList()
+        };
+        Stage(Current with { Layout = layout }, new("RestoreNative", scope.Extension, scope.Scene));
+    }
+
+    public void SetInheritNative(bool enabled)
+    {
+        if (Current.Layout.InheritNative == enabled) return;
+        Stage(Current with { Layout = Current.Layout with { InheritNative = enabled } },
+            new("InheritNative", "", null));
+    }
+
     public static string Identity(MenuEntry item) =>
         item.Can(Capability.Block) && Guid.TryParse(item.Clsid, out var id) ? "block:" + id.ToString("N") : item.Id;
 
@@ -142,7 +178,7 @@ public sealed class Editor
                 var index = items.FindIndex(i => i.Id == before.Id);
                 if (index < 0) throw new InvalidOperationException("Missing");
                 items[index] = after;
-            }, new(action, after.Name, after.Scene));
+            }, new(action, after.Kind == EntryKind.Native && before.Name == after.Name ? "" : after.Name, after.Scene));
             return;
         }
         var changes = new Dictionary<string, EditPair>(Current.Changes, StringComparer.OrdinalIgnoreCase);
@@ -204,7 +240,13 @@ public sealed class Editor
             new(program.Length > 0 ? "EnableLauncher" : "DisableLauncher", "", null));
     }
 
-    public void Add(MenuEntry item) => Replace(Scope.Of(item), items => items.Add(item), new("Add", item.Name, item.Scene));
+    public void Add(MenuEntry item) => Replace(Scope.Of(item), items =>
+    {
+        // Keep a new drop target visible even with dozens of inherited verbs.
+        if (item.Kind == EntryKind.Group && items.Any(i => i.Kind == EntryKind.Native))
+            items.Insert(0, item);
+        else items.Add(item);
+    }, new("Add", item.Name, item.Scene), newGroup: item.Kind == EntryKind.Group);
 
     // A command may be present independently on each surface and file type, but
     // moving or renaming it inside one layout must not make it importable twice.
@@ -286,12 +328,20 @@ public sealed class Editor
             new("CopyAndHide", source.Name, source.Scene), changes);
     }
 
-    public void Remove(MenuEntry item) => Replace(Scope.Of(item), items =>
+    public void Remove(MenuEntry item)
     {
-        for (int i = 0; i < items.Count; i++)
-            if (items[i].ParentId == item.Id) items[i] = items[i] with { ParentId = "" };
-        items.RemoveAll(i => i.Id == item.Id);
-    }, new("Remove", item.Name, item.Scene));
+        if (item.Kind == EntryKind.Native)
+        {
+            Update(item, item with { Hidden = true }, "Hide");
+            return;
+        }
+        Replace(Scope.Of(item), items =>
+        {
+            for (int i = 0; i < items.Count; i++)
+                if (items[i].ParentId == item.Id) items[i] = items[i] with { ParentId = "" };
+            items.RemoveAll(i => i.Id == item.Id);
+        }, new("Remove", item.Name, item.Scene));
+    }
 
     public void Move(MenuEntry item, string parent, string? targetId = null, bool below = false)
     {
@@ -303,23 +353,29 @@ public sealed class Editor
             var index = targetId == null ? items.Count : items.FindIndex(i => i.Id == targetId && i.ParentId == parent);
             if (index < 0) throw new InvalidOperationException("Missing");
             items.Insert(index + (below && index < items.Count ? 1 : 0), existing with { ParentId = parent });
-        }, new("Move", item.Name, item.Scene));
+        }, new("Move", item.Kind == EntryKind.Native ? "" : item.Name, item.Scene));
     }
 
     private void Replace(Scope scope, Action<List<MenuEntry>> mutate, Change step,
-        Dictionary<string, EditPair>? changes = null)
+        Dictionary<string, EditPair>? changes = null, bool newGroup = false)
     {
-        var items = Current.Layout.Entries(scope).ToList();
+        var layout = Current.Layout;
+        var native = scope == nativeScope && layout.InheritNative ? nativeRows : [];
+        var items = native.Length == 0 ? layout.Entries(scope).ToList()
+            : NativeLayout.Merge(layout, scope, native).ToList();
         mutate(items);
         if (items.Any(i => !i.IsCustom || i.Id.Length == 0 || Scope.Of(i) != scope ||
             (i.ParentId != "" && (i.Kind == EntryKind.Group || !items.Any(p => p.Id == i.ParentId && p.Kind == EntryKind.Group)))))
             throw new InvalidOperationException("Invalid group");
         if (items.Where(i => i.OriginId.Length != 0).GroupBy(i => i.OriginId, StringComparer.OrdinalIgnoreCase)
             .Any(g => g.Count() > 1)) throw new InvalidOperationException("Duplicate source");
-        var all = Current.Layout.Items.Where(i => Scope.Of(i) != scope).Concat(items).ToList();
+        var all = layout.Items.Where(i => Scope.Of(i) != scope).Concat(items.Where(i => i.Kind != EntryKind.Native)).ToList();
         if (all.Select(x => x.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count() != all.Count)
             throw new InvalidOperationException("Duplicate ID");
-        Stage(Current with { Changes = changes ?? Current.Changes, Layout = Current.Layout with { Items = all } }, step);
+        if (scope.Surface == Surface.RightKit)
+            layout = NativeLayout.StoreEdits(layout, scope, native, items, step.Action == "Move" ||
+                newGroup && native.Length > 0);
+        Stage(Current with { Changes = changes ?? Current.Changes, Layout = layout with { Items = all } }, step);
     }
 
     private void Stage(Draft next, Change step)

@@ -377,6 +377,23 @@ internal sealed class DirectMenuSession : IDisposable
         }
     }
 
+    // Invoked only by the explicit "Original menu" action, after the
+    // independent popup is gone. Never forward to a new window at that point.
+    internal Action OriginalMenu(PointInt32 point)
+    {
+        var view = WindowFromPoint(point);
+        var root = GetAncestor(view, 2);
+        var click = new Click(view, root, point, 0);
+        GetWindowThreadProcessId(view, out uint process);
+        return () =>
+        {
+            if (_stopping || process == 0 || WindowFromPoint(point) != view ||
+                GetWindowThreadProcessId(view, out uint current) == 0 || current != process ||
+                GetAncestor(view, 2) != root || !FileView(view, root)) return;
+            if (PostButton(click, Down)) PostButton(click, Up);
+        };
+    }
+
     private static bool PostButton(Click click, uint message)
     {
         var point = click.Point;

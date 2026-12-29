@@ -3,6 +3,23 @@ using RightKit.Core;
 
 namespace RightKit;
 
+internal static class Program
+{
+    [STAThread]
+    private static void Main(string[] args)
+    {
+        // A fresh Shell context is required on every click. This helper
+        // owns no XAML windows, so skip WinUI startup on the hot path.
+        if (args is ["--native-session"])
+        {
+            try { NativeSession.Run(); }
+            catch (Exception) { /* Closing the pipe signals the caller to fall back. */ }
+            return;
+        }
+        XamlGeneratedProgram.XamlGeneratedMain();
+    }
+}
+
 public partial class App : Application
 {
     internal static readonly string DataPath = Path.Combine(

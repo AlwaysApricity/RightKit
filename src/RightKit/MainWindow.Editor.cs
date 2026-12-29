@@ -35,6 +35,9 @@ public sealed partial class MainWindow
         var cancellation = BeginRead();
         if (filter.Length == 0) verticalOffset = navigation.Offset(readScope);
         rows = [];
+        nativeNodes = [];
+        nativeLines = [];
+        exampleStatus = null;
         if (!navigation.Submenu)
         {
             var tabs = Stack(true, 4);
@@ -88,9 +91,10 @@ public sealed partial class MainWindow
 
         try
         {
-            var found = await inventory.ReadAsync(readScope, cancellation);
+            var found = ShadowMenu ? await InheritedRows(target, cancellation) :
+                [.. editor.Current.Layout.Entries(target), .. (await inventory.ReadAsync(readScope, cancellation)).Select(editor.Preview)];
             if (generation != id || cancellation.IsCancellationRequested) return;
-            rows = [.. editor.Current.Layout.Entries(target), .. found.Select(editor.Preview)];
+            rows = found;
             DrawMenu();
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
@@ -120,10 +124,18 @@ public sealed partial class MainWindow
         {
             bool mini = compact || FileScene;
             left.Children.Add(Btn("Software", AddSoftware, "\uE710", small: mini));
-            if (CanOrganize) left.Children.Add(Btn("ManageApps", () => Organize(parentId: AddDestination), "\uE8CB", small: mini));
+            if (CanOrganize && (!ShadowMenu || !editor.Current.Layout.InheritNative))
+                left.Children.Add(Btn("ManageApps", () => Organize(parentId: AddDestination), "\uE8CB", small: mini));
             left.Children.Add(Btn("NewGroup", () => AddItem(EntryKind.Group), "\uE8F4", small: mini));
             left.Children.Add(Btn("Separator", () => AddItem(EntryKind.Separator), "\uE738", small: true));
             left.Children.Add(Btn("AddCommand", () => AddItem(EntryKind.Custom), "\uE756", small: true));
+            if (ShadowMenu && editor.Current.Layout.InheritNative && scene is not (Scene.Computer or Scene.RecycleBin))
+            {
+                var restore = Btn("RestoreNative", RestoreHere, "\uE777", small: mini);
+                restore.IsEnabled = editor.CanRestoreNative(CurrentScope);
+                Describe(restore, T("RestoreNativeHint"));
+                left.Children.Add(restore);
+            }
         }
         var shortSearch = compact || FileScene;
         var search = editorSearch = new TextBox
@@ -244,11 +256,11 @@ public sealed partial class MainWindow
         }
         left.Children.Add(area);
         var info = Stack(true, 8);
-        var hint = ShadowMenu
+        var hint = exampleStatus ?? (ShadowMenu
             ? scene is Scene.Computer or Scene.RecycleBin ? "OnlyPreview" :
               scene is Scene.Multi or Scene.Mixed ? "DropFiles" : "DragHint"
             : CanOrganize && rows.Any(i => i.IsCustom || i.Kind == EntryKind.Static && i.Can(Capability.Hide))
-                ? "DragApps" : "Preview";
+                ? "DragApps" : "Preview");
         info.Children.Add(Icon("\uE946", 14, Brush("F5FEFF")));
         info.Children.Add(Text(T(hint) + "   ·   " + visible.Count, 13, false, Brush("F5FEFF")));
         dragHint = (TextBlock)info.Children[1];
@@ -256,7 +268,8 @@ public sealed partial class MainWindow
         var tip = PreviewCaption(info);
         tip.Margin = new(0, 12, 0, 0);
         Grid.SetRow(tip, 1);
-        ToolTipService.SetToolTip(tip, T(surface == Surface.Modern ? "NoItemsHint" : ShadowMenu ? "GroupDrop" : "BatchNote"));
+        ToolTipService.SetToolTip(tip, exampleStatus != null ? T("NativeHint") + "\n" + T("GroupDrop") :
+            T(surface == Surface.Modern ? "NoItemsHint" : ShadowMenu ? "GroupDrop" : "BatchNote"));
         left.Children.Add(tip);
         menuHost.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
         menuHost.Children.Add(left);
@@ -312,8 +325,13 @@ public sealed partial class MainWindow
                 panel.Children.Add(empty);
             }
         }
+        NativeNode? previous = null;
         foreach (var row in list)
         {
+            nativeNodes.TryGetValue(row.Id, out var native);
+            if (parent == null && previous != null && native != null && nativeLines.Contains((previous.Token, native.Token)))
+                panel.Children.Add(Divider());
+            previous = native;
             bool focused = row.Id == selected;
             bool hidden = row.Hidden || hiddenGroups.Contains(row.ParentId);
             bool draggable = row.IsCustom || !row.Hidden && row.Kind == EntryKind.Static &&
@@ -331,13 +349,14 @@ public sealed partial class MainWindow
             }
             else
             {
-                content.Children.Add(ShellIcon.Create(row, preset ? skin.IconSize : 18));
+                content.Children.Add(native != null ? ShellIcon.Native(native, preset ? skin.IconSize : 18) :
+                    ShellIcon.Create(row, preset ? skin.IconSize : 18));
                 var label = Text(title, fontSize, focused, focused && !preset ? selectedText : hidden ? secondary : tone);
                 MenuSkin.ShowFullTitleWhenTrimmed(label);
                 Grid.SetColumn(label, 1);
                 content.Children.Add(label);
             }
-            string suffix = hidden ? "\uED1A" : row.Kind == EntryKind.Group ? "\uE76C" :
+            string suffix = hidden ? "\uED1A" : row.Kind == EntryKind.Group || native?.Submenu == true ? "\uE76C" :
                 draggable ? "\uE700" : row.Caps == Capability.None ? "\uE72E" : row.Can(Capability.Block) ? "\uE71B" : "";
             if (suffix != "")
             {

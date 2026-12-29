@@ -291,4 +291,22 @@
   <data name="BatchReveal" xml:space="preserve"><value>選択項目を再表示</value></data>
   <data name="PreferencesAndBackup" xml:space="preserve"><value>表示とバックアップ</value></data>
   <data name="TargetSelectionInvalid" xml:space="preserve"><value>フォルダーを 1 つ、複数のファイル、またはファイルとフォルダーを一緒にドロップしてください。複数のフォルダーだけを選択することはできません。</value></data>
+  <data name="Native" xml:space="preserve"><value>標準コマンド</value></data>
+  <data name="NativeLoading" xml:space="preserve"><value>システムメニューを読み込み中…</value></data>
+  <data name="NativeFallback" xml:space="preserve"><value>システムメニューを読み込めません。元のメニューをご利用ください。</value></data>
+  <data name="NativeEmpty" xml:space="preserve"><value>選択した項目で利用できるコマンドはありません。</value></data>
+  <data name="NativeFailed" xml:space="preserve"><value>実行できませんでした。元のメニューからお試しください。</value></data>
+  <data name="OriginalMenu" xml:space="preserve"><value>元のメニューを表示</value></data>
+  <data name="InheritNative" xml:space="preserve"><value>システムメニューを引き継ぐ</value></data>
+  <data name="RestoreNative" xml:space="preserve"><value>標準項目をリセット</value></data>
+  <data name="RestoreNativeHint" xml:space="preserve"><value>この場所の標準項目の順序、名前、グループ、表示状態を元に戻します。独自のコマンドとグループは残ります。</value></data>
+  <data name="NativeHint" xml:space="preserve"><value>Windows の従来のメニューからコマンドを取得します。編集は RightKit 内でのみ有効です。Shift キーを押しながら右クリックすると元のメニューが開きます。</value></data>
+  <data name="NativeSubmenu" xml:space="preserve"><value>このサブメニューの見出しは編集できます。中のコマンドは実際に開いたときに拡張機能が生成します。</value></data>
+  <data name="NativeSample" xml:space="preserve"><value>表示例 · Ctrl+O で対象を選択</value></data>
+  <data name="NativeSelected" xml:space="preserve"><value>システムメニュー · ドラッグで整理</value></data>
+  <data name="NativeUnavailable" xml:space="preserve"><value>プレビュー不可 · F5 で再試行</value></data>
+  <data name="NativeChoose" xml:space="preserve"><value>Ctrl+O でファイルを選択</value></data>
+  <data name="NativeOverrides" xml:space="preserve"><value>標準メニューの変更</value></data>
+  <data name="NativeOrder" xml:space="preserve"><value>カスタム順序</value></data>
+  <data name="ViewRefresh" xml:space="preserve"><value>最新の情報に更新</value></data>
 </root>

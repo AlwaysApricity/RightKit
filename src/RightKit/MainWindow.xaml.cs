@@ -45,6 +45,8 @@ public sealed partial class MainWindow : Window
         lang = new(prefs.Language);
         store.Recover();
         editor = new(store);
+        if (prefs.Provider == MenuProvider.Layout && prefs.DefaultDirect)
+            navigation.Open(Scene.Folder, Surface.RightKit);
         InitializeComponent();
         Root.Language = lang.Culture.Name;
         Workspace.CornerRadius = new(PanelCorners.TopLeft, 0, 0, 0);
@@ -160,6 +162,7 @@ public sealed partial class MainWindow : Window
 
     private void Refresh()
     {
+        snapshot = null;
         inventory.Invalidate();
         Notice.IsOpen = false;
         if (!editor.Dirty) Attempt(editor.Reload);

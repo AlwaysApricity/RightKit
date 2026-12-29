@@ -19,14 +19,16 @@ namespace RightKit;
 /// Standalone window for the optional Explorer verb and the editor's direct mode.
 /// Read the published layout once and run only an explicit selection.
 /// </summary>
-internal sealed class PopupWindow : Window
+internal sealed partial class PopupWindow : Window
 {
     private readonly MenuSkin _skin;
     private readonly Language _language;
     private readonly string[] _paths;
-    private readonly MenuEntry[] _items;
-    internal string VisibleExtension => MenuTarget.PopupExtension(_items);
-    private readonly List<(Button Button, MenuEntry? Item)> _actions = [];
+    private readonly MenuEntry[] _custom;
+    private MenuEntry[] Items => _inherited?.Rows ?? _custom;
+    internal string VisibleExtension => _inherited?.Scope.Extension is { Length: > 0 } edited
+        ? edited : MenuTarget.PopupExtension(_custom);
+    private readonly List<(Button Button, MenuEntry? Item, NativeNode? Node, Action? Expand)> _actions = [];
     private readonly StackPanel _list = new();
     private readonly ScrollViewer _scroll = new() { IsTabStop = false };
     private readonly Border _frame = new();
@@ -44,15 +46,19 @@ internal sealed class PopupWindow : Window
     private readonly Scene _scene;
 
     public PopupWindow(Layout layout, Language language, Scene scene, string[] paths,
-        PointInt32? anchor = null, Action? edit = null)
+        PointInt32? anchor = null, Action? edit = null, Action<Scene, string[], NativeNode[]>? remember = null,
+        Action? original = null, ExplorerTarget? viewTarget = null)
     {
         _edit = edit;
+        _original = original;
+        _viewTarget = viewTarget;
         _scene = scene;
         _frame.Language = language.Culture.Name;
         var style = layout.Style;
         _language = language;
         _paths = [.. paths];
-        _items = MenuTarget.PopupItems(layout, scene, _paths);
+        _custom = MenuTarget.PopupItems(layout, scene, _paths);
+        if (layout.InheritNative) _nativeStatus = "NativeLoading";
         Title = language["RightKit"] + " · " + language[scene.ToString()];
         _hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
         GetCursorPos(out var origin);
@@ -89,7 +95,15 @@ internal sealed class PopupWindow : Window
         _frame.Child = _scroll;
         _frame.PreviewKeyDown += OnKey;
         _frame.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) => ResumeHover()), true);
-        _frame.Loaded += (_, _) => { FitWindow(); FocusRow(0); };
+        _frame.Loaded += Loaded;
+        async void Loaded(object sender, RoutedEventArgs args)
+        {
+            _frame.Loaded -= Loaded;
+            if (_closing) return;
+            FitWindow();
+            FocusRow(0);
+            if (layout.InheritNative) await LoadNative(layout, remember);
+        }
         Content = _frame;
         ShowGroup(null);
         Activated += async (_, args) =>
@@ -107,37 +121,45 @@ internal sealed class PopupWindow : Window
             if (_edit != null) await Task.Delay(120);
             if (!_active && !_launching && !_closing) Dismiss();
         };
-        Closed += (_, _) => _closing = true;
+        Closed += (_, _) =>
+        {
+            _closing = true;
+            if (_focusHandler != null) RemoveWindowSubclass(_hwnd, _focusHandler, 1);
+            _ = _lifetime.CancelAsync();
+            _session?.Dispose();
+        };
     }
 
-    private void ShowGroup(MenuEntry? group, bool failed = false)
+    private void ShowGroup(MenuEntry? group, bool failed = false, int? restoreToken = null)
     {
         var previous = _group;
         _group = group;
         _list.Children.Clear();
         _actions.Clear();
-        if (failed)
-        {
-            _list.Children.Add(new TextBlock
-            {
-                Text = _language["Error"],
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(12, 8, 12, 10)
-            });
-        }
+        if (failed) Notice("Error");
+        if (group == null && _nativeStatus != null) Notice(_nativeStatus);
         if (group != null)
         {
             AddAction(group.Name, Glyph("\uE72B"), null, () => ShowGroup(null));
             Separator();
         }
         bool hasItems = false, pendingRule = false;
-        foreach (var entry in _items.Where(e => e.ParentId == (group?.Id ?? "")))
+        // Do not put custom commands under the pointer while we wait for
+        // the actual Shell order. Pointer-down must never target a stale row.
+        foreach (var entry in Items)
         {
+            if (_nativeStatus == "NativeLoading") break;
+            if (entry.ParentId != (group?.Id ?? "")) continue;
             if (entry.Kind == EntryKind.Separator) { pendingRule = hasItems; continue; }
-            if (entry.Kind == EntryKind.Group && (group != null || !MenuTarget.HasCommands(_items, entry))) continue;
+            if (entry.Kind == EntryKind.Group && (group != null || !MenuTarget.HasCommands(Items, entry))) continue;
             if (pendingRule) Separator();
             pendingRule = false;
             hasItems = true;
+            if (entry.Kind == EntryKind.Native)
+            {
+                if (_inherited?.Nodes.TryGetValue(entry.Id, out var node) == true) AddNative(node, entry);
+                continue;
+            }
             AddAction(entry.Name, ShellIcon.Create(entry, _skin.IconSize), entry, () =>
             {
                 if (entry.Kind == EntryKind.Group) ShowGroup(entry);
@@ -147,29 +169,50 @@ internal sealed class PopupWindow : Window
         if (group == null)
         {
             if (hasItems) Separator();
-            AddAction(_language["CopyAddress"], Glyph("\uE8C8"), null, () =>
-            {
-                try
-                {
-                    var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
-                    package.SetText(string.Join(Environment.NewLine, _paths));
-                    Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
-                    Windows.ApplicationModel.DataTransfer.Clipboard.Flush();
-                    Dismiss();
-                }
-                catch (Exception) { ShowGroup(null, true); }
-            });
+            if (!_shellCopy && _nativeStatus != "NativeLoading")
+                AddAction(_language["CopyAddress"], Glyph("\uE8C8"), null, CopyAddress);
+            if (_original != null) AddAction(_language["OriginalMenu"], Glyph("\uE712"), null, ShowOriginal);
             AddAction(_language["OpenEditor"], Glyph("\uE713"), null, () => Start(null));
-            if (_edit != null && !_skin.Native)
+            if (_edit != null && (!_skin.Native || _nativeStatus is "NativeFallback" or "NativeFailed"))
                 _list.Children.Add(new TextBlock { Text = _language[_scene.ToString()] + "   ·   " + _language["BypassShort"],
                     Margin = new Thickness(10, 7, 10, 5), Opacity = .75, FontSize = 12, TextWrapping = TextWrapping.Wrap });
         }
+        var index = group == null && previous != null ? _actions.FindIndex(e => e.Item?.Id == previous.Id) : 0;
+        if (group != null && _actions.Count > 1) index = 1;
+        FinishPage(index, restoreToken);
+    }
+
+    private void CopyAddress()
+    {
+        try
+        {
+            var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
+            package.SetText(string.Join(Environment.NewLine, _paths));
+            Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+            Windows.ApplicationModel.DataTransfer.Clipboard.Flush();
+            Dismiss();
+        }
+        catch (Exception) { ShowGroup(null, true); }
+    }
+
+    private void FinishPage(int index, int? restoreToken)
+    {
         FitWindow();
         if (!_frame.IsLoaded) return;
         _scroll.ChangeView(null, 0, null, true);
-        var index = group == null && previous != null ? _actions.FindIndex(e => e.Item?.Id == previous.Id) : 0;
-        if (group != null && _actions.Count > 1) index = 1;
-        DispatcherQueue.TryEnqueue(() => FocusRow(Math.Max(0, index)));
+        if (restoreToken is int token) index = _actions.FindIndex(a => a.Node?.Token == token);
+        index = Math.Max(0, index);
+        if (index >= _actions.Count) return;
+        var button = _actions[index].Button;
+        // The loading row may own focus when the Shell reply arrives. A
+        // dispatcher callback can run before the replacement row is attached.
+        if (button.IsLoaded) FocusRow(index);
+        else button.Loaded += OnLoaded;
+        void OnLoaded(object sender, RoutedEventArgs args)
+        {
+            button.Loaded -= OnLoaded;
+            if (button.Parent == _list) FocusRow(index);
+        }
     }
 
     private FontIcon Glyph(string glyph) => new()
@@ -179,9 +222,10 @@ internal sealed class PopupWindow : Window
 
     private void Separator() => _list.Children.Add(_skin.Separator(_frame.BorderBrush));
 
-    private void AddAction(string name, FrameworkElement icon, MenuEntry? item, Action run)
+    private void AddAction(string name, FrameworkElement icon, MenuEntry? item, Action run, NativeNode? node = null)
     {
-        var content = _skin.Row(name, icon, item?.Kind == EntryKind.Group);
+        bool submenu = item?.Kind == EntryKind.Group || node?.Submenu == true;
+        var content = _skin.Row(name, icon, submenu);
         var button = new RightKitButton
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -190,9 +234,10 @@ internal sealed class PopupWindow : Window
             BorderThickness = new Thickness(0),
             Padding = new Thickness(_skin.RowInset, 2, _skin.RowInset, 2),
             CornerRadius = new CornerRadius(_skin.RowRadius),
-            Content = content
+            Content = content, IsEnabled = node?.Enabled != false
         };
         AutomationProperties.SetName(button, name);
+        if (node?.Checked == true) AutomationProperties.SetItemStatus(button, "✓");
         if (!_highContrast)
         {
             // Keyboard focus has its own WinUI outline. Only hover fills a row.
@@ -202,8 +247,14 @@ internal sealed class PopupWindow : Window
             button.Resources["ButtonBackgroundPressed"] = _skin.Highlight(pressed: true);
             button.PointerMoved += OnRowMouseMove;
         }
-        button.Click += (_, _) => run();
-        _actions.Add((button, item));
+        if (button.IsEnabled)
+        {
+            button.Click += (_, _) =>
+            {
+                if (!_closing && !_launching && button.Parent == _list) run();
+            };
+            _actions.Add((button, item, node, submenu ? run : null));
+        }
         _list.Children.Add(button);
     }
 
@@ -236,6 +287,7 @@ internal sealed class PopupWindow : Window
 
     private void OnKey(object sender, KeyRoutedEventArgs args)
     {
+        if (_closing || _launching) return;
         int index = _actions.FindIndex(row => row.Button.FocusState != FocusState.Unfocused);
         int count = _actions.Count;
         if (count == 0) return;
@@ -250,9 +302,12 @@ internal sealed class PopupWindow : Window
             case VirtualKey.Down: MoveTo((index + 1) % count); break;
             case VirtualKey.Home: MoveTo(0); break;
             case VirtualKey.End: MoveTo(count - 1); break;
-            case VirtualKey.Right when index >= 0 && _actions[index].Item?.Kind == EntryKind.Group:
+            case VirtualKey.Right when index >= 0 && _actions[index].Expand is { } expand:
                 BeginKeyboardNavigation();
-                ShowGroup(_actions[index].Item); break;
+                expand(); break;
+            case VirtualKey.Back or VirtualKey.Left or VirtualKey.Escape when _pages.Count > 0:
+                BeginKeyboardNavigation();
+                BackFromNative(); break;
             case VirtualKey.Back or VirtualKey.Left or VirtualKey.Escape when _group != null:
                 BeginKeyboardNavigation();
                 ShowGroup(null); break;
@@ -269,8 +324,24 @@ internal sealed class PopupWindow : Window
     {
         if (_closing || index < 0 || index >= _actions.Count) return;
         var button = _actions[index].Button;
-        button.Focus(_highContrast || _keyboardCursor != null ? FocusState.Keyboard : FocusState.Pointer);
-        button.StartBringIntoView();
+        button.Focus(_highContrast || _keyboardCursor != null ? FocusState.Keyboard : FocusState.Programmatic);
+        if (index == 0) _scroll.ChangeView(null, 0, null, true);
+        else if (index == _actions.Count - 1) _scroll.ChangeView(null, _scroll.ScrollableHeight, null, true);
+        else button.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
+    }
+
+    // An Explorer click sometimes activates just the borderless host.
+    // Keep input in this foreground window and its own WinUI content.
+    private PopupProc? _focusHandler;
+    private nint ForwardFocus(nint window, uint message, nuint w, nint l, nuint id, nuint data)
+    {
+        var result = DefSubclassProc(window, message, w, l);
+        if (message == 7 /* WM_SETFOCUS */ && !_closing && !_launching && GetFocus() == window)
+        {
+            var child = FindWindowExW(window, 0, "Microsoft.UI.Content.DesktopChildSiteBridge", null);
+            if (child != 0) SetFocus(child);
+        }
+        return result;
     }
 
     private void Start(MenuEntry? entry)
@@ -298,6 +369,16 @@ internal sealed class PopupWindow : Window
             return;
         }
         Dismiss();
+    }
+
+    internal void ShowDirect()
+    {
+        _focusHandler = ForwardFocus;
+        SetWindowSubclass(_hwnd, _focusHandler, 1, 0);
+        Activate();
+        // This is still the user's right-click. Ask for keyboard focus now,
+        // never when a slow extension finishes loading after a focus change.
+        if (!_closing) SetForegroundWindow(_hwnd);
     }
 
     internal void Dismiss()
@@ -328,6 +409,15 @@ internal sealed class PopupWindow : Window
     }
 
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out PointInt32 point);
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(nint window);
+    private delegate nint PopupProc(nint hwnd, uint message, nuint w, nint l, nuint id, nuint data);
+    [DllImport("comctl32.dll")] private static extern bool SetWindowSubclass(nint window, PopupProc proc, nuint id, nuint data);
+    [DllImport("comctl32.dll")] private static extern bool RemoveWindowSubclass(nint window, PopupProc proc, nuint id);
+    [DllImport("comctl32.dll")] private static extern nint DefSubclassProc(nint window, uint message, nuint w, nint l);
+    [DllImport("user32.dll")] private static extern nint GetFocus();
+    [DllImport("user32.dll")] private static extern nint SetFocus(nint window);
+    [DllImport("user32.dll", ExactSpelling = true, CharSet = CharSet.Unicode)]
+    private static extern nint FindWindowExW(nint parent, nint after, string name, string? title);
     [DllImport("user32.dll")] private static extern int SetWindowRgn(nint hwnd, nint region, bool redraw);
     [DllImport("gdi32.dll")] private static extern nint CreateRoundRectRgn(int left, int top, int right, int bottom, int w, int h);
     [DllImport("gdi32.dll")] private static extern bool DeleteObject(nint obj);

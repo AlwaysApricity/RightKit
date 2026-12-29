@@ -17,6 +17,8 @@ internal sealed partial record ExplorerTarget(Scene Scene, string[] Paths)
     private static readonly Guid BrowserService = new("4C96BE40-915C-11CF-99D3-00AA004AE837");
     private readonly record struct Hit(string? Title, bool Selected);
     private readonly record struct Point(int X, int Y);
+    private sealed record ViewSource(nint Root, nint View, uint Owner, bool Desktop, bool Selected, Scene Scene, string Path);
+    private ViewSource? Source { get; init; }
 
     public static ExplorerTarget? Resolve(nint rootHwnd, int screenX, int screenY)
     {
@@ -48,7 +50,11 @@ internal sealed partial record ExplorerTarget(Scene Scene, string[] Paths)
                 ? Background(Scene.Desktop, Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory,
                     Environment.SpecialFolderOption.DoNotVerify))
                 : ReadView(rootHwnd, view, desktop, hit.Value, start);
-            return !Expired(start) && ViewAt(rootHwnd, point) == view ? target : null;
+            if (target == null || Expired(start) || ViewAt(rootHwnd, point) != view) return null;
+            return target.Paths.Length != 1 ? target : target with
+            {
+                Source = new(rootHwnd, view, owner, desktop, hit.Value.Selected, target.Scene, target.Paths[0])
+            };
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -126,7 +132,8 @@ internal sealed partial record ExplorerTarget(Scene Scene, string[] Paths)
         }
     }
 
-    private static ExplorerTarget? ReadView(nint root, nint target, bool desktop, Hit hit, long start)
+    private static ExplorerTarget? ReadView(nint root, nint target, bool desktop, Hit hit, long start,
+        ExplorerTarget? command = null)
     {
         var windows = (IShellWindows)new ShellWindows();
         try
@@ -158,10 +165,12 @@ internal sealed partial record ExplorerTarget(Scene Scene, string[] Paths)
                     // Every tab may share the same root handle. Require the exact
                     // SHELLDLL_DefView under the physical point before reading data.
                     if (view.GetWindow() != target || view is not IFolderView folder) continue;
+                    if (command?.Source is { } source)
+                        return RunViewCommand(source, view, folder, start) ? command : null;
                     if (hit.Title == null) return ReadFolder(folder);
                     return ReadItems(folder, hit, start);
                 }
-                catch (COMException) { /* The shell view may have been closed. */ }
+                catch (COMException) when (command == null) { /* The shell view may have been closed. */ }
                 finally
                 {
                     Release(view);
@@ -172,6 +181,74 @@ internal sealed partial record ExplorerTarget(Scene Scene, string[] Paths)
             return null;
         }
         finally { Release(windows); }
+    }
+
+    // Only a physical hit can authorize an Explorer action. Reacquire COM
+    // interfaces on a fresh STA; neither UI nor the mouse hook waits on RPC.
+    internal Task<bool> RunViewCommandAsync()
+    {
+        if (Source is not { } source || Paths.Length != 1 || Paths[0] != source.Path || Scene != source.Scene ||
+            Scene is not (Scene.Desktop or Scene.Background or Scene.File or Scene.Folder))
+            return Task.FromResult(false);
+        var result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var start = Stopwatch.GetTimestamp();
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                result.TrySetResult(ReadView(source.Root, source.View, source.Desktop, default, start, this) != null);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { result.TrySetResult(false); }
+        }) { IsBackground = true };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        return result.Task;
+    }
+
+    private static bool RunViewCommand(ViewSource source, IShellView view, IFolderView folder, long start)
+    {
+        bool StillCurrent()
+        {
+            GetWindowThreadProcessId(source.Root, out var rootOwner);
+            GetWindowThreadProcessId(source.View, out var owner);
+            return owner == source.Owner && rootOwner == owner && GetAncestor(source.View, 2) == source.Root &&
+                IsWindowVisible(source.View) && view.GetWindow() == source.View && !Expired(start);
+        }
+
+        if (!StillCurrent()) return false;
+        var directory = source.Desktop ? Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)
+            : ReadFolder(folder)?.Paths[0];
+        if (source.Scene is Scene.Desktop or Scene.Background)
+            return directory == source.Path && StillCurrent() && view.Refresh() == 0;
+
+        if (!source.Desktop && directory != Path.GetDirectoryName(source.Path)) return false;
+        if (Classify([source.Path])?.Scene != source.Scene) return false;
+        uint scope = source.Selected ? Selection : AllView;
+        int count = folder.ItemCount(scope);
+        if (count is < 1 or > MaxItems || (source.Selected && count != 1)) return false;
+        var items = folder.Items(scope | ViewOrder, typeof(IShellItemArray).GUID);
+        try
+        {
+            if (items.GetCount() != count) return false;
+            for (int i = 0; i < count && !Expired(start); i++)
+            {
+                var item = items.ItemAt(i);
+                nint pidl = 0;
+                try
+                {
+                    // Skip virtual desktop objects without a filesystem path.
+                    if (SHGetIDListFromObject(item, out pidl) != 0 || pidl == 0 ||
+                        SHGetNameFromIDList(pidl, FileSystemPath, out var path) != 0 || path != source.Path) continue;
+                    nint child = ILFindLastID(pidl);
+                    // EDIT | DESELECTOTHERS | ENSUREVISIBLE | FOCUSED. Explorer
+                    // owns the edit box; only the user can commit a new name.
+                    return child != 0 && StillCurrent() && view.SelectItem(child, 0x1F) == 0;
+                }
+                finally { Marshal.FreeCoTaskMem(pidl); Release(item); }
+            }
+            return false;
+        }
+        finally { Release(items); }
     }
 
     private static ExplorerTarget? ReadFolder(IFolderView view)

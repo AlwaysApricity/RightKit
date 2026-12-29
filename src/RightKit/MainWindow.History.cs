@@ -69,13 +69,30 @@ public sealed partial class MainWindow
                     $"{T("Gap")} {style.Gap} px  ·  {T("Transparency")} {style.Transparency}%", 14, false, Muted, true));
             }
         }
-        foreach (var scope in draft.Layout.Items.Concat(editor.Applied.Items).Select(Scope.Of).Distinct())
+        if (draft.Layout.InheritNative != editor.Applied.InheritNative)
+            summary.Children.Add(Text($"{T("InheritNative")} · {T(draft.Layout.InheritNative ? "Enabled" : "Disabled")}", 14, true, Teal, true));
+        var scopes = draft.Layout.Items.Concat(editor.Applied.Items).Select(Scope.Of)
+            .Concat(draft.Layout.NativeRules.Concat(editor.Applied.NativeRules).Select(r => r.Scope))
+            .Concat(draft.Layout.NativeOrder.Concat(editor.Applied.NativeOrder).Select(o => o.Scope));
+        foreach (var scope in scopes.Distinct())
         {
             var updated = draft.Layout.Entries(scope).ToArray();
-            if (updated.SequenceEqual(editor.Applied.Entries(scope))) continue;
+            var rules = draft.Layout.NativeRules.Where(r => r.Scope == scope).ToArray();
+            var order = draft.Layout.NativeOrder.FirstOrDefault(o => o.Scope == scope)?.Ids ?? [];
+            bool nativeChanged = !rules.SequenceEqual(editor.Applied.NativeRules.Where(r => r.Scope == scope)) ||
+                !order.SequenceEqual(editor.Applied.NativeOrder.FirstOrDefault(o => o.Scope == scope)?.Ids ?? []);
+            if (updated.SequenceEqual(editor.Applied.Entries(scope)) && !nativeChanged) continue;
             summary.Children.Add(Rule());
             summary.Children.Add(Text($"{T(scope.Surface.ToString())}  /  {T(scope.Scene.ToString())} {scope.Extension}",
                 14, true, Teal, true));
+            if (nativeChanged)
+            {
+                summary.Children.Add(Text(NativeLayout.HasChanges(draft.Layout, scope)
+                    ? $"{T("NativeOverrides")} · {rules.Length}" + (order.Length > 0 ? $" · {T("NativeOrder")}" : "")
+                    : T("RestoreNative"), 14, true, Teal, true));
+                if (lastExample?.Scope == scope && snapshot != null && draft.Layout.InheritNative)
+                    updated = NativeLayout.Merge(draft.Layout, scope, InheritedMenu.Describe(scope, snapshot, out _));
+            }
             var children = updated.ToLookup(i => i.ParentId);
             foreach (var item in children[""])
             {

@@ -12,7 +12,12 @@ public sealed class PortableLayout
 {
     private const int MaxBytes = 1_048_576, MaxItems = 256;
     private const string Format = "RightKit.Menu";
-    private sealed record Document(string Format, int Version, Skin Style, Row[] Items);
+    private sealed record Document(string Format, int Version, Skin Style, Row[] Items, bool InheritNative = true,
+        Rule[]? NativeRules = null, Order[]? NativeOrder = null);
+    // Stable hashes refer to existing Shell commands only. Local groups and
+    // commands use row indexes because their IDs are regenerated on import.
+    private sealed record Rule(string Scene, string Extension, string Id, string Name, bool Hidden, int? Parent);
+    private sealed record Order(string Scene, string Extension, string[] Ids);
     private sealed record Skin(string Look, int Theme, int Color, int Radius, int Gap, int Transparency);
     // Parent is a zero-based row index. Group children need not be contiguous.
     private sealed record Row(string Scene, string Extension, string Kind, int? Parent, string Name,
@@ -31,6 +36,9 @@ public sealed class PortableLayout
 
     public Appearance Style { get; }
     public IReadOnlyList<MenuEntry> Items { get; }
+    public bool InheritNative { get; }
+    public IReadOnlyList<NativeRule> NativeRules { get; }
+    public IReadOnlyList<NativeOrder> NativeOrder { get; }
 
     private PortableLayout(Document data)
     {
@@ -83,6 +91,35 @@ public sealed class PortableLayout
             entries.Add(item);
         }
         Items = entries.AsReadOnly();
+        InheritNative = data.InheritNative;
+        var rules = new List<NativeRule>();
+        foreach (var rule in data.NativeRules ?? [])
+        {
+            if (rule == null || rule.Parent is int index && (uint)index >= ids.Length)
+                throw new InvalidDataException();
+            CheckText(rule.Name, 256);
+            var scope = new Scope(Named<Scene>(rule.Scene), Surface.RightKit, rule.Extension);
+            rules.Add(new(scope, rule.Id, rule.Name, rule.Hidden, rule.Parent is int p ? ids[p] : ""));
+        }
+        var orders = new List<NativeOrder>();
+        foreach (var order in data.NativeOrder ?? [])
+        {
+            if (order == null || order.Ids.Length == 0) throw new InvalidDataException();
+            var scope = new Scope(Named<Scene>(order.Scene), Surface.RightKit, order.Extension);
+            orders.Add(new(scope, order.Ids.Select(ResolveId).ToArray()));
+        }
+        NativeLayout.Validate(new() { Items = entries, NativeRules = rules, NativeOrder = orders });
+        NativeRules = rules.AsReadOnly();
+        NativeOrder = orders.AsReadOnly();
+
+        string ResolveId(string id)
+        {
+            if (NativeLayout.IsNativeId(id)) return id;
+            if (id != null && id.StartsWith('@') &&
+                int.TryParse(id.AsSpan(1), NumberStyles.None, CultureInfo.InvariantCulture, out int index) &&
+                (uint)index < ids.Length) return ids[index];
+            throw new InvalidDataException();
+        }
     }
 
     public static byte[] Export(Layout layout)
@@ -94,8 +131,14 @@ public sealed class PortableLayout
             x.ParentId.Length == 0 ? null : ids.GetValueOrDefault(x.ParentId, -1),
             x.Name, x.Hidden, x.Icon, x.Program, x.Arguments, x.WorkingDirectory)).ToArray();
         var s = layout.Style;
+        var rules = layout.NativeRules.Select(r => new Rule(r.Scope.Scene.ToString(), r.Scope.Extension,
+            r.Id, r.Name, r.Hidden, r.ParentId == "" ? null : ids.GetValueOrDefault(r.ParentId, -1))).ToArray();
+        var order = layout.NativeOrder.Select(o => new Order(o.Scope.Scene.ToString(), o.Scope.Extension,
+            o.Ids.Select(id => NativeLayout.IsNativeId(id) ? id :
+                "@" + ids.GetValueOrDefault(id, -1).ToString(CultureInfo.InvariantCulture)).ToArray())).ToArray();
         var data = new Document(Format, 1,
-            new(s.Look.ToString(), s.Theme, s.Color, s.Radius, s.Gap, s.Transparency), rows);
+            new(s.Look.ToString(), s.Theme, s.Color, s.Radius, s.Gap, s.Transparency), rows,
+            layout.InheritNative, rules, order);
         _ = new PortableLayout(data);
         var bytes = JsonSerializer.SerializeToUtf8Bytes(data, Options);
         if (bytes.Length > MaxBytes) throw new InvalidDataException();
@@ -122,6 +165,7 @@ public sealed class PortableLayout
     internal Layout Merge(Layout current) => current with
     {
         Style = Style,
+        InheritNative = InheritNative, NativeRules = [.. NativeRules], NativeOrder = [.. NativeOrder],
         Items = [.. current.Items.Where(x => x.Surface != Surface.RightKit), .. Items]
     };
 

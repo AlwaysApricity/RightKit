@@ -106,12 +106,16 @@ public sealed record MenuTarget(Scene[] Scenes, string Extension)
             if (item.Surface == Surface.RightKit && item.IsCustom && item.Extension.Length > selected.Length &&
                 Matches(item, name) && ClassicMenus.FileType(item.Extension).Length > 0)
                 selected = item.Extension;
+        foreach (var scope in NativeLayout.Scopes(layout))
+            if (scope.Scene == Scene.Extension && scope.Extension.Length > selected.Length &&
+                name.EndsWith(scope.Extension, StringComparison.OrdinalIgnoreCase)) selected = scope.Extension;
         return ClassicMenus.FileType(selected);
     }
 
     public static MenuEntry[] PopupItems(Layout layout, Scene scene, string[] paths)
     {
-        var candidates = layout.Items.Where(i => i.Surface == Surface.RightKit && i.IsCustom && !i.Hidden);
+        var candidates = layout.Items.Where(i => i.Surface == Surface.RightKit && i.IsCustom &&
+            i.Kind != EntryKind.Native && !i.Hidden);
         IEnumerable<MenuEntry> items = candidates.Where(i => i.Scene == scene);
         if (scene == Scene.File && paths.Length == 1)
         {
@@ -124,11 +128,11 @@ public sealed record MenuTarget(Scene[] Scenes, string Extension)
     }
 
     public static bool HasCommands(MenuEntry[] items, MenuEntry group) =>
-        items.Any(e => e.ParentId == group.Id && e.Kind == EntryKind.Custom);
+        items.Any(e => e.ParentId == group.Id && e.Kind is EntryKind.Custom or EntryKind.Native);
 
     // "Edit this menu" follows what was actually painted. The explicit
     // locator can still find a hidden rule when recovering it.
     public static string PopupExtension(MenuEntry[] items) =>
         items.FirstOrDefault(e => e.Scene == Scene.Extension && e.ParentId.Length == 0 &&
-            (e.Kind == EntryKind.Custom || e.Kind == EntryKind.Group && HasCommands(items, e)))?.Extension ?? "";
+            (e.Kind is EntryKind.Custom or EntryKind.Native || e.Kind == EntryKind.Group && HasCommands(items, e)))?.Extension ?? "";
 }

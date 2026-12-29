@@ -352,6 +352,17 @@ public sealed partial class MainWindow
         provider.Children.Add(Text(T("MenuProvider"), 16, true));
         provider.Children.Add(ProviderPicker());
         provider.Children.Add(Text(ProviderHint(), 13, false, Muted, true));
+        var inherit = new ToggleSwitch { Header = T("InheritNative"), IsOn = editor.Current.Layout.InheritNative,
+            OnContent = T("Enabled"), OffContent = T("Disabled") };
+        var revision = generation;
+        inherit.Toggled += (_, _) =>
+        {
+            if (revision != generation) return;
+            snapshot = null;
+            CommitEdit(() => editor.SetInheritNative(inherit.IsOn));
+        };
+        provider.Children.Add(inherit);
+        provider.Children.Add(Text(T("NativeHint"), 13, false, Muted, true));
         options.Children.Add(provider);
         options.Children.Add(Rule());
         void Field(string title, FrameworkElement control, bool section = false)

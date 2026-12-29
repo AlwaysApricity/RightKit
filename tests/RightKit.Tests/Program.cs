@@ -34,6 +34,7 @@ internal static class Program
             Run(nameof(LoginTests), LoginTests.Run);
             Run(nameof(PopupPlacementTests), PopupPlacementTests.Run);
             Run(nameof(NativeMenuTests), NativeMenuTests.Run);
+            Run(nameof(NativeLayoutTests), NativeLayoutTests.Run);
             if (args.Length != 0)
             {
                 try { Scan(); }

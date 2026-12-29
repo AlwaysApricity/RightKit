@@ -17,6 +17,37 @@ internal static class ShellIcon
     private static readonly Dictionary<Resource, byte[]> Cache = new();
     private static readonly SemaphoreSlim Workers = new(3);
 
+    internal static FrameworkElement Native(NativeNode node, double size = 18)
+    {
+        string glyph = node.Checked ? "\uE73E" : node.Verb.ToLowerInvariant() switch
+        {
+            "cut" => "\uE8C6", "copy" => "\uE8C8", "paste" => "\uE77F",
+            "delete" => "\uE74D", "rename" => "\uE8AC", "properties" => "\uE946",
+            "refresh" => "\uE72C", "open" => "\uE8E5", "openas" => "\uE8A7",
+            "copyaspath" => "\uE71B", "share" => "\uE72D", "new" => "\uE710",
+            _ => node.Submenu ? "\uE8B7" : ""
+        };
+        var host = new Border { Width = size, Height = size, IsHitTestVisible = false,
+            Child = new FontIcon { FontSize = size, Glyph = glyph } };
+        const string png = "data:image/png;base64,";
+        if (!node.Checked && node.Icon.Length < 100000 && node.Icon.StartsWith(png, StringComparison.Ordinal))
+            host.Loaded += Load;
+        return host;
+
+        async void Load(object sender, RoutedEventArgs args)
+        {
+            host.Loaded -= Load;
+            try
+            {
+                using var stream = new MemoryStream(Convert.FromBase64String(node.Icon[png.Length..])).AsRandomAccessStream();
+                var bitmap = new BitmapImage { DecodePixelWidth = (int)Math.Ceiling(size * host.XamlRoot.RasterizationScale) };
+                await bitmap.SetSourceAsync(stream);
+                host.Child = new Image { Source = bitmap, Stretch = Stretch.Uniform };
+            }
+            catch (Exception) { /* Invalid extension bitmap. Keep the verb glyph. */ }
+        }
+    }
+
     public static FrameworkElement Create(MenuEntry item, double size = 18)
     {
         var fallback = new FontIcon

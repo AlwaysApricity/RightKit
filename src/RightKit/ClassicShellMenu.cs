@@ -8,12 +8,15 @@ namespace RightKit;
 /// Hosts one actual Shell shortcut menu in the disposable STA host process.
 /// Only invoked on a right click, never during inventory or preview.
 /// </summary>
-internal static class ClassicShellMenu
+internal static partial class ClassicShellMenu
 {
     private static readonly Guid ShellUiObject = new("3981E225-F559-11D3-8E3A-00C04F6837D5"); // BHID_SFUIObject
     private const uint First = 1, Last = 0x7fff;
 
     internal static bool Show(Scene scene, string[] paths, PointInt32 point, Func<nint, nint, bool> ready)
+        => WithSelection(scene, paths, (context, directory) => Track(context, directory, point, ready));
+
+    private static bool WithSelection(Scene scene, string[] paths, Func<IContextMenu, string?, bool> use)
     {
         if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA ||
             scene is not (Scene.File or Scene.Folder or Scene.Drive or Scene.Multi or Scene.Mixed) ||
@@ -42,7 +45,7 @@ internal static class ClassicShellMenu
             if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)) PrimeVerbs(items);
             if (items.BindToHandler(0, ShellUiObject, typeof(IContextMenu).GUID, out context) < 0 || context == null)
                 return false;
-            return Track(context, folder, point, ready);
+            return use(context, folder);
         }
         catch (Exception e) when (e is COMException or IOException or UnauthorizedAccessException or ArgumentException)
         {
@@ -140,17 +143,7 @@ internal static class ClassicShellMenu
             if (chosen == 0) return true; // Cancelled, including an outside click.
             if (chosen < First || chosen > Last || chosen - First >= count) return false;
 
-            // MAKEINTRESOURCE(offset) for both ANSI and Unicode. Zero is
-            // a valid offset only when the user explicitly picked ID 1.
-            nint offset = checked((int)(chosen - First));
-            const uint unicode = 0x4000, noAsync = 0x100, pointInvoke = 0x20000000;
-            var invocation = new InvokeInfo
-            {
-                Size = (uint)Marshal.SizeOf<InvokeInfo>(), Mask = unicode | noAsync | pointInvoke,
-                Owner = owner, Verb = offset, VerbW = offset, Show = 1, Directory = directory,
-                DirectoryW = directory, X = point.X, Y = point.Y
-            };
-            return context.InvokeCommand(ref invocation) >= 0;
+            return Invoke(context, owner, directory, chosen, point);
         }
         finally
         {
@@ -159,6 +152,34 @@ internal static class ClassicShellMenu
             DestroyWindow(owner);
             GC.KeepAlive(forward);
         }
+    }
+
+    private static bool Invoke(IContextMenu context, nint owner, string? directory, uint chosen, PointInt32? point)
+    {
+        // MAKEINTRESOURCE(offset) for both ANSI and Unicode. Zero is
+        // a valid offset only when the user explicitly picked ID 1.
+        nint offset = checked((int)(chosen - First));
+        const uint unicode = 0x4000, noAsync = 0x100, pointInvoke = 0x20000000;
+        var invocation = new InvokeInfo
+        {
+            Size = (uint)Marshal.SizeOf<InvokeInfo>(), Mask = unicode | noAsync | (point.HasValue ? pointInvoke : 0u),
+            Owner = owner, Verb = offset, VerbW = offset, Show = 1, Directory = directory,
+            DirectoryW = directory, X = point?.X ?? 0, Y = point?.Y ?? 0
+        };
+        uint before = GetClipboardSequenceNumber();
+        if (context.InvokeCommand(ref invocation) < 0) return false;
+        // Cut/Copy may only put a delayed IDataObject on the clipboard.
+        // Materialize it while its STA, menu handler and selection are still
+        // alive. Never flush an unchanged clipboard or a different owner.
+        uint after = GetClipboardSequenceNumber();
+        if (after != before && after != 0)
+        {
+            nint window = GetClipboardOwner();
+            if (window != 0 && GetWindowThreadProcessId(window, out var pid) == GetCurrentThreadId() &&
+                pid == Environment.ProcessId && GetClipboardSequenceNumber() == after)
+                return OleFlushClipboard() >= 0;
+        }
+        return true;
     }
 
     // CMINVOKECOMMANDINFOEX, including the ANSI members required by old handlers.
@@ -214,6 +235,11 @@ internal static class ClassicShellMenu
     private delegate nint SubclassProc(nint hwnd, uint message, nuint w, nint l, nuint id, nuint data);
     [DllImport("ole32.dll")] private static extern int OleInitialize(nint reserved);
     [DllImport("ole32.dll")] private static extern void OleUninitialize();
+    [DllImport("ole32.dll")] private static extern int OleFlushClipboard();
+    [DllImport("user32.dll")] private static extern uint GetClipboardSequenceNumber();
+    [DllImport("user32.dll")] private static extern nint GetClipboardOwner();
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint hwnd, out uint pid);
+    [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
     [DllImport("shell32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
     private static extern int SHParseDisplayName(string name, nint bind, out nint pidl, uint flags, out uint attrs);
     [DllImport("shell32.dll")] private static extern int SHCreateShellItemArrayFromIDLists(uint count,

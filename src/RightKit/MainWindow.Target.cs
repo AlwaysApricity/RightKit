@@ -202,6 +202,9 @@ public sealed partial class MainWindow
                 return;
             }
             navigation.Open(resolved.Scenes[scope.SelectedIndex]);
+            var path = input.Text.Trim().Trim('"');
+            SetExample(scene, dropped is { Length: > 1 } ? dropped :
+                Path.IsPathFullyQualified(path) ? [path] : []);
             navigation.RememberOffset(ReadScope, 0);
             Navigate("Editor");
         }

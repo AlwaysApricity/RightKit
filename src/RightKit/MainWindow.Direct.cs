@@ -69,6 +69,7 @@ public sealed partial class MainWindow
             return;
         }
         PopupWindow? pending = null;
+        NativeNode[]? captured = null;
         try
         {
             void EditTarget()
@@ -77,12 +78,14 @@ public sealed partial class MainWindow
                 if (ext.Length > 0)
                     navigation.SetType(ext, ClassicMenus.FileType(Path.GetExtension(target.Paths[0])));
                 navigation.Open(ext.Length > 0 ? Scene.Extension : target.Scene, Surface.RightKit);
+                SetExample(scene, target.Paths, captured);
                 ResetSelection();
                 screen = "Editor";
                 ShowManager();
                 if (Root.IsLoaded) Navigate("Editor");
             }
-            pending = new PopupWindow(editor.Applied, lang, target.Scene, target.Paths, point, EditTarget);
+            pending = new PopupWindow(editor.Applied, lang, target.Scene, target.Paths, point, EditTarget,
+                (_, _, menu) => captured = menu, session.OriginalMenu(point), target);
             var popup = new DirectMenuSession.Popup(WinRT.Interop.WindowNative.GetWindowHandle(pending));
             pending.Closed += (window, _) =>
             {
@@ -100,7 +103,7 @@ public sealed partial class MainWindow
                 registration = popup;
                 session.SetPopup(popup);
             }
-            if (!ready(new(Register, pending.Activate))) pending.Dismiss();
+            if (!ready(new(Register, pending.ShowDirect))) pending.Dismiss();
         }
         catch (Exception error)
         {

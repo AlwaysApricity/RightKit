@@ -291,4 +291,22 @@
   <data name="BatchReveal" xml:space="preserve"><value>Show selected commands</value></data>
   <data name="PreferencesAndBackup" xml:space="preserve"><value>Interface and backup</value></data>
   <data name="TargetSelectionInvalid" xml:space="preserve"><value>Drop one folder, multiple files, or files and folders together. Selecting several folders without any files is not supported.</value></data>
+  <data name="Native" xml:space="preserve"><value>Native command</value></data>
+  <data name="NativeLoading" xml:space="preserve"><value>Loading system menu…</value></data>
+  <data name="NativeFallback" xml:space="preserve"><value>Couldn’t load the system menu. Use the original menu.</value></data>
+  <data name="NativeEmpty" xml:space="preserve"><value>No commands for this selection.</value></data>
+  <data name="NativeFailed" xml:space="preserve"><value>Command didn’t complete. Try the original menu.</value></data>
+  <data name="OriginalMenu" xml:space="preserve"><value>Show original menu</value></data>
+  <data name="InheritNative" xml:space="preserve"><value>Inherit system menu</value></data>
+  <data name="RestoreNative" xml:space="preserve"><value>Reset native items</value></data>
+  <data name="RestoreNativeHint" xml:space="preserve"><value>Restore the original order, names, groups and visibility here. Your own commands and groups are kept.</value></data>
+  <data name="NativeHint" xml:space="preserve"><value>Show commands from the Windows classic menu. Edits affect only RightKit. Shift + right-click opens the original menu.</value></data>
+  <data name="NativeSubmenu" xml:space="preserve"><value>You can organize this submenu. Its commands are supplied by the extension when you open it on a real selection.</value></data>
+  <data name="NativeSample" xml:space="preserve"><value>Sample · Ctrl+O to pick an item</value></data>
+  <data name="NativeSelected" xml:space="preserve"><value>System menu · Drag to arrange</value></data>
+  <data name="NativeUnavailable" xml:space="preserve"><value>Preview unavailable · F5 to retry</value></data>
+  <data name="NativeChoose" xml:space="preserve"><value>Ctrl+O to preview a real file</value></data>
+  <data name="NativeOverrides" xml:space="preserve"><value>Native menu edits</value></data>
+  <data name="NativeOrder" xml:space="preserve"><value>Custom order</value></data>
+  <data name="ViewRefresh" xml:space="preserve"><value>Refresh</value></data>
 </root>

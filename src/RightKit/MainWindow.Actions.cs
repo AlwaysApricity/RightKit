@@ -109,7 +109,8 @@ public sealed partial class MainWindow
         var title = new Grid { ColumnSpacing = 12 };
         title.ColumnDefinitions.Add(new() { Width = new(28) });
         title.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
-        title.Children.Add(ShellIcon.Create(item, 25));
+        nativeNodes.TryGetValue(item.Id, out var native);
+        title.Children.Add(native != null ? ShellIcon.Native(native, 25) : ShellIcon.Create(item, 25));
         Grid.SetColumn(name, 1);
         title.Children.Add(name);
         panel.Children.Add(title);
@@ -157,7 +158,7 @@ public sealed partial class MainWindow
             panel.Children.Add(Text(T("Locked"), 14, false, Muted, true));
         if (item.Can(Capability.Rename) || item.Can(Capability.Edit))
         {
-            var edit = Btn(item.Kind == EntryKind.Static ? "Rename" : "Edit", () => EditDialog(item, false), "\uE70F", true);
+            var edit = Btn(item.Kind is EntryKind.Static or EntryKind.Native ? "Rename" : "Edit", () => EditDialog(item, false), "\uE70F", true);
             edit.HorizontalAlignment = HorizontalAlignment.Stretch;
             panel.Children.Add(edit);
         }
@@ -176,7 +177,7 @@ public sealed partial class MainWindow
             }
             bar.Children.Add(MoveBy(-1));
             bar.Children.Add(MoveBy(1));
-            bar.Children.Add(Btn("Remove", () => RemoveFromMenu(item), "\uE74D"));
+            if (item.Kind != EntryKind.Native) bar.Children.Add(Btn("Remove", () => RemoveFromMenu(item), "\uE74D"));
             panel.Children.Add(bar);
             if (surface == Surface.Classic && item.OriginId.Length > 0)
                 panel.Children.Add(Text(T("ImportedHint"), 13, false, Muted, true));
@@ -212,6 +213,11 @@ public sealed partial class MainWindow
             panel.Children.Add(Btn("AlreadyManaged", () => Locate(previous), "\uE8C8"));
         else if (item.Kind == EntryKind.Packaged && ApplicationCatalog.ForPackage(item, Surface.RightKit) is { } app)
             panel.Children.Add(Btn("AddAppCopy", () => EditDialog(app, true), "\uE8C8"));
+        if (native != null)
+        {
+            Info("Native", native.Name);
+            panel.Children.Add(HistoryNote(T(native.Submenu ? "NativeSubmenu" : "NativeHint"), false));
+        }
         Info("Program", item.Command.Length > 0 ? item.Command : item.Program);
         Info("Arguments", item.Arguments);
         Info("Source", item.Source);
@@ -298,7 +304,7 @@ public sealed partial class MainWindow
             if (item.Can(Capability.Icon)) FileField(icon, false);
             var groups = Destinations(editor.Current.Layout.Entries(Scope.Of(item)), item);
             ComboBox? parent = null;
-            if (item.Kind == EntryKind.Custom && groups.Count > 0)
+            if (item.Kind is EntryKind.Custom or EntryKind.Native && groups.Count > 0)
             {
                 parent = Combo([T("TopLevel"), .. groups.Select(GroupName)], groups.FindIndex(g => g.Id == item.ParentId) + 1, _ => { });
                 parent.Header = T("Parent");
@@ -367,7 +373,9 @@ public sealed partial class MainWindow
                 filter = "";
                 navigation.Open(scene, result.Surface);
                 selected = result.Id;
-                opened = result.Kind == EntryKind.Group ? result.Id : result.ParentId;
+                bool dropTarget = adding && result.Kind == EntryKind.Group && nativeNodes.Count > 0 &&
+                    result.Surface == Surface.RightKit && editor.Current.Layout.InheritNative;
+                opened = result.Kind == EntryKind.Group && !dropTarget ? result.Id : result.ParentId;
                 CommitEdit(() => { });
             }
         }

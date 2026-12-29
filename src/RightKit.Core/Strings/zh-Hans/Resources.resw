@@ -291,4 +291,22 @@
   <data name="BatchReveal" xml:space="preserve"><value>批量恢复显示</value></data>
   <data name="PreferencesAndBackup" xml:space="preserve"><value>界面与备份</value></data>
   <data name="TargetSelectionInvalid" xml:space="preserve"><value>请拖入一个文件夹、多个文件，或同时拖入文件和文件夹。暂不支持仅选择多个文件夹。</value></data>
+  <data name="Native" xml:space="preserve"><value>原生命令</value></data>
+  <data name="NativeLoading" xml:space="preserve"><value>正在读取系统菜单…</value></data>
+  <data name="NativeFallback" xml:space="preserve"><value>未能读取系统菜单。请使用原菜单。</value></data>
+  <data name="NativeEmpty" xml:space="preserve"><value>此选区没有可用的子命令。</value></data>
+  <data name="NativeFailed" xml:space="preserve"><value>命令未完成。请从系统原菜单重试。</value></data>
+  <data name="OriginalMenu" xml:space="preserve"><value>打开系统原菜单</value></data>
+  <data name="InheritNative" xml:space="preserve"><value>继承系统菜单</value></data>
+  <data name="RestoreNative" xml:space="preserve"><value>还原原生项</value></data>
+  <data name="RestoreNativeHint" xml:space="preserve"><value>还原此位置原生命令的顺序、名称、分组和可见性，保留自定义命令和分组。</value></data>
+  <data name="NativeHint" xml:space="preserve"><value>在 RightKit 中显示 Windows 经典菜单提供的命令。调整只影响独立菜单。按住 Shift 右键可使用原菜单。</value></data>
+  <data name="NativeSubmenu" xml:space="preserve"><value>此子菜单由扩展动态生成。可以整理入口，子命令在实际右键时展开。</value></data>
+  <data name="NativeSample" xml:space="preserve"><value>示例预览 · Ctrl+O 选择实际对象</value></data>
+  <data name="NativeSelected" xml:space="preserve"><value>系统菜单 · 拖动整理</value></data>
+  <data name="NativeUnavailable" xml:space="preserve"><value>系统预览不可用 · F5 重试</value></data>
+  <data name="NativeChoose" xml:space="preserve"><value>按 Ctrl+O 选择实际文件预览</value></data>
+  <data name="NativeOverrides" xml:space="preserve"><value>原生菜单自定义</value></data>
+  <data name="NativeOrder" xml:space="preserve"><value>自定义顺序</value></data>
+  <data name="ViewRefresh" xml:space="preserve"><value>刷新</value></data>
 </root>

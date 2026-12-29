@@ -291,4 +291,22 @@
   <data name="BatchReveal" xml:space="preserve"><value>Hiện các lệnh đã chọn</value></data>
   <data name="PreferencesAndBackup" xml:space="preserve"><value>Giao diện và sao lưu</value></data>
   <data name="TargetSelectionInvalid" xml:space="preserve"><value>Thả một thư mục, nhiều tệp hoặc cả tệp và thư mục. Chưa hỗ trợ chọn nhiều thư mục mà không có tệp.</value></data>
+  <data name="Native" xml:space="preserve"><value>Lệnh hệ thống</value></data>
+  <data name="NativeLoading" xml:space="preserve"><value>Đang tải menu hệ thống…</value></data>
+  <data name="NativeFallback" xml:space="preserve"><value>Không tải được menu hệ thống. Hãy dùng menu gốc.</value></data>
+  <data name="NativeEmpty" xml:space="preserve"><value>Không có lệnh nào cho các mục đã chọn.</value></data>
+  <data name="NativeFailed" xml:space="preserve"><value>Lệnh chưa hoàn tất. Hãy thử lại từ menu gốc.</value></data>
+  <data name="OriginalMenu" xml:space="preserve"><value>Hiện menu gốc</value></data>
+  <data name="InheritNative" xml:space="preserve"><value>Kế thừa menu hệ thống</value></data>
+  <data name="RestoreNative" xml:space="preserve"><value>Đặt lại mục hệ thống</value></data>
+  <data name="RestoreNativeHint" xml:space="preserve"><value>Khôi phục thứ tự, tên, nhóm và trạng thái hiển thị gốc tại đây. Giữ các lệnh và nhóm tự tạo.</value></data>
+  <data name="NativeHint" xml:space="preserve"><value>Hiện các lệnh từ menu cổ điển của Windows. Thay đổi chỉ áp dụng trong RightKit. Giữ Shift và nhấp chuột phải để mở menu gốc.</value></data>
+  <data name="NativeSubmenu" xml:space="preserve"><value>Bạn có thể sắp xếp mục này. Tiện ích sẽ tạo các lệnh con khi bạn mở menu trên mục đã chọn.</value></data>
+  <data name="NativeSample" xml:space="preserve"><value>Ví dụ · Ctrl+O để chọn mục</value></data>
+  <data name="NativeSelected" xml:space="preserve"><value>Menu hệ thống · Kéo để sắp xếp</value></data>
+  <data name="NativeUnavailable" xml:space="preserve"><value>Không thể xem trước · Nhấn F5</value></data>
+  <data name="NativeChoose" xml:space="preserve"><value>Ctrl+O để chọn tệp xem trước</value></data>
+  <data name="NativeOverrides" xml:space="preserve"><value>Tùy chỉnh menu gốc</value></data>
+  <data name="NativeOrder" xml:space="preserve"><value>Thứ tự tùy chỉnh</value></data>
+  <data name="ViewRefresh" xml:space="preserve"><value>Làm mới</value></data>
 </root>

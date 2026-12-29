@@ -86,7 +86,13 @@ public sealed partial class MainWindow
         var theme = style.Theme switch { 1 => T("Light"), 2 => T("Dark"), _ => T("FollowTheme") };
         panel.Children.Add(DialogText($"{look} · {theme} · #{Palette[style.Color]} · {T("Radius")} {style.Radius} px · " +
             $"{T("Gap")} {style.Gap} px · {T("Transparency")} {style.Transparency}%", color: Muted));
-        if (backup.Items.Count == 0) panel.Children.Add(DialogText(T("PortableEmpty"), true));
+        panel.Children.Add(DialogText($"{T("InheritNative")} · {T(backup.InheritNative ? "Enabled" : "Disabled")}"));
+        panel.Children.Add(DialogText($"{T("NativeOverrides")} · {backup.NativeRules.Count}   {T("NativeOrder")} · {backup.NativeOrder.Count}"));
+        if (backup.Items.Count == 0 && backup.NativeRules.Count == 0 && backup.NativeOrder.Count == 0)
+            panel.Children.Add(DialogText(T("PortableEmpty"), true));
+        foreach (var rule in backup.NativeRules)
+            panel.Children.Add(DialogText($"{SceneLabel(rule.Scope.Scene, rule.Scope.Extension)} · {rule.Name}" +
+                (rule.Hidden ? $" ({T("Hidden")})" : "")));
         var groups = backup.Items.Where(x => x.Kind == EntryKind.Group).ToDictionary(x => x.Id, x => x.Name);
         foreach (var item in backup.Items)
         {

@@ -16,7 +16,7 @@ RightKit is a Windows context menu manager built with C# and WinUI 3. Group Git 
 
 Preview builds from this branch are unsigned. Download `RightKit-win-x64.zip` and check its SHA-256 hash against the `.sha256` file on the same release page. If the hashes match, extract the entire archive to a permanent folder and run `RightKit.exe`. You can also build it from source below. In **Settings → Display language**, follow Windows or choose Simplified Chinese, Traditional Chinese, English, Japanese, Vietnamese, or Korean. Changes take effect immediately.
 
-1. Choose **Selected folder → RightKit menu**. Use **Organize apps** to copy recognized commands or **Add app** to choose an installed program. Both options keep the original entries.
+1. Choose **Selected folder → RightKit menu** to see available Windows and third-party commands. Press **Ctrl+O** and choose a local folder to see its actual menu. Use **Add app** for additional programs.
 2. Choose **New group** and name it **Developer tools**. Drag a command onto the center of the group to put it inside. Drop on the upper or lower half of a row to change the order. Select a command and press `F2` to rename it.
 3. Open **Review changes** to check names, order, and affected locations. Choose **Apply changes** to save or **Discard** to abandon the draft. Review is the default. **Apply immediately** writes each confirmed edit.
 4. Select **RightKit layout** under **Appearance → Right-click menu source**. Choose **Settings → Open on right-click → Enable for session** and right-click a local folder. Clicking another file closes the menu and selects the file. **Shift + right-click** opens the original menu.
@@ -31,12 +31,20 @@ Under **Settings → Interface and backup → App theme**, choose **System**, **
 
 **Appearance → Right-click menu source** saves your choice immediately. Enable **Open on right-click** to use the selected source.
 
-- **RightKit layout** displays your applied commands and groups. Only this source offers three visual styles. **Windows 11** and **Windows Classic** mimic the corresponding Windows menus. Choose **Custom** to adjust individual settings. All three styles support **System**, **Light**, and **Dark** themes.
+- **RightKit layout** shows available Windows commands alongside your own commands and groups. Only this source offers three visual styles. **Windows 11** and **Windows Classic** mimic the corresponding Windows menus. Choose **Custom** to adjust individual settings. All three styles support **System**, **Light**, and **Dark** themes.
 - **Windows 11 · System default** lets Explorer show its own menu and dynamic submenus. Windows and StartAllBack settings determine whether the native Windows 11 top-level menu appears.
 - **Classic · File Explorer** uses Explorer’s classic menu. If the Windows 11 top-level menu appears first, RightKit tries to expand **Show more options** automatically.
 - **Classic · Separate host** (experimental) uses Explorer’s menu if RightKit recently confirmed that this window shows the classic menu. Otherwise, a separate process uses Windows Shell and `IContextMenu2/3` to display the menu and dynamic submenus. Choose one local file, folder, or drive, or select several files or a mix of files and folders in the same directory. Other selections fall back to the original menu. Commands and appearance may differ from Explorer.
 
-By default, you can preview style changes before choosing **Apply changes**. Switching back to **Custom** restores your corner radius, spacing, accent color, and transparency. Styles leave StartAllBack unchanged and never import Windows commands automatically.
+By default, you can preview style changes before choosing **Apply changes**. Switching back to **Custom** restores your corner radius, spacing, accent color, and transparency. Changing the style leaves StartAllBack unchanged.
+
+## Organize inherited commands
+
+**Appearance → Inherit system menu** is on by default. In supported locations, RightKit asks Windows Shell for the current selection’s classic `IContextMenu` and loads dynamic submenus when you open them. Some commands depend on an Explorer view or appear only on the Windows 11 top-level menu. Choose **Show original menu** when available, or use **Shift + right-click** to open the full system menu.
+
+Choose **Open editor** in the RightKit menu to edit the current selection. If the preview shows a sample, press **Ctrl+O**, choose a file and switch to **RightKit menu**. Drag top-level commands to reorder or group them. Select a command and press **F2** to set an alias or choose **Hide**. Extensions still control the contents of their submenus. Edits apply only to the current location in RightKit. For example, hiding Git Bash under **Selected folder** leaves **Folder background** unchanged. File type rules take precedence over all-file rules.
+
+Choose **Reset native items** on the toolbar to restore the original names, visibility, order and grouping at this location. Your own commands and groups stay in place. By default, preview your edits, choose **Review changes → Apply changes**, and use **History** to undo applied changes. Turn off inheritance to use just your custom layout.
 
 ## Use your chosen menu at sign-in
 
@@ -65,7 +73,9 @@ Filter by menu, visibility, or editability. Select a location on the right to in
 
 Choose **Hide or restore in bulk** and check the classic static commands you want to change. A single command can affect both the desktop and folder backgrounds. Review every listed location. Bulk edits and imports require review and confirmation even with **Apply immediately** enabled.
 
-Use **Settings → RightKit menu backup** to export or import JSON. Import replaces the RightKit menu in all locations and its appearance. It preserves system menus, sign-in preferences and history. Backups support up to 256 items and 1 MiB. Programs and working directories must exist on a local fixed drive. Only import trusted files. Check paths and arguments before sharing.
+Use **Settings → RightKit menu backup** to export or import JSON. Import replaces the RightKit menu in all locations and its appearance. It preserves system menus, sign-in preferences and history. Backups support up to 256 custom items and 1 MiB. Programs and working directories must exist on a local fixed drive. Only import trusted files. Check paths and arguments before sharing.
+
+RightKit menu backups include the inheritance setting and per-location rules. RightKit queries native commands again for each selection. Backups omit selected paths and temporary command IDs.
 
 ## What you can change
 
@@ -90,7 +100,7 @@ On Windows x64, install the .NET 10 SDK, Windows SDK, and WinUI 3 build tools. R
 .\build.ps1
 ```
 
-The script restores dependencies, builds Release, runs 14 test suites, and writes a self-contained folder, ZIP, and SHA-256 checksum to `artifacts`. Use `-Offline` with cached dependencies. Add `-Scan` for a read-only count of registrations across 13 local contexts.
+The script restores dependencies, builds Release, runs 15 test suites, and writes a self-contained folder, ZIP, and SHA-256 checksum to `artifacts`. Use `-Offline` with cached dependencies. Add `-Scan` for a read-only count of registrations across 13 local contexts.
 
 The optional integration test `dotnet run --project tests/RightKit.Tests -c Release -- --live-test` creates temporary associations for a random file extension in the current user's registry, checks menu contents through the Windows Shell, and cleans up its test data.
 
