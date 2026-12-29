@@ -114,10 +114,20 @@ internal sealed class PopupWindow : Window
         _frame.Loaded += (_, _) => { FitWindow(); FocusRow(0); };
         Content = _frame;
         ShowGroup(null);
-        Activated += (_, args) =>
+        Activated += async (_, args) =>
         {
-            if (args.WindowActivationState != WindowActivationState.Deactivated) _active = true;
-            else if (_active && !_launching) Dismiss();
+            if (args.WindowActivationState != WindowActivationState.Deactivated)
+            {
+                _active = true;
+                return;
+            }
+            if (!_active || _launching || _closing) return;
+            _active = false;
+            // Direct mode handles outside presses immediately in the mouse
+            // callback. Allow transient focus transfers to settle before
+            // dismissing on deactivation alone (e.g. keyboard task switching).
+            if (_edit != null) await Task.Delay(120);
+            if (!_active && !_launching && !_closing) Dismiss();
         };
         Closed += (_, _) => _closing = true;
     }
@@ -328,8 +338,15 @@ internal sealed class PopupWindow : Window
         int width = Math.Min(_workArea.Width, (int)Math.Ceiling(342 * scale));
         _list.Measure(new Windows.Foundation.Size(Math.Max(1, width / scale - 16), double.PositiveInfinity));
         int height = Math.Min(_workArea.Height, (int)Math.Ceiling((_list.DesiredSize.Height + 16) * scale));
-        int x = _anchor.X + width > _workArea.X + _workArea.Width ? _anchor.X - width : _anchor.X;
-        int y = _anchor.Y + height > _workArea.Y + _workArea.Height ? _anchor.Y - height : _anchor.Y;
+        // Put the pointer over the non-actionable frame, clear of the rounded
+        // cutout. Otherwise Explorer keeps hovering the file underneath and
+        // its delayed tooltip covers the first command.
+        int insetX = (int)Math.Ceiling((_frame.CornerRadius.TopLeft + 2) * scale);
+        int insetY = (int)Math.Ceiling(4 * scale);
+        int x = _anchor.X - insetX;
+        int y = _anchor.Y - insetY;
+        if (x + width > _workArea.X + _workArea.Width) x = _anchor.X - width + insetX;
+        if (y + height > _workArea.Y + _workArea.Height) y = _anchor.Y - height + insetY;
         AppWindow.MoveAndResize(new RectInt32(
             Math.Clamp(x, _workArea.X, _workArea.X + _workArea.Width - width),
             Math.Clamp(y, _workArea.Y, _workArea.Y + _workArea.Height - height), width, height));

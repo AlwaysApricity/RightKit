@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text;
 using Windows.Graphics;
+using Presentation = RightKit.DirectMenuRequest.Presentation;
 
 namespace RightKit;
 
@@ -13,10 +14,11 @@ namespace RightKit;
 internal sealed class DirectMenuSession : IDisposable
 {
     private const uint Move = 0x200, Down = 0x204, Up = 0x205;
-    private readonly Func<ExplorerTarget, PointInt32, Func<bool, bool>, bool> _dispatch;
-    private readonly Action<nint> _dismiss;
-    private nint _popup;
-    public void SetPopup(nint hwnd) => Interlocked.Exchange(ref _popup, hwnd);
+    private readonly Func<ExplorerTarget, PointInt32, Func<Presentation?, bool>, bool> _dispatch;
+    private readonly Action<Popup> _dismiss;
+    internal sealed record Popup(nint Handle);
+    private Popup? _popup;
+    internal void SetPopup(Popup? popup) => Interlocked.Exchange(ref _popup, popup);
     private readonly EventWaitHandle _lease;
     private readonly MouseProc _callback;
     private readonly Thread _thread;
@@ -30,10 +32,10 @@ internal sealed class DirectMenuSession : IDisposable
 
     private sealed record Click(nint View, nint Root, PointInt32 Point, long Id)
     {
-        public int Completed;
+        public DirectMenuRequest Request { get; } = new();
     }
 
-    public DirectMenuSession(Func<ExplorerTarget, PointInt32, Func<bool, bool>, bool> dispatch, Action<nint> dismiss)
+    public DirectMenuSession(Func<ExplorerTarget, PointInt32, Func<Presentation?, bool>, bool> dispatch, Action<Popup> dismiss)
     {
         _dispatch = dispatch;
         _dismiss = dismiss;
@@ -69,8 +71,7 @@ internal sealed class DirectMenuSession : IDisposable
 
     private nint OnMouse(int code, nuint message, nint data)
     {
-        if (code == 0 && !_stopping && (message is Down or Up || message == Move && _press != null ||
-            message is 0x201 or 0x207 && (Volatile.Read(ref _popup) != 0 || Volatile.Read(ref _pending) != null)))
+        if (code == 0 && !_stopping && (message is Down or Up or 0x201 or 0x207 || message == Move && _press != null))
         {
             try
             {
@@ -79,9 +80,10 @@ internal sealed class DirectMenuSession : IDisposable
                 {
                     // WinUI activation is not guaranteed when Explorer remains
                     // in the foreground. Never consume an outside left click.
+                    // Invalidate pending activation before looking up the popup.
+                    Interlocked.Increment(ref _sequence);
                     var popup = Volatile.Read(ref _popup);
-                    if (popup != 0 && GetAncestor(WindowFromPoint(point), 2) != popup) _dismiss(popup);
-                    if (message != Down) Interlocked.Increment(ref _sequence);
+                    if (popup != null && GetAncestor(WindowFromPoint(point), 2) != popup.Handle) _dismiss(popup);
                 }
                 if (message is Down or Up or Move && Handle((uint)message, point)) return 1;
             }
@@ -98,7 +100,7 @@ internal sealed class DirectMenuSession : IDisposable
         if (message == Down)
         {
             _press = null;
-            var sequence = Interlocked.Increment(ref _sequence);
+            var sequence = Interlocked.Read(ref _sequence);
             if (Modified() || Volatile.Read(ref _resolving) != 0) return false;
             var view = WindowFromPoint(point);
             var root = GetAncestor(view, 2);
@@ -115,8 +117,13 @@ internal sealed class DirectMenuSession : IDisposable
             // Give Explorer back the press as soon as a drag begins. The
             // remaining moves and release go through the normal input route.
             _press = null;
-            if (message == Move)
-                PostButton(start, Down);
+            if (message == Move) PostButton(start, Down);
+            else
+            {
+                // A quick drag can cross the threshold on the release alone.
+                if (PostButton(start, Down)) PostButton(start with { Point = point }, Up);
+                return true;
+            }
             return false;
         }
         if (message == Move) return false;
@@ -124,13 +131,13 @@ internal sealed class DirectMenuSession : IDisposable
         if (WindowFromPoint(point) != start.View || GetAncestor(start.View, 2) != start.Root) return true;
         if (Modified() || Interlocked.CompareExchange(ref _resolving, 1, 0) != 0)
         {
-            Complete(start, false);
+            Complete(start, null);
             return true;
         }
 
         // Do not block input on COM, UIA, disk or the WinUI thread.
         var click = start;
-        _pending = click;
+        Volatile.Write(ref _pending, click);
         try
         {
             var resolver = new Thread(() => Resolve(click)) { IsBackground = true, Name = "RightKit shell selection" };
@@ -142,7 +149,7 @@ internal sealed class DirectMenuSession : IDisposable
         catch
         {
             Volatile.Write(ref _resolving, 0);
-            Complete(click, false);
+            Complete(click, null);
             return true;
         }
     }
@@ -171,7 +178,7 @@ internal sealed class DirectMenuSession : IDisposable
     private async Task Deadline(Click click)
     {
         await Task.Delay(650).ConfigureAwait(false);
-        Complete(click, false);
+        Complete(click, null);
     }
 
     private void Resolve(Click click)
@@ -179,30 +186,32 @@ internal sealed class DirectMenuSession : IDisposable
         try
         {
             var target = ExplorerTarget.Resolve(click.Root, click.Point.X, click.Point.Y);
-            if (target == null || _stopping || Volatile.Read(ref click.Completed) != 0 ||
+            if (target == null || _stopping || click.Request.Completed ||
                 !_dispatch(target, click.Point, show => Complete(click, show)))
-                Complete(click, false);
+                Complete(click, null);
         }
-        catch { Complete(click, false); }
+        catch { Complete(click, null); }
         finally { Volatile.Write(ref _resolving, 0); }
     }
 
-    private bool Complete(Click click, bool show)
+    private bool Complete(Click click, Presentation? menu)
     {
-        if (Interlocked.Exchange(ref click.Completed, 1) != 0) return false;
-        Interlocked.CompareExchange(ref _pending, null, click);
-        if (GetAncestor(click.View, 2) != click.Root || click.Id != Interlocked.Read(ref _sequence)) return false;
-        if (WindowFromPoint(click.Point) != click.View) return false;
-        if (show && !_stopping)
+        bool Current() => GetAncestor(click.View, 2) == click.Root && WindowFromPoint(click.Point) == click.View &&
+            click.Id == Interlocked.Read(ref _sequence);
+        void Restore()
         {
-            // End the file view's pending hover tooltip before showing the menu.
-            PostMessageW(click.View, 0x2A3 /* WM_MOUSELEAVE */, 0, 0);
-            return true;
+            if (PostButton(click, Down)) PostButton(click, Up);
         }
-        // Re-deliver exactly one complete click to the original view on
-        // unsupported selections, a failed dispatch or a missed deadline.
-        if (PostButton(click, Down)) PostButton(click, Up);
-        return false;
+        try
+        {
+            if (menu != null && !_stopping && !click.Request.Completed && Current())
+                PostMessageW(click.View, 0x2A3 /* WM_MOUSELEAVE */, 0, 0);
+            return click.Request.Finish(Current, Restore, _stopping ? null : menu);
+        }
+        finally
+        {
+            Interlocked.CompareExchange(ref _pending, null, click);
+        }
     }
 
     private static bool PostButton(Click click, uint message)
@@ -218,7 +227,7 @@ internal sealed class DirectMenuSession : IDisposable
         _stopping = true;
         if (_threadId != 0) PostThreadMessageW(_threadId, 0x12, 0, 0);
         _thread.Join(300);
-        if (_pending is { } click) Complete(click, false);
+        if (Volatile.Read(ref _pending) is { } click) Complete(click, null);
         _lease.Dispose();
     }
 

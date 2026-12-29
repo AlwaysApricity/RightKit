@@ -9,6 +9,7 @@ public sealed partial class MainWindow
 {
     private DirectMenuSession? direct;
     private PopupWindow? activePopup;
+    private DirectMenuSession.Popup? registration;
 
     private void SwitchDirect()
     {
@@ -19,11 +20,11 @@ public sealed partial class MainWindow
             try
             {
                 direct = new DirectMenuSession((target, point, ready) =>
-                    queue.TryEnqueue(() => OpenDirect(target, point, ready)), handle =>
+                    queue.TryEnqueue(() => OpenDirect(target, point, ready)), popup =>
                     queue.TryEnqueue(() =>
                     {
-                        if (activePopup is { } menu && WinRT.Interop.WindowNative.GetWindowHandle(menu) == handle)
-                            menu.Dismiss();
+                        // HWND values can be recycled while a dismissal is queued.
+                        if (ReferenceEquals(popup, registration)) activePopup?.Dismiss();
                     }));
             }
             catch (Exception error)
@@ -43,11 +44,12 @@ public sealed partial class MainWindow
         direct = null;
         activePopup?.Dismiss();
         activePopup = null;
+        registration = null;
     }
 
-    private void OpenDirect(ExplorerTarget target, PointInt32 point, Func<bool, bool> ready)
+    private void OpenDirect(ExplorerTarget target, PointInt32 point, Func<DirectMenuRequest.Presentation?, bool> ready)
     {
-        if (busy || direct == null) { ready(false); return; }
+        if (busy || direct is not { } session) { ready(null); return; }
         PopupWindow? pending = null;
         try
         {
@@ -62,23 +64,28 @@ public sealed partial class MainWindow
                 Activate();
             }
             pending = new PopupWindow(editor.Applied, lang, target.Scene, target.Paths, point, EditTarget);
-            if (!ready(true)) { pending.Dismiss(); return; }
-            activePopup?.Dismiss();
-            activePopup = pending;
-            direct.SetPopup(WinRT.Interop.WindowNative.GetWindowHandle(pending));
+            var popup = new DirectMenuSession.Popup(WinRT.Interop.WindowNative.GetWindowHandle(pending));
             pending.Closed += (window, _) =>
             {
                 if (ReferenceEquals(window, activePopup))
                 {
                     activePopup = null;
-                    direct?.SetPopup(0);
+                    registration = null;
+                    session.SetPopup(null);
                 }
             };
-            pending.Activate();
+            void Register()
+            {
+                activePopup?.Dismiss();
+                activePopup = pending;
+                registration = popup;
+                session.SetPopup(popup);
+            }
+            if (!ready(new(Register, pending.Activate))) pending.Dismiss();
         }
         catch (Exception error)
         {
-            ready(false);
+            ready(null);
             pending?.Dismiss();
             App.Log(error);
         }

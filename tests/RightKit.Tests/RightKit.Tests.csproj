@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/RightKit.Core/RightKit.Core.csproj" />
+    <Compile Include="../../src/RightKit/DirectMenuRequest.cs" Link="DirectMenuRequest.cs" />
   </ItemGroup>
 </Project>

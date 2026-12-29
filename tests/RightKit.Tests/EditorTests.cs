@@ -9,6 +9,7 @@ internal static class EditorTests
     public static void Run()
     {
         Languages();
+        DirectMenuLifetime();
         SelectionArguments();
         var directory = Directory.CreateTempSubdirectory("RightKit-editor-");
         try
@@ -32,6 +33,39 @@ internal static class EditorTests
         try { action(); }
         catch (T) { return; }
         throw new Exception("Expected " + typeof(T).Name);
+    }
+
+    private static void DirectMenuLifetime()
+    {
+        var current = true;
+        int shown = 0, native = 0;
+        void Fallback() => Interlocked.Increment(ref native);
+        void Show() => Interlocked.Increment(ref shown);
+        var menu = new DirectMenuRequest.Presentation(() => { }, Show);
+        var request = new DirectMenuRequest();
+        Check(!request.Finish(() => current, Fallback, menu with { Register = () => current = false }),
+            "outside press during popup registration cancels activation");
+        Check(!request.Finish(() => true, Fallback, null) && shown == 0 && native == 0,
+            "cancelled popup does not reopen an Explorer menu at timeout");
+
+        request = new();
+        Throws<InvalidOperationException>(() => request.Finish(() => true, Fallback,
+            menu with { Activate = () => throw new InvalidOperationException() }));
+        Check(!request.Finish(() => true, Fallback, null) && native == 1 && shown == 0,
+            "activation failure replays the original click once");
+        request = new();
+        request.Finish(() => true, Fallback, null);
+        Check(!request.Finish(() => true, Fallback, menu) && native == 2 && shown == 0,
+            "late WinUI dispatch cannot cover the restored system menu");
+
+        for (int i = 0; i < 100; i++)
+        {
+            request = new();
+            shown = native = 0;
+            Parallel.Invoke(() => request.Finish(() => true, Fallback, menu),
+                () => request.Finish(() => true, Fallback, null));
+            Check(shown + native == 1, "exactly one menu wins the race with the deadline");
+        }
     }
 
     private static void Languages()
