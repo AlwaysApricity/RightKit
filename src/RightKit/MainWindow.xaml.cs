@@ -23,6 +23,7 @@ public sealed partial class MainWindow : Window
     private Language lang;
     private string T(string key) => lang[key];
     private string screen = "Editor";
+    private string reviewReturn = "Editor";
     private readonly EditorNavigation navigation = new();
     private Scene scene => navigation.Current;
     private Surface surface => navigation.Source;
@@ -99,8 +100,13 @@ public sealed partial class MainWindow : Window
             args.Cancel = true;
             DispatcherQueue.TryEnqueue(() => ExitManager());
         };
-        Shortcut(VirtualKey.Z, true, () => { if (editor.Dirty) { editor.Undo(); Navigate(screen == "Appearance" ? screen : "Editor"); } });
-        Shortcut(VirtualKey.Y, true, () => { editor.Redo(); Navigate(screen == "Appearance" ? screen : "Editor"); });
+        Shortcut(VirtualKey.Z, true, () =>
+        {
+            if (!editor.Dirty) return;
+            editor.Undo();
+            Navigate(screen == "Review" && !editor.Dirty ? reviewReturn : screen);
+        });
+        Shortcut(VirtualKey.Y, true, RedoEdit);
         Shortcut(VirtualKey.F5, false, Refresh);
         Shortcut(VirtualKey.F, true, () => Navigate("FindMenus"));
         Shortcut(VirtualKey.O, true, () => PickTarget(screen == "FindMenus"));
@@ -116,7 +122,7 @@ public sealed partial class MainWindow : Window
         });
         Shortcut(VirtualKey.Escape, false, () =>
         {
-            if (screen == "Review") Navigate("Editor");
+            if (screen == "Review") Navigate(reviewReturn);
             else if (screen == "Editor" && InBranch && opened == null) LeaveSubmenu();
             else if (screen == "Editor") { selected = opened = null; DrawMenu(); }
         });
@@ -189,6 +195,12 @@ public sealed partial class MainWindow : Window
 
     private void Navigate(string next)
     {
+        if (next == "Review" && screen != "Review") reviewReturn = screen;
+        if (resultDraft != null && !ReferenceEquals(resultDraft, editor.Current))
+        {
+            Notice.IsOpen = false;
+            resultDraft = null;
+        }
         CancelRead();
         ResetDrag();
         dropTargets.Clear();
@@ -253,7 +265,8 @@ public sealed partial class MainWindow : Window
             sidebarLayout = (compact, lang.Code);
             activeLink = null;
         }
-        var key = screen is "Editor" or "Review" ? SceneTitle : screen;
+        var page = screen == "Review" ? reviewReturn : screen;
+        var key = page == "Editor" ? SceneTitle : page;
         if (activeLink == key) return;
         if (activeLink != null) sidebarSelection[activeLink](false);
         sidebarSelection[key](true);
@@ -359,15 +372,20 @@ public sealed partial class MainWindow : Window
 
     private void Alert(string message, bool error = false)
     {
+        resultDraft = null;
+        Notice.Title = "";
         Notice.Severity = error ? InfoBarSeverity.Warning : InfoBarSeverity.Informational;
         Notice.Message = message;
         Notice.IsOpen = true;
     }
 
+    private string ErrorMessage(Exception error) =>
+        T(error is InvalidOperationException ? "Conflict" : error is ArgumentException ? "BadInput" : "Error");
+
     private void Fail(Exception error)
     {
         App.Log(error);
-        Alert(T(error is InvalidOperationException ? "Conflict" : error is ArgumentException ? "BadInput" : "Error"), true);
+        Alert(ErrorMessage(error), true);
     }
 
     private bool Attempt(Action action)

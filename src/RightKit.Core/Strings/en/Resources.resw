@@ -43,6 +43,14 @@
   <data name="Discard" xml:space="preserve"><value>Discard</value></data>
   <data name="Review" xml:space="preserve"><value>Review changes</value></data>
   <data name="Apply" xml:space="preserve"><value>Apply changes</value></data>
+  <data name="ConfirmApply" xml:space="preserve"><value>Apply changes</value></data>
+  <data name="ReviewApply" xml:space="preserve"><value>Review and apply…</value></data>
+  <data name="AppliedCount" xml:space="preserve"><value>Applied {0} changes</value></data>
+  <data name="OneApplied" xml:space="preserve"><value>Applied {0} change</value></data>
+  <data name="LayoutApplied" xml:space="preserve"><value>Changes take effect the next time you open the RightKit menu.</value></data>
+  <data name="LayoutInactive" xml:space="preserve"><value>Saved to the RightKit menu. Right-clicking still opens a different menu.</value></data>
+  <data name="NothingChanged" xml:space="preserve"><value>Your settings already match the saved version. No changes needed.</value></data>
+  <data name="ApplyFailed" xml:space="preserve"><value>Could not apply changes. Your draft is still available.</value></data>
   <data name="Close" xml:space="preserve"><value>Close</value></data>
   <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Save" xml:space="preserve"><value>Save</value></data>

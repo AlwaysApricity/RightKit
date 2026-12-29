@@ -12,7 +12,7 @@ public sealed partial class MainWindow
 
     private void Review()
     {
-        var back = Btn("Back", () => Navigate("Editor"), "\uE72B");
+        var back = Btn("Back", () => Navigate(reviewReturn), "\uE72B");
         back.HorizontalAlignment = Right;
         PageTitle.Children.Add(back);
 
@@ -22,7 +22,7 @@ public sealed partial class MainWindow
         var undo = Btn("Undo", () =>
         {
             editor.Undo();
-            Navigate(editor.Dirty ? "Review" : "Editor");
+            Navigate(editor.Dirty ? "Review" : reviewReturn);
         }, "\uE7A7");
         undo.IsEnabled = editor.Dirty;
         changes.Children.Add(Row(Text(T("ChangeList"), 18, true), undo));
@@ -106,10 +106,8 @@ public sealed partial class MainWindow
 
         Bottom.Visibility = Visibility.Visible;
         var buttons = Stack(true, 8);
-        buttons.Children.Add(Btn("Cancel", () => Navigate("Editor")));
-        var apply = Btn("Apply", () => { if (ApplyChanges()) Navigate("Editor"); }, primary: true);
-        apply.IsEnabled = editor.Dirty;
-        buttons.Children.Add(apply);
+        buttons.Children.Add(Btn("Cancel", () => Navigate(reviewReturn)));
+        buttons.Children.Add(ConfirmButton(true));
         Bottom.Children.Add(Row(Text(editor.Dirty ? lang.Count(draft.Steps.Count) : T("Clean"), 15, false, Teal, true), buttons));
     }
 

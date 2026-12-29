@@ -107,7 +107,7 @@ internal static class PortableTests
             var store = new TransactionStore(temp.FullName, new NoRegistry());
             var editor = new Editor(store);
             editor.ImportPortable(PortableLayout.Read(path));
-            Check(editor.RequiresReview && editor.Current.Writes.Count == 0 && store.ReadLayout() == json);
+            Check(editor.RequiresReview && !editor.CanQuickApply && editor.Current.Writes.Count == 0 && store.ReadLayout() == json);
             Check(editor.Current.Layout.Launcher == "keep" && editor.Current.Layout.Items[0].Id == classic.Id);
             Check(PortableLayout.Export(editor.Current.Layout).SequenceEqual(bytes));
             editor.Undo();

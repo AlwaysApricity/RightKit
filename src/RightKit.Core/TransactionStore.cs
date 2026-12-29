@@ -70,7 +70,8 @@ public sealed class TransactionStore
         return result;
     }
 
-    public void Apply(string label, string expectedLayout, string newLayout, IReadOnlyList<RegistryEdit> edits,
+    // False means the final values already matched. No transaction was committed.
+    public bool Apply(string label, string expectedLayout, string newLayout, IReadOnlyList<RegistryEdit> edits,
         Action? verify = null)
     {
         ArgumentNullException.ThrowIfNull(label);
@@ -104,7 +105,7 @@ public sealed class TransactionStore
             if (before != after)
                 changes.Add(new(edit.Path, edit.Name, before, after));
         }
-        if (!layoutChanged && changes.Count == 0) return;
+        if (!layoutChanged && changes.Count == 0) return false;
 
         var records = Backups();
         var number = records.Count == 0 ? 1L : checked(long.Parse(records[0].Item.Id[..16]) + 1);
@@ -113,6 +114,7 @@ public sealed class TransactionStore
         var batch = new Backup(item, [.. changes], layoutChanged ? expectedLayout : null,
             layoutChanged ? newLayout : null, Missing(changes));
         Execute(new(batch, false, 0, batch.CreatedKeys), records, verify);
+        return true;
     }
 
     public void Undo(string id)

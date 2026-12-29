@@ -125,6 +125,9 @@ public sealed class Editor
     public Draft Current { get; private set; }
     public bool Dirty => Current.Steps.Count > 0;
     public bool RequiresReview => Current.Steps.Any(step => step.Action is "PortableImport" or "BatchHide" or "BatchReveal");
+    // The footer applies the entire draft, even when the current page shows
+    // only the independent menu. Keep system writes behind the review page.
+    public bool CanQuickApply => Dirty && !RequiresReview && Current.Writes.Count == 0;
     public bool CanRedo => redo.Count > 0;
     public Layout Applied => applied;
 
@@ -470,24 +473,25 @@ public sealed class Editor
 
     private static string Key(RegistryEdit edit) => edit.Path + "\0" + edit.Name;
 
-    public void Apply()
+    public bool Apply()
     {
-        if (!Dirty) return;
+        if (!Dirty) return false;
         string updated = Current.Layout == applied ? originalJson : JsonSerializer.Serialize(Current.Layout);
-        if (updated != originalJson || Current.Writes.Count > 0)
+        // Moving a row away and back can create different List instances.
+        // Do not turn that into an edit to a legacy or empty layout file.
+        if (updated != originalJson && updated == JsonSerializer.Serialize(applied)) updated = originalJson;
+        foreach (var pair in Current.Changes.Values)
         {
-            foreach (var pair in Current.Changes.Values)
-            {
-                // A packaged class may have been upgraded or removed while the
-                // draft was open. Recheck ownership just before the transaction.
-                if (pair.Before.Kind == EntryKind.Packaged) ModernMenus.PlanBlock(pair.Before, pair.After.Hidden);
-                else ClassicMenus.Verify(pair, false);
-            }
-            store.Apply(JsonSerializer.Serialize(Current.Steps), originalJson, updated, Current.Writes, () =>
-            {
-                foreach (var pair in Current.Changes.Values) ClassicMenus.Verify(pair, true);
-            });
+            // A packaged class may have been upgraded or removed while the
+            // draft was open. Recheck ownership just before the transaction.
+            if (pair.Before.Kind == EntryKind.Packaged) ModernMenus.PlanBlock(pair.Before, pair.After.Hidden);
+            else ClassicMenus.Verify(pair, false);
         }
+        bool committed = store.Apply(JsonSerializer.Serialize(Current.Steps), originalJson, updated, Current.Writes, () =>
+        {
+            foreach (var pair in Current.Changes.Values) ClassicMenus.Verify(pair, true);
+        });
         Reload();
+        return committed;
     }
 }

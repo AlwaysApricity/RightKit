@@ -56,4 +56,5 @@ public sealed class Language
     public string JoinList(IEnumerable<string> labels) =>
         string.Join(Code is "zh-Hans" or "zh-Hant" or "ja" ? "、" : ", ", labels);
     public string Count(int count) => string.Format(Culture, this[count == 1 ? "OnePending" : "Pending"], count);
+    public string AppliedCount(int count) => string.Format(Culture, this[count == 1 ? "OneApplied" : "AppliedCount"], count);
 }

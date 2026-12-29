@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using RightKit.Core;
 using Windows.Storage.Pickers;
@@ -13,22 +14,31 @@ public sealed partial class MainWindow
     {
         Bottom.Children.Clear();
         Bottom.Visibility = Visibility.Visible;
-        var left = Stack(true, 12);
-        if (!narrow) left.Children.Add(Text(T("ApplyMode"), 14, false, Muted));
-        left.Children.Add(ToolbarCombo(T("ApplyMode"), [T("Staged"), T("Instant")], prefs.Instant ? 1 : 0, async index =>
+        var mode = Stack(true, 12);
+        if (!compact) mode.Children.Add(Text(T("ApplyMode"), 14, false, Muted));
+        mode.Children.Add(ToolbarCombo(T("ApplyMode"), [T("Staged"), T("Instant")], prefs.Instant ? 1 : 0, async index =>
         {
-            if (index == 1 && !await ResolveDraft()) { Footer(); return; }
+            if (index == 1 && !await ResolveDraft())
+            {
+                if (screen != "Review") Footer();
+                return;
+            }
             prefs.Instant = index == 1;
             Attempt(prefs.Save);
             Navigate(screen == "Review" ? "Editor" : screen);
         }));
+        // Give the actions their natural width. Only the status may trim.
+        var left = new Grid { ColumnSpacing = 12 };
+        left.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+        left.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
+        left.Children.Add(mode);
         if (!narrow || !editor.Dirty)
         {
             string status = editor.Dirty ? lang.Count(editor.Current.Steps.Count) : direct != null ? T("DirectOn") :
                 tools.Count > 0 ? tools[0].Name + " " + tools[0].Version + (compact ? "" : "   ·   " + T("Keep")) : T("Clean");
             var label = Text(status, 13, false, Teal);
-            label.MaxWidth = compact ? 220 : 375;
             Describe(label, status);
+            Grid.SetColumn(label, 1);
             left.Children.Add(label);
         }
         var right = Stack(true, 8);
@@ -37,36 +47,97 @@ public sealed partial class MainWindow
             var undoButton = Btn("Undo", () => { editor.Undo(); Navigate(screen); }, "\uE7A7", small: true);
             undoButton.IsEnabled = editor.Dirty;
             right.Children.Add(undoButton);
-            var redoButton = Btn("Redo", () =>
-            {
-                editor.Redo();
-                if (prefs.Instant && !editor.RequiresReview) ApplyChanges();
-                Navigate(screen);
-            }, "\uE7A6", small: true);
+            var redoButton = Btn("Redo", RedoEdit, "\uE7A6", small: true);
             redoButton.IsEnabled = editor.CanRedo;
             right.Children.Add(redoButton);
         }
         if (editor.Dirty)
         {
             right.Children.Add(Btn("Discard", () => { editor.Discard(); ResetSelection(); Navigate(screen); }));
-            right.Children.Add(Btn("Review", () => Navigate("Review"), primary: true));
+            if (editor.CanQuickApply)
+                right.Children.Add(Btn("Review", () => Navigate("Review")));
         }
         else if (!compact && tools.Count > 0)
         {
             right.Children.Add(Icon("\uE73E", 15, Teal));
             right.Children.Add(Text(T("Clean"), 14, false, Muted));
         }
+        if (editor.Dirty || !prefs.Instant) right.Children.Add(ConfirmButton(false));
         var bar = Row(left, right);
         bar.MaxWidth = Body.MaxWidth;
         Bottom.Children.Add(bar);
     }
 
+    private Button ConfirmButton(bool reviewed)
+    {
+        var draft = editor.Current;
+        bool reviewFirst = !reviewed && editor.Dirty && !editor.CanQuickApply;
+        string key = reviewFirst ? "ReviewApply" : "ConfirmApply";
+        var button = Btn(key, () =>
+        {
+            if (busy || !ReferenceEquals(draft, editor.Current) || !editor.Dirty) return;
+            if (!reviewed && !editor.CanQuickApply) { Navigate("Review"); return; }
+            if (ApplyChanges()) Navigate(reviewed ? reviewReturn : screen);
+        }, reviewFirst ? "\uE8A1" : "\uE73E", primary: true);
+        button.IsEnabled = editor.Dirty;
+        AutomationProperties.SetAutomationId(button, "Draft." + key);
+        if (editor.Dirty)
+        {
+            var pending = lang.Count(draft.Steps.Count);
+            AutomationProperties.SetHelpText(button, pending);
+            ToolTipService.SetToolTip(button, pending);
+            // On narrow screens the count travels with the action instead of
+            // competing for space with the mode picker and translated labels.
+            if (narrow && !reviewed && button.Content is StackPanel content)
+                content.Children.Add(new TextBlock { Text = $"({draft.Steps.Count.ToString(lang.Culture)})",
+                    FontSize = 14, VerticalAlignment = VerticalAlignment.Center });
+        }
+        return button;
+    }
+
+    private void RedoEdit()
+    {
+        if (!editor.CanRedo) return;
+        editor.Redo();
+        if (screen != "Review" && prefs.Instant && !editor.RequiresReview) ApplyChanges();
+        Navigate(screen);
+    }
+
+    private Draft? resultDraft;
+
     private bool ApplyChanges()
     {
-        bool ok = Attempt(editor.Apply);
-        inventory.Invalidate();
-        if (ok) Alert(T("Applied"));
-        return ok;
+        if (!editor.Dirty) return true;
+        var draft = editor.Current;
+        bool committed;
+        try { committed = editor.Apply(); }
+        catch (Exception error)
+        {
+            App.Log(error);
+            ApplyNotice(InfoBarSeverity.Error, T("ApplyFailed"), ErrorMessage(error));
+            return false;
+        }
+        finally { inventory.Invalidate(); }
+
+        // A draft counts editing steps, not physical registry values. A
+        // net-zero edit has no backup and must not show a success count.
+        if (!committed) ApplyNotice(InfoBarSeverity.Informational, "", T("NothingChanged"));
+        else
+        {
+            string message = draft.Writes.Count != 0 ? T("Applied") :
+                direct != null && prefs.Provider == MenuProvider.Layout ? T("LayoutApplied") : T("LayoutInactive");
+            ApplyNotice(InfoBarSeverity.Success, lang.AppliedCount(draft.Steps.Count), message);
+        }
+        return true;
+    }
+
+    private void ApplyNotice(InfoBarSeverity severity, string title, string message)
+    {
+        resultDraft = editor.Current;
+        Notice.Severity = severity;
+        Notice.Title = title;
+        Notice.Message = message;
+        Notice.IsOpen = true;
     }
 
     private void CommitEdit(Action operation)
@@ -84,9 +155,11 @@ public sealed partial class MainWindow
         busy = true;
         try
         {
-            var dialog = CreateDialog(T("DraftPrompt"), T("Apply"),
+            bool reviewFirst = screen != "Review" && !editor.CanQuickApply;
+            var dialog = CreateDialog(T("DraftPrompt"), T(reviewFirst ? "ReviewApply" : "ConfirmApply"),
                 DialogSummary(lang.Count(editor.Current.Steps.Count), T("Safety")), T("Discard"));
             var result = await dialog.ShowAsync();
+            if (result == ContentDialogResult.Primary && reviewFirst) { Navigate("Review"); return false; }
             if (result == ContentDialogResult.Primary) return ApplyChanges();
             if (result != ContentDialogResult.Secondary) return false;
             editor.Discard();

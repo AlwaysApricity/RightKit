@@ -76,9 +76,9 @@ public static class TransactionTests
         Equal(new RegistrySnapshot(null), registry.Read(Verb, "MUIVerb"));
         Equal(0, store.History().Count);
 
-        store.Apply("same", "", "", [new(Verb, "Icon", "outside")]);
+        Equal(false, store.Apply("same", "", "", [new(Verb, "Icon", "outside")]));
         Equal(0, store.History().Count);
-        store.Apply("two", "", "{}", [new(Verb, "MUIVerb", "name"), new(Verb, "Icon", "new")]);
+        Equal(true, store.Apply("two", "", "{}", [new(Verb, "MUIVerb", "name"), new(Verb, "Icon", "new")]));
         registry.Write(Verb, "Icon", new("new", Expand: true));
         Throws<InvalidOperationException>(() => store.Undo(store.History().Single().Id));
         Equal("{}", store.ReadLayout());

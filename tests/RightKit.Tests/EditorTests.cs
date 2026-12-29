@@ -16,6 +16,7 @@ internal static class EditorTests
         try
         {
             var store = new TransactionStore(directory.FullName, new NoRegistry());
+            ApplyFeedback(new TransactionStore(Path.Combine(directory.FullName, "confirm"), new NoRegistry()));
             MenuLooks(new TransactionStore(Path.Combine(directory.FullName, "looks"), new NoRegistry()));
             LocalizedEditing(store);
             LayoutRoundTrip(store);
@@ -35,6 +36,34 @@ internal static class EditorTests
         try { action(); }
         catch (T) { return; }
         throw new Exception("Expected " + typeof(T).Name);
+    }
+
+    private static void ApplyFeedback(TransactionStore store)
+    {
+        var editor = new Editor(store);
+        Check(!editor.CanQuickApply && !editor.Apply(), "disabled with no changes");
+        var row = Entry("Preview");
+        editor.Add(row);
+        editor.Remove(row);
+        Check(editor.CanQuickApply && !editor.Apply() && !editor.Dirty &&
+            store.ReadLayout() == "" && store.History().Count == 0, "cancelled edits produce no success receipt");
+
+        for (int i = 0; i < 24; i++) editor.SetStyle(new(Width: 321 + i));
+        Check(editor.CanQuickApply && editor.Current.Steps.Count == 24 && store.ReadLayout() == "",
+            "twenty-four pending gestures are still a preview");
+        Check(editor.Apply() && !editor.Dirty && !editor.CanQuickApply && !editor.CanRedo &&
+            new Editor(store).Applied.Style.Width == 344 && store.History().Count == 1,
+            "one confirmation saves the complete draft");
+        Check(!editor.Apply() && store.History().Count == 1, "repeated confirmation is a no-op");
+
+        editor.SetStyle(new(Width: 370));
+        var draft = editor.Current;
+        var other = new Editor(store);
+        other.SetStyle(new(Width: 420));
+        other.Apply();
+        Throws<InvalidOperationException>(() => editor.Apply());
+        Check(ReferenceEquals(draft, editor.Current) && editor.CanQuickApply && store.History().Count == 2 &&
+            new Editor(store).Applied.Style.Width == 420, "a failed confirmation leaves the pending draft intact");
     }
 
     private static void DirectMenuLifetime()
@@ -128,8 +157,12 @@ internal static class EditorTests
             foreach (var (key, token) in new[] { ("Pending", "{0}"), ("OnePending", "{0}"),
                 ("PathHint", "{path}"), ("PathsHint", "{paths}") })
                 Check(Tokens(language[key]).SequenceEqual([token]), tag + " expected " + token + " in " + key);
-            foreach (int count in new[] { 0, 1, 2, 100 })
+            foreach (int count in new[] { 0, 1, 2, 24, 100 })
+            {
                 Check(language.Count(count).Contains(count.ToString()), tag + " numeric substitution");
+                Check(language.AppliedCount(count).Contains(count.ToString()) &&
+                    language.AppliedCount(count) != language.Count(count), tag + " distinguish applied and pending");
+            }
         }
 
         static IEnumerable<string> Tokens(string text) =>
@@ -146,6 +179,8 @@ internal static class EditorTests
             "Hidden", "Visible", "Enabled", "Disabled", "BeforeValue", "AfterValue", "CurrentValue", "NotPresent",
             "AppTheme", "AppThemeHint", "FollowTheme", "Light", "Dark",
             "Pending", "OnePending", "PathHint", "PathsHint",
+            "ConfirmApply", "ReviewApply", "AppliedCount", "OneApplied", "ApplyFailed",
+            "LayoutApplied", "LayoutInactive", "NothingChanged",
             "NoMatches", "ClearFilter", "HiddenMatches", "BatchHint", "BatchSelected",
             "NameRequired", "ProgramRequired", "HiddenParent",
             "AppSearch", "AppNone", "AppMultiHint", "FindHint", "LocateTarget", "TargetInput", "TargetHint",
@@ -447,7 +482,10 @@ internal static class EditorTests
         Check(editor.Preview(locked) == locked with { Hidden = true }, "read-only extension previews only shared visibility");
         var unrelated = locked with { Kind = EntryKind.Static };
         Check(editor.Preview(unrelated) == unrelated, "a static command does not inherit the extension block");
-        Check(editor.Current.Writes.Count == 1, "one CLSID switch");
+        Check(editor.Current.Writes.Count == 1 && !editor.CanQuickApply, "one CLSID switch requires review");
+        editor.SetStyle(new(Width: 299));
+        Check(!editor.CanQuickApply, "appearance edits cannot bypass the registry review");
+        editor.Undo();
         editor.Undo();
         Check(!editor.Preview(second).Hidden && !editor.Preview(locked).Hidden && !editor.Dirty, "undo shared block");
         editor.Discard();

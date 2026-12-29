@@ -43,6 +43,14 @@
   <data name="Discard" xml:space="preserve"><value>破棄</value></data>
   <data name="Review" xml:space="preserve"><value>変更を確認</value></data>
   <data name="Apply" xml:space="preserve"><value>変更を適用</value></data>
+  <data name="ConfirmApply" xml:space="preserve"><value>変更を適用</value></data>
+  <data name="ReviewApply" xml:space="preserve"><value>確認して適用…</value></data>
+  <data name="AppliedCount" xml:space="preserve"><value>{0} 件の変更を適用しました</value></data>
+  <data name="OneApplied" xml:space="preserve"><value>{0} 件の変更を適用しました</value></data>
+  <data name="LayoutApplied" xml:space="preserve"><value>次に RightKit メニューを開いたときに反映されます。</value></data>
+  <data name="LayoutInactive" xml:space="preserve"><value>RightKit メニューに保存しました。現在、右クリックすると別のメニューが開きます。</value></data>
+  <data name="NothingChanged" xml:space="preserve"><value>保存済みの設定と同じため、変更は不要です。</value></data>
+  <data name="ApplyFailed" xml:space="preserve"><value>変更を適用できませんでした。下書きは残っています。</value></data>
   <data name="Close" xml:space="preserve"><value>閉じる</value></data>
   <data name="Cancel" xml:space="preserve"><value>キャンセル</value></data>
   <data name="Save" xml:space="preserve"><value>保存</value></data>

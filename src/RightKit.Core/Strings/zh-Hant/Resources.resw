@@ -43,6 +43,14 @@
   <data name="Discard" xml:space="preserve"><value>捨棄變更</value></data>
   <data name="Review" xml:space="preserve"><value>檢視變更</value></data>
   <data name="Apply" xml:space="preserve"><value>套用變更</value></data>
+  <data name="ConfirmApply" xml:space="preserve"><value>確認套用</value></data>
+  <data name="ReviewApply" xml:space="preserve"><value>檢查並套用…</value></data>
+  <data name="AppliedCount" xml:space="preserve"><value>已套用 {0} 項變更</value></data>
+  <data name="OneApplied" xml:space="preserve"><value>已套用 {0} 項變更</value></data>
+  <data name="LayoutApplied" xml:space="preserve"><value>下次開啟 RightKit 獨立選單時生效。</value></data>
+  <data name="LayoutInactive" xml:space="preserve"><value>已儲存至 RightKit 獨立選單。目前按右鍵仍會開啟其他選單。</value></data>
+  <data name="NothingChanged" xml:space="preserve"><value>與已儲存的設定相同，無須變更。</value></data>
+  <data name="ApplyFailed" xml:space="preserve"><value>無法套用變更，已保留草稿。</value></data>
   <data name="Close" xml:space="preserve"><value>關閉</value></data>
   <data name="Cancel" xml:space="preserve"><value>取消</value></data>
   <data name="Save" xml:space="preserve"><value>儲存</value></data>

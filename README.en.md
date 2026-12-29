@@ -18,7 +18,7 @@ Preview builds from this branch are unsigned. Download `RightKit-win-x64.zip` an
 
 1. Choose **Selected folder → RightKit menu** to see available Windows and third-party commands. Press **Ctrl+O** and choose a local folder to see its actual menu. Use **Add app** for additional programs.
 2. Choose **New group** and name it **Developer tools**. Drag a command onto the center of the group to put it inside. Drop on the upper or lower half of a row to change the order. Select a command and press `F2` to rename it.
-3. Open **Review changes** to check names, order, and affected locations. Choose **Apply changes** to save or **Discard** to abandon the draft. Review is the default. **Apply immediately** writes each confirmed edit.
+3. By default, RightKit previews your edits. If you only changed the RightKit menu or its appearance, choose **Apply changes** in the bottom bar to save all pending changes. You can choose **Review changes** first to check names, order, and affected locations. Choose **Discard** to abandon the draft. **Apply immediately** saves each confirmed edit.
 4. Select **RightKit layout** under **Appearance → Right-click menu source**. Choose **Settings → Open on right-click → Enable for session** and right-click a local folder. Clicking another file closes the menu and selects the file. **Shift + right-click** opens the original menu.
 
 ![Design mockup of the editor with a Developer tools group](docs/design/01-editor.png)
@@ -36,7 +36,7 @@ Under **Settings → Interface and backup → App theme**, choose **System**, **
 - **Classic · File Explorer** uses Explorer’s classic menu. If the Windows 11 top-level menu appears first, RightKit tries to expand **Show more options** automatically.
 - **Classic · Separate host** (experimental) uses Explorer’s menu if RightKit recently confirmed that this window shows the classic menu. Otherwise, a separate process uses Windows Shell and `IContextMenu2/3` to display the menu and dynamic submenus. Choose one local file, folder, or drive, or select several files or a mix of files and folders in the same directory. Other selections fall back to the original menu. Commands and appearance may differ from Explorer.
 
-Choose **Try style** to open a sample menu in the actual popup. You can explore groups safely. Choosing a command closes the preview without running it. By default, choose **Apply changes** to save your style. StartAllBack settings stay unchanged.
+Choose **Try style** to open a sample menu in the actual popup. You can explore groups safely. Choosing a command closes the preview without running it. By default, **Apply changes** in the bottom bar saves the style and all other pending edits. StartAllBack settings stay unchanged.
 
 - Switching presets preserves your **Custom** settings. Choose **Customize this preset** to copy the current preset over those settings. Undo before applying, or restore the previous settings from History afterward.
 - In **Custom**, use the WinUI color picker for the accent color and background tint. Adjust the padding, corners, border, and transparency. You can also change text size and weight, resize or hide icons, and show or hide dividers.
@@ -52,7 +52,7 @@ Choose **Try style** to open a sample menu in the actual popup. You can explore 
    Drag the divider beside **Properties** to resize the pane, or focus the divider and press **←** or **→**. Double-click the divider to restore the default width.
 2. Select an expandable item and choose **Edit submenu** in Properties or press **Right Arrow**. Repeat to go deeper, for example into **7-Zip → CRC SHA** if available. You can also right-click in Explorer, open a RightKit submenu and choose **Edit submenu** at the bottom to start at that level.
 3. On the main menu or within a submenu, drag commands to reorder or group them. Press **F2** to change a display name or choose **Hide**. Inside a native submenu you can add groups and separators, but you can’t add programs or move commands between native levels. Choose **Back to parent menu** to go up one level.
-4. By default, preview your edits and choose **Review changes → Apply changes**. Use **History** to undo applied changes.
+4. By default, choose **Apply changes** to save. Registry changes, layout imports, and bulk visibility changes require review first. **Review and apply…** opens the list of changes. RightKit shows how many changes it applied. You can undo them in **History**.
 
 Edits affect only the RightKit layout for this location. For example, hiding Git Bash under **Selected folder** leaves **Folder background** unchanged. File type rules take precedence over all-file rules. A saved rule applies only when the extension supplies that command. Commands identified by name alone may need to be edited again after an app update or a system language change.
 

@@ -9,7 +9,7 @@
 This preview is unsigned. Extract the entire ZIP to a stable folder and run `RightKit.exe` as your normal user. In **Settings → Display language**, follow Windows or choose Simplified Chinese, Traditional Chinese, English, Japanese, Vietnamese, or Korean.
 
 1. Choose **Selected folder → RightKit menu** to see available Windows and third-party commands. Press **Ctrl+O** and choose a local folder to see its actual menu. Use **Add app** for additional programs. In **Classic**, making a command sortable can hide its original. Disabling a shared extension affects all its entries.
-2. **Review changes** shows the affected locations before you apply. **Apply immediately** writes each confirmed edit. Use **History** to undo changes. Check for conflicts if a program has updated its entries.
+2. By default, RightKit previews your edits. If you only changed the RightKit menu or its appearance, choose **Apply changes** in the bottom bar to save all pending changes. You can choose **Review changes** first to check names, order, and affected locations. **Apply immediately** saves each confirmed edit. Check for conflicts if another program has updated the same entries.
 3. Windows or StartAllBack handles right-clicks by default. **Shift + right-click** always opens the original menu.
 4. Use trusted apps only. For RightKit commands, `{path}` passes one item or the current directory and `{paths}` passes the whole selection. You can drop files and folders onto `RightKit.exe`.
 
@@ -24,7 +24,7 @@ Under **Settings → Interface and backup → App theme**, choose **System**, **
 - **Classic · File Explorer** uses Explorer’s classic menu. If the Windows 11 top-level menu appears first, RightKit tries to expand **Show more options** automatically.
 - **Classic · Separate host** (experimental) uses Explorer’s menu if RightKit recently confirmed that this window shows the classic menu. Otherwise, a separate process uses Windows Shell and `IContextMenu2/3` to display the menu and dynamic submenus. Choose one local file, folder, or drive, or select several files or a mix of files and folders in the same directory. Other selections fall back to the original menu. Commands and appearance may differ from Explorer.
 
-Choose **Try style** to open a sample menu in the actual popup. You can explore groups safely. Choosing a command closes the preview without running it. By default, choose **Apply changes** to save your style. StartAllBack settings stay unchanged.
+Choose **Try style** to open a sample menu in the actual popup. You can explore groups safely. Choosing a command closes the preview without running it. By default, **Apply changes** in the bottom bar saves the style and all other pending edits. StartAllBack settings stay unchanged.
 
 - Switching presets preserves your **Custom** settings. Choose **Customize this preset** to copy the current preset over those settings. Undo before applying, or restore the previous settings from History afterward.
 - In **Custom**, use the WinUI color picker for the accent color and background tint. Adjust the padding, corners, border, and transparency. You can also change text size and weight, resize or hide icons, and show or hide dividers.
@@ -40,7 +40,7 @@ Choose **Try style** to open a sample menu in the actual popup. You can explore 
    Drag the divider beside **Properties** to resize the pane, or focus the divider and press **←** or **→**. Double-click the divider to restore the default width.
 2. Select an expandable item and choose **Edit submenu** in Properties or press **Right Arrow**. Repeat to go deeper, for example into **7-Zip → CRC SHA** if available. You can also right-click in Explorer, open a RightKit submenu and choose **Edit submenu** at the bottom to start at that level.
 3. On the main menu or within a submenu, drag commands to reorder or group them. Press **F2** to change a display name or choose **Hide**. Inside a native submenu you can add groups and separators, but you can’t add programs or move commands between native levels. Choose **Back to parent menu** to go up one level.
-4. By default, preview your edits and choose **Review changes → Apply changes**. Use **History** to undo applied changes.
+4. By default, choose **Apply changes** to save. Registry changes, layout imports, and bulk visibility changes require review first. **Review and apply…** opens the list of changes. RightKit shows how many changes it applied. You can undo them in **History**.
 
 Edits affect only the RightKit layout for this location. For example, hiding Git Bash under **Selected folder** leaves **Folder background** unchanged. File type rules take precedence over all-file rules. A saved rule applies only when the extension supplies that command. Commands identified by name alone may need to be edited again after an app update or a system language change.
 
@@ -63,7 +63,7 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 此预览版未签名。请将 ZIP 完整解压到固定目录，以普通用户身份运行 `RightKit.exe`。在「设置 → 界面语言」中可选择跟随系统、简体中文、繁體中文、English、日本語、Tiếng Việt 或 한국어。
 
 1. 选择「选中文件夹」→「RightKit 菜单」。默认会显示该位置可用的系统和第三方命令。按 **Ctrl+O** 选择本机文件夹，查看它的实际菜单。也可用「添加软件」加入其他程序。在「经典菜单」中转为可排序命令时，原入口可能会隐藏。整体停用共享扩展会影响它的所有入口。
-2. 在「查看更改」里核对影响范围后应用。开启「即时生效」后，每次确认都会写入。可在「历史记录」撤销更改。遇到其他程序修改了相同入口时，请先核对冲突。
+2. 默认先预览。只调整 RightKit 菜单或外观时，点底栏「确认应用」即可保存全部待应用的更改。也可以先点「查看更改」核对名称、顺序和影响范围。开启「即时生效」后，每次确认编辑都会保存。若其他程序修改了相同入口，请先核对冲突。
 3. 默认保留 Windows 或 StartAllBack 菜单。按住 **Shift 再右键** 可随时打开原菜单。
 4. 仅选择可信程序。独立菜单用 `{path}` 传单个对象或当前目录，用 `{paths}` 传完整选区。也可把文件、文件夹拖到 `RightKit.exe` 上。
 
@@ -78,7 +78,7 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 - **经典菜单 · 资源管理器**　沿用资源管理器的经典菜单。如果先出现 Windows 11 首层菜单，RightKit 会尝试自动展开「显示更多选项」。
 - **经典菜单 · 独立宿主**（实验性）　若最近已确认当前窗口使用经典菜单，RightKit 会优先沿用。否则由独立进程通过 Windows Shell 和 `IContextMenu2/3` 显示菜单及动态子菜单。支持单个本地文件、文件夹或驱动器，以及同一目录内的多文件选择、文件与文件夹混选。其他情况回退到原菜单。命令和外观可能与资源管理器不同。
 
-点击「试用样式」，用示例命令查看菜单的实际弹出效果。可以展开分组，点击命令只会关闭预览，不会执行操作。默认需点「应用更改」保存样式。切换样式不会修改 StartAllBack 的设置。
+点击「试用样式」，用示例命令查看菜单的实际弹出效果。可以展开分组，点击命令只会关闭预览，不会执行操作。默认模式下，点底栏「确认应用」会保存样式及其他待应用的更改。切换样式不会修改 StartAllBack 的设置。
 
 - 切换预设会保留「自定义」设置。点击「基于此预设自定义」会将当前预设复制到「自定义」并覆盖原有设置。应用前可以撤销，应用后可在「历史记录」中恢复。
 - 在「自定义」中，可用 WinUI 颜色选择器设置强调色和背景色调，调整内边距、圆角、边框和透明度。还可调整字号、加粗文字、改变图标大小，以及显示或隐藏图标和分隔线。
@@ -94,7 +94,7 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
    拖动「命令属性」旁的分隔条可调整属性栏宽度，也可将焦点移到分隔条后按 **←** 或 **→**。双击分隔条恢复默认宽度。
 2. 选中可展开的项，在属性栏点「编辑子菜单」或按 **→**，逐层进入。例如，若 7-Zip 提供「CRC SHA」，可依次进入这两层。也可以在直接右键弹出的子菜单底部点「编辑子菜单」，从该层开始。
 3. 在主菜单或当前子菜单内拖动命令排序、移入分组，按 **F2** 改显示名，或点「隐藏」。子菜单内可新建分组和分隔线，不能添加程序或把命令移到其他原生层级。点「返回上一级」回到父菜单。
-4. 默认先预览，再点「查看更改」→「应用更改」。已应用的更改可在「历史记录」中撤销。
+4. 默认点「确认应用」保存。若涉及注册表写入、布局导入或批量隐藏与恢复命令，需先核对影响范围。底栏的「核对并应用…」可打开更改清单。成功后会显示已应用的更改数，可在「历史记录」中撤销。
 
 这些调整只影响当前位置的 RightKit 布局。例如，在「选中文件夹」隐藏 Git Bash 不会影响「文件夹空白处」。文件类型有专属规则时优先使用。扩展为当前选区提供对应命令时，已保存的规则才会生效。仅能按名称识别的命令在软件升级或切换系统语言后可能需要重新整理。
 
@@ -117,7 +117,7 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 此預覽版未簽署。請將 ZIP 完整解壓縮至固定資料夾，以一般使用者身分執行 `RightKit.exe`。在「設定 → 介面語言」可選擇跟隨系統、简体中文、繁體中文、English、日本語、Tiếng Việt 或 한국어。
 
 1. 選擇「選取的資料夾」→「RightKit 選單」。預設會顯示該位置可用的系統和第三方命令。按 **Ctrl+O** 選取本機資料夾，查看它的實際選單。也可按「新增軟體」加入其他程式。在「傳統選單」中轉為可排序的命令時，原項目可能會隱藏。停用整個共用擴充功能會影響它的所有項目。
-2. 在「檢視變更」中確認影響範圍後套用。啟用「立即套用」後，每次確認都會寫入。可在「歷程記錄」復原變更。若其他程式修改了相同項目，請先確認衝突內容。
+2. 預設會先預覽。若只調整 RightKit 選單或外觀，按底部的「確認套用」即可儲存所有待套用的變更。也可先按「檢視變更」核對名稱、順序與影響範圍。啟用「立即套用」後，每次確認編輯都會儲存。若其他程式修改了相同項目，請先確認衝突內容。
 3. 預設保留 Windows 或 StartAllBack 選單。按住 **Shift 再按右鍵** 可隨時開啟原選單。
 4. 僅選擇信任的程式。獨立選單以 `{path}` 傳入單一物件或目前目錄，以 `{paths}` 傳入完整選取範圍。也可以把檔案、資料夾拖曳至 `RightKit.exe`。
 
@@ -132,7 +132,7 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 - **傳統選單 · 檔案總管**　沿用檔案總管的傳統選單。若先出現 Windows 11 第一層選單，RightKit 會嘗試自動展開「顯示其他選項」。
 - **傳統選單 · 獨立主機**（實驗性）　若最近已確認目前視窗使用傳統選單，RightKit 會優先沿用。否則由獨立處理程序透過 Windows Shell 和 `IContextMenu2/3` 顯示選單與動態子選單。支援單一本機檔案、資料夾或磁碟機，以及同一資料夾內的多個檔案或檔案與資料夾混合選取。其他情況會使用原始選單。命令與外觀可能和檔案總管不同。
 
-按一下「試用樣式」，用範例命令查看選單實際彈出的效果。您可以展開群組，按一下命令只會關閉預覽，不會執行操作。預設需按「套用變更」儲存樣式。切換樣式不會修改 StartAllBack 的設定。
+按一下「試用樣式」，用範例命令查看選單實際彈出的效果。您可以展開群組，按一下命令只會關閉預覽，不會執行操作。在預設模式下，按底部的「確認套用」即可儲存樣式及其他待套用的變更。切換樣式不會修改 StartAllBack 的設定。
 
 - 切換預設樣式會保留「自訂」設定。按一下「以此樣式自訂」會將目前的樣式複製到「自訂」並覆寫原有設定。套用前可以復原，套用後可在「歷程記錄」中還原。
 - 在「自訂」中，可使用 WinUI 色彩選擇器設定輔色與背景色調，調整內距、圓角、框線與透明度。也可調整字型大小、套用粗體、變更圖示大小，以及顯示或隱藏圖示和分隔線。
@@ -148,7 +148,7 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
    拖曳「命令屬性」旁的分隔線可調整屬性窗格寬度，也可將焦點移到分隔線後按 **←** 或 **→**。按兩下分隔線可還原預設寬度。
 2. 選取可展開的項目，在屬性欄按「編輯子選單」或按 **→**，逐層進入。例如，若 7-Zip 提供「CRC SHA」，可依序進入這兩層。也可以在按右鍵叫出的子選單底部按「編輯子選單」，從該層開始。
 3. 在主選單或目前的子選單內拖曳命令來排序或移入群組，按 **F2** 變更顯示名稱，或按「隱藏」。子選單內可以新增群組和分隔線，無法加入程式或將命令移到其他原生層級。按「返回上一層」回到父選單。
-4. 預設先預覽，再按「檢視變更」→「套用變更」。已套用的變更可在「歷程記錄」中復原。
+4. 預設按「確認套用」儲存。若涉及寫入登錄、匯入配置或批次隱藏與還原命令，需先確認影響範圍。底部的「檢查並套用…」可開啟變更清單。成功後會顯示已套用的變更數量，您可在「歷程記錄」中復原。
 
 這些調整只影響目前位置的 RightKit 配置。例如，在「選取的資料夾」隱藏 Git Bash 不會影響「資料夾空白處」。檔案類型有專屬規則時會優先使用。只有擴充功能為目前選取的項目提供對應命令時，儲存的規則才會生效。只能靠名稱識別的命令在軟體升級或切換系統語言後可能需要重新整理。
 
@@ -173,7 +173,7 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 このブランチでは日本語、簡体字中国語、繁体字中国語、英語、ベトナム語、韓国語の 6 言語に対応しています。**設定 → 表示とバックアップ → 表示言語** で **日本語** を選べます。**システムの言語を使用** を選ぶと Windows の表示言語に合わせ、未対応の言語では英語で表示します。旧版では選べる言語が異なる場合があります。
 
 1. **選択したフォルダー → RightKit メニュー** を選ぶと、利用可能な Windows とサードパーティのコマンドが表示されます。**Ctrl+O** でローカルフォルダーを選んで実際のメニューを確認します。他のプログラムは **アプリを追加** で登録できます。**クラシック** では、コマンドを並べ替え可能にすると元の項目が非表示になる場合があります。共有の拡張機能を無効にすると、そのすべての項目に影響します。
-2. **変更を確認** で影響範囲を確認し、**変更を適用** を選びます。**すぐに適用** を有効にすると、編集を確定するたびに反映されます。変更は **履歴** から元に戻せます。ほかのプログラムが同じ項目を変更した場合は、競合の内容を確認してください。
+2. 既定では編集内容がプレビューに反映されます。RightKit メニューやその外観だけを編集した場合は、画面下部の **変更を適用** で未適用の変更をすべて保存できます。先に **変更を確認** を選ぶと、名前、順序、影響範囲を確認できます。**すぐに適用** を選ぶと、編集を確定するたびに保存されます。ほかのプログラムが同じ項目を変更した場合は、競合の内容を確認してください。
 3. 既定では Windows または StartAllBack のメニューが開きます。**Shift キーを押しながら右クリック** すると元のメニューを開けます。
 4. 信頼できるプログラムだけを指定してください。独自メニューでは `{path}` で単一の項目または現在のディレクトリを、`{paths}` で選択項目すべてを渡します。ファイルやフォルダーを `RightKit.exe` にドロップすることもできます。
 
@@ -188,7 +188,7 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 - **クラシック · エクスプローラー** はエクスプローラーのクラシックメニューを開きます。Windows 11 の最上位メニューが先に開く場合は「その他のオプションを確認」の自動展開を試みます。
 - **クラシック · 別プロセス**（試験機能）は、そのウィンドウで最近確認できたクラシックメニューを優先します。それ以外では、別プロセスで Windows Shell と `IContextMenu2/3` を使い、従来のメニューと動的なサブメニューを表示します。ローカルのファイル、フォルダー、ドライブの単独選択のほか、同じフォルダー内の複数ファイルやファイルとフォルダーの混在選択に対応します。それ以外は元のメニューに戻ります。項目や外観はエクスプローラーと異なる場合があります。
 
-**スタイルを試す** を選ぶと、サンプルのメニューが実際のポップアップで開きます。グループを展開できます。コマンドを選んでも実行されず、プレビューが閉じます。既定では **変更を適用** でスタイルを保存します。StartAllBack の設定は変わりません。
+**スタイルを試す** を選ぶと、サンプルのメニューが実際のポップアップで開きます。グループを展開できます。コマンドを選んでも実行されず、プレビューが閉じます。既定では画面下部の **変更を適用** で、スタイルとほかの未適用の変更をまとめて保存します。StartAllBack の設定は変わりません。
 
 - プリセットを切り替えても **カスタム** の設定は残ります。**この設定からカスタマイズ** を選ぶと、現在のプリセットで **カスタム** の設定を上書きします。適用前は取り消せます。適用後は「履歴」から元の設定に戻せます。
 - **カスタム** では、WinUI のカラー ピッカーでアクセント カラーと背景の色合いを選べます。内側の余白、角の丸み、枠線、透明度を調整できます。文字の大きさや太さ、アイコンのサイズを変更したり、アイコンや区切り線の表示を切り替えたりすることもできます。
@@ -204,7 +204,7 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
    **プロパティ** の横にある境界線をドラッグすると、ペインの幅を変更できます。境界線にフォーカスを移して **←** または **→** を押すこともできます。境界線をダブルクリックすると既定の幅に戻ります。
 2. 展開できる項目を選び、プロパティの **サブメニューを編集** をクリックするか、**→** キーを押します。たとえば 7-Zip に「CRC SHA」があれば、**7-Zip → CRC SHA** と順に開けます。右クリックで開いた RightKit のサブメニューの末尾から **サブメニューを編集** を選ぶと、その階層から編集できます。
 3. メインメニューや各サブメニューで、コマンドをドラッグして並べ替えたりグループに移したりできます。表示名は **F2** で変更し、項目を隠すには **非表示にする** を選びます。標準のサブメニュー内にはグループや区切り線を追加できます。プログラムの追加や、標準メニューの階層をまたぐ移動はできません。**上の階層に戻る** で親メニューに戻ります。
-4. 既定ではプレビュー後に **変更を確認 → 変更を適用** で反映します。適用した変更は **履歴** で元に戻せます。
+4. 既定では **変更を適用** で保存します。レジストリへの書き込み、レイアウトのインポート、コマンドの一括非表示・再表示を含む場合は、先に影響範囲を確認してください。画面下部の **確認して適用…** から変更一覧を開けます。適用後は変更件数が表示されます。変更は **履歴** から元に戻せます。
 
 変更はその場所の RightKit レイアウトだけに反映されます。たとえば、**選択したフォルダー** で Git Bash を隠しても、**フォルダーの背景** には影響しません。ファイルの種類ごとの設定があれば、そちらが優先されます。保存した設定は拡張機能が該当のコマンドを提供するときだけ適用されます。名前だけで識別する項目は、アプリの更新やシステム言語の変更後に再設定が必要になる場合があります。
 

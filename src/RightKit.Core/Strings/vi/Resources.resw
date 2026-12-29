@@ -43,6 +43,14 @@
   <data name="Discard" xml:space="preserve"><value>Bỏ thay đổi</value></data>
   <data name="Review" xml:space="preserve"><value>Xem lại thay đổi</value></data>
   <data name="Apply" xml:space="preserve"><value>Áp dụng thay đổi</value></data>
+  <data name="ConfirmApply" xml:space="preserve"><value>Áp dụng thay đổi</value></data>
+  <data name="ReviewApply" xml:space="preserve"><value>Xem lại và áp dụng…</value></data>
+  <data name="AppliedCount" xml:space="preserve"><value>Đã áp dụng {0} thay đổi</value></data>
+  <data name="OneApplied" xml:space="preserve"><value>Đã áp dụng {0} thay đổi</value></data>
+  <data name="LayoutApplied" xml:space="preserve"><value>Thay đổi có hiệu lực khi bạn mở menu RightKit lần tới.</value></data>
+  <data name="LayoutInactive" xml:space="preserve"><value>Đã lưu vào menu RightKit. Khi nhấp chuột phải, bạn vẫn sẽ thấy menu khác.</value></data>
+  <data name="NothingChanged" xml:space="preserve"><value>Thiết lập đã khớp với bản đã lưu. Không cần thay đổi.</value></data>
+  <data name="ApplyFailed" xml:space="preserve"><value>Không thể áp dụng thay đổi. Bản nháp vẫn được giữ lại.</value></data>
   <data name="Close" xml:space="preserve"><value>Đóng</value></data>
   <data name="Cancel" xml:space="preserve"><value>Hủy</value></data>
   <data name="Save" xml:space="preserve"><value>Lưu</value></data>
