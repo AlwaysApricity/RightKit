@@ -24,7 +24,7 @@ internal interface ITransactionRegistry
     void PruneEmptyKey(string path);
 }
 
-internal sealed class UserMenuRegistry : ITransactionRegistry
+internal sealed class UserMenuRegistry(SendToTargets? sendTo = null) : ITransactionRegistry
 {
     internal const string Classes = @"Software\Classes\";
     internal const string Blocked = @"Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked";
@@ -35,6 +35,11 @@ internal sealed class UserMenuRegistry : ITransactionRegistry
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(value);
+        if (path == SendToTargets.EditPath)
+        {
+            SendToTargets.Validate(name, value);
+            return;
+        }
         bool blocked = IgnoreCase.Equals(path, Blocked);
         if ((!blocked && !path.StartsWith(Classes, StringComparison.OrdinalIgnoreCase)) ||
             path.Split('\\').Any(p => p.Length is 0 or > 255 || p is "." or "..") ||
@@ -48,6 +53,7 @@ internal sealed class UserMenuRegistry : ITransactionRegistry
 
     public RegistrySnapshot Read(string path, string name)
     {
+        if (path == SendToTargets.EditPath) return (sendTo ?? SendToTargets.ForUser()).Read(name);
         using var key = Registry.CurrentUser.OpenSubKey(path);
         if (key is null || !key.GetValueNames().Contains(name, IgnoreCase))
             return new(null);
@@ -67,6 +73,7 @@ internal sealed class UserMenuRegistry : ITransactionRegistry
 
     public bool KeyExists(string path)
     {
+        if (path == SendToTargets.EditPath) return true;
         using var key = Registry.CurrentUser.OpenSubKey(path);
         return key != null;
     }
@@ -74,6 +81,11 @@ internal sealed class UserMenuRegistry : ITransactionRegistry
     public void Write(string path, string name, RegistrySnapshot value)
     {
         Validate(path, name, value);
+        if (path == SendToTargets.EditPath)
+        {
+            (sendTo ?? SendToTargets.ForUser()).Write(name, value);
+            return;
+        }
         if (value.Value is null)
         {
             using var existing = Registry.CurrentUser.OpenSubKey(path, writable: true);
@@ -89,6 +101,7 @@ internal sealed class UserMenuRegistry : ITransactionRegistry
 
     public void PruneEmptyKey(string path)
     {
+        if (path == SendToTargets.EditPath) return;
         // Only a non-recursive delete on a previously absent key is allowed.
         using var key = Registry.CurrentUser.OpenSubKey(path);
         if (key is { SubKeyCount: 0, ValueCount: 0 })

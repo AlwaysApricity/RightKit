@@ -64,26 +64,8 @@ public static partial class ClassicMenus
 
     private static IReadOnlyList<MenuEntry> ReadSendTo()
     {
-        string directory = Environment.GetFolderPath(Environment.SpecialFolder.SendTo, Environment.SpecialFolderOption.DoNotVerify);
-        if (directory.Length == 0 || !Directory.Exists(directory)) return [];
-        var rows = new List<MenuEntry>();
-        try
-        {
-            foreach (var file in new DirectoryInfo(directory).EnumerateFileSystemInfos())
-            {
-                if (IgnoreCase.Equals(file.Name, "desktop.ini")) continue;
-                // Neither follow shortcuts nor open external files to discover their targets.
-                var name = (file.Attributes & FileAttributes.Directory) != 0 ? file.Name : Path.GetFileNameWithoutExtension(file.Name);
-                rows.Add(new MenuEntry
-                {
-                    Id = "sendto:" + file.Name, Name = name.Length == 0 ? file.Name : name,
-                    Scene = Scene.SendTo, Kind = EntryKind.SendTo, Source = file.FullName,
-                    Hidden = file.Attributes.HasFlag(FileAttributes.Hidden), Locations = [nameof(Scene.SendTo)]
-                });
-            }
-        }
-        catch (Exception e) when (ReadError(e)) { /* an unavailable profile does not invalidate other scenes */ }
-        return rows;
+        try { return SendToTargets.ForUser().Scan(); }
+        catch (Exception e) when (ReadError(e) || e is InvalidOperationException) { return []; }
     }
 
     private static IReadOnlyList<MenuEntry> ReadOpenWith(string ext)
@@ -172,6 +154,9 @@ public static partial class ClassicMenus
         if (original.Name != updated.Name || original.Icon != updated.Icon)
             throw new InvalidOperationException(nameof(Capability));
         if (original.Hidden == updated.Hidden) return [];
+
+        if (original.Kind == EntryKind.SendTo)
+            return [SendToTargets.ForUser().Plan(original, updated.Hidden)];
 
         if (original.Kind == EntryKind.OpenWith && original.Id.StartsWith("openwith:", StringComparison.Ordinal))
         {

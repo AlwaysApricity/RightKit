@@ -15,6 +15,7 @@ internal static class Program
         try
         {
             Run(nameof(TransactionTests), TransactionTests.Run);
+            Run(nameof(SendToTests), SendToTests.Run);
             Run(nameof(ModernTests), ModernTests.Run);
             Run(nameof(ClassicTests), ClassicTests.Run);
             Run(nameof(EditorTests), EditorTests.Run);
