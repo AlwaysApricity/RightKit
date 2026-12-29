@@ -7,7 +7,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <controls:XamlControlsResources />
-                <!-- Merge after WinUI so the light overrides take precedence.
+                <!-- Merge after WinUI so manager accents take precedence.
                      Leave high contrast, disabled and focus visuals to Windows. -->
                 <ResourceDictionary>
                     <ResourceDictionary.ThemeDictionaries>
@@ -56,6 +56,54 @@
                             <SolidColorBrush x:Key="ScrollBarThumbBackground" Color="#397875" />
                             <SolidColorBrush x:Key="ScrollBarTrackFill" Color="#0C006C68" />
                             <SolidColorBrush x:Key="ScrollBarTrackFillPointerOver" Color="#12006C68" />
+                            <SolidColorBrush x:Key="ScrollBarTrackStroke" Color="Transparent" />
+                            <SolidColorBrush x:Key="ScrollBarTrackStrokePointerOver" Color="Transparent" />
+                        </ResourceDictionary>
+                        <ResourceDictionary x:Key="Dark">
+                            <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#7DE1D5" />
+                            <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#71CFC3" />
+                            <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#64BBB0" />
+                            <StaticResource x:Key="AccentButtonBackground" ResourceKey="AccentFillColorDefaultBrush" />
+                            <StaticResource x:Key="AccentButtonBackgroundPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
+                            <StaticResource x:Key="AccentButtonBackgroundPressed" ResourceKey="AccentFillColorTertiaryBrush" />
+                            <StaticResource x:Key="ToggleSwitchFillOn" ResourceKey="AccentFillColorDefaultBrush" />
+                            <StaticResource x:Key="ToggleSwitchFillOnPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
+                            <StaticResource x:Key="ToggleSwitchFillOnPressed" ResourceKey="AccentFillColorTertiaryBrush" />
+                            <StaticResource x:Key="ToggleSwitchStrokeOn" ResourceKey="AccentFillColorDefaultBrush" />
+                            <StaticResource x:Key="ToggleSwitchStrokeOnPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
+                            <StaticResource x:Key="ToggleSwitchStrokeOnPressed" ResourceKey="AccentFillColorTertiaryBrush" />
+                            <StaticResource x:Key="SliderTrackValueFill" ResourceKey="AccentFillColorDefaultBrush" />
+                            <StaticResource x:Key="SliderTrackValueFillPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
+                            <StaticResource x:Key="SliderTrackValueFillPressed" ResourceKey="AccentFillColorTertiaryBrush" />
+                            <StaticResource x:Key="SliderThumbBackground" ResourceKey="AccentFillColorDefaultBrush" />
+                            <StaticResource x:Key="SliderThumbBackgroundPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
+                            <StaticResource x:Key="SliderThumbBackgroundPressed" ResourceKey="AccentFillColorTertiaryBrush" />
+                            <StaticResource x:Key="CheckBoxCheckBackgroundFillChecked" ResourceKey="AccentFillColorDefaultBrush" />
+                            <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
+                            <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedPressed" ResourceKey="AccentFillColorTertiaryBrush" />
+                            <StaticResource x:Key="CheckBoxCheckBackgroundStrokeChecked" ResourceKey="AccentFillColorDefaultBrush" />
+                            <StaticResource x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" ResourceKey="AccentFillColorSecondaryBrush" />
+                            <StaticResource x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" ResourceKey="AccentFillColorTertiaryBrush" />
+                            <StaticResource x:Key="ListViewItemSelectionIndicatorBrush" ResourceKey="AccentFillColorDefaultBrush" />
+                            <StaticResource x:Key="ListViewItemSelectionIndicatorPointerOverBrush" ResourceKey="AccentFillColorDefaultBrush" />
+                            <StaticResource x:Key="ListViewItemSelectionIndicatorPressedBrush" ResourceKey="AccentFillColorDefaultBrush" />
+                            <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#505757" />
+                            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#82BDB6" />
+                            <SolidColorBrush x:Key="ComboBoxDropDownGlyphForeground" Color="#CDDAD9" />
+                            <StaticResource x:Key="ComboBoxItemPillFillBrush" ResourceKey="AccentFillColorDefaultBrush" />
+                            <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#214541" />
+                            <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedUnfocused" Color="#203C39" />
+                            <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#28534E" />
+                            <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPressed" Color="#30605A" />
+                            <!-- The default list selection and pointer-over fills are identical. -->
+                            <StaticResource x:Key="ListViewItemBackgroundSelected" ResourceKey="ComboBoxItemBackgroundSelected" />
+                            <StaticResource x:Key="ListViewItemBackgroundSelectedPointerOver" ResourceKey="ComboBoxItemBackgroundSelectedPointerOver" />
+                            <StaticResource x:Key="ListViewItemBackgroundSelectedPressed" ResourceKey="ComboBoxItemBackgroundSelectedPressed" />
+                            <!-- WinUI still controls expansion, touch, hit testing and auto-hide. -->
+                            <SolidColorBrush x:Key="ScrollBarPanningThumbBackground" Color="#849E9B" />
+                            <SolidColorBrush x:Key="ScrollBarThumbBackground" Color="#8DC3BB" />
+                            <SolidColorBrush x:Key="ScrollBarTrackFill" Color="#0C7DE1D5" />
+                            <SolidColorBrush x:Key="ScrollBarTrackFillPointerOver" Color="#127DE1D5" />
                             <SolidColorBrush x:Key="ScrollBarTrackStroke" Color="Transparent" />
                             <SolidColorBrush x:Key="ScrollBarTrackStrokePointerOver" Color="Transparent" />
                         </ResourceDictionary>

@@ -115,6 +115,8 @@ internal static class EditorTests
             Check(language["LookWindows11"] == "Windows 11" &&
                 new[] { language["LookWindows11"], language["LookClassic"], language["LookCustom"] }.Distinct().Count() == 3,
                 tag + " distinct menu styles");
+            Check(new[] { language["FollowTheme"], language["Light"], language["Dark"] }.Distinct().Count() == 3,
+                tag + " distinct app theme choices");
             foreach (var (key, value) in language.Strings)
             {
                 Check(!string.IsNullOrWhiteSpace(value), tag + " empty " + key);
@@ -141,7 +143,8 @@ internal static class EditorTests
             "Add", "Move", "Remove", "Edit", "Rename", "Import", "CopyClassic", "CopyAndHide", "DeleteEntry",
             "Hide", "Reveal", "Block", "Unblock", "Appearance", "EnableLauncher", "DisableLauncher",
             "Hidden", "Visible", "Enabled", "Disabled", "BeforeValue", "AfterValue", "CurrentValue", "NotPresent",
-            "FollowTheme", "Light", "Dark", "Pending", "OnePending", "PathHint", "PathsHint",
+            "AppTheme", "AppThemeHint", "FollowTheme", "Light", "Dark",
+            "Pending", "OnePending", "PathHint", "PathsHint",
             "MenuLook", "LookWindows11", "LookClassic", "LookCustom", "LookHint"
         };
         keys.UnionWith(Enum.GetNames<Scene>());

@@ -13,6 +13,8 @@ This preview is unsigned. Extract the entire ZIP to a stable folder and run `Rig
 3. Windows or StartAllBack handles right-clicks by default. **Shift + right-click** always opens the original menu.
 4. Use trusted apps only. For RightKit commands, `{path}` passes one item or the current directory and `{paths}` passes the whole selection. You can drop files and folders onto `RightKit.exe`.
 
+Under **Settings → Interface and backup → App theme**, choose **System**, **Light**, or **Dark**. RightKit applies and saves the choice immediately. The dark background uses `RGB(24, 24, 24)`. To change the independent context menu theme, use **Appearance**.
+
 **Choose the menu source and appearance**
 
 **Appearance → Right-click menu source** saves your choice immediately. Enable **Open on right-click** to use the selected source.
@@ -42,6 +44,8 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 3. 默认保留 Windows 或 StartAllBack 菜单。按住 **Shift 再右键** 可随时打开原菜单。
 4. 仅选择可信程序。独立菜单用 `{path}` 传单个对象或当前目录，用 `{paths}` 传完整选区。也可把文件、文件夹拖到 `RightKit.exe` 上。
 
+在「设置 → 界面与备份 → 界面主题」中选择「跟随系统」「浅色」或「深色」。管理器立即切换并记住选择。深色主背景为 `RGB(24, 24, 24)`。独立右键菜单的明暗模式在「菜单外观」中单独设置。
+
 **选择右键菜单来源和外观**
 
 「菜单外观」→「右键菜单来源」中的选择**立即保存**。开启「直接右键弹出」后，右键使用选定的来源。
@@ -54,13 +58,13 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 
 **登录后自动使用选定的菜单**
 
-要在登录后直接使用选定的菜单，请在「设置」中开启「默认使用 RightKit 菜单」和「登录时启动」。
+要在登录后直接使用选定的菜单，请在「设置」中开启「默认使用 RightKit 菜单」和「开机自启动」。
 
 - 「默认使用 RightKit 菜单」会立即启用选定的来源，以后每次启动都生效。「本次启用」和「切回系统菜单」仅临时切换。
-- 「登录时启动」仅适用于当前用户。登录 Windows 后，RightKit 自动在托盘运行，不弹出主窗口。
+- 「开机自启动」仅适用于当前用户。登录 Windows 后，RightKit 自动在托盘运行，不弹出主窗口。
 - 开启「最小化到托盘」后，最小化或关闭主窗口都会将它隐藏。单击托盘图标或再次运行 `RightKit.exe` 可恢复窗口。右键单击图标可临时切换菜单或完全退出。
 
-移动或移除程序前，请关闭「登录时启动」。若添加过经典菜单里的 RightKit 入口，请在「设置」移除入口并应用。最后请完全退出 RightKit。请保留 `%LOCALAPPDATA%\RightKit` 和与 `SendTo` 同级的 `RightKit.SendTo.Backup` 以便恢复。隐藏受支持的「发送到」快捷方式时只移动快捷方式本身。
+移动或移除程序前，请关闭「开机自启动」。若添加过经典菜单里的 RightKit 入口，请在「设置」移除入口并应用。最后请完全退出 RightKit。请保留 `%LOCALAPPDATA%\RightKit` 和与 `SendTo` 同级的 `RightKit.SendTo.Backup` 以便恢复。隐藏受支持的「发送到」快捷方式时只移动快捷方式本身。
 
 ## 繁體中文
 
@@ -70,6 +74,8 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 2. 在「檢視變更」中確認影響範圍後套用。啟用「立即套用」後，每次確認都會寫入。可在「歷程記錄」復原變更。若其他程式修改了相同項目，請先確認衝突內容。
 3. 預設保留 Windows 或 StartAllBack 選單。按住 **Shift 再按右鍵** 可隨時開啟原選單。
 4. 僅選擇信任的程式。獨立選單以 `{path}` 傳入單一物件或目前目錄，以 `{paths}` 傳入完整選取範圍。也可以把檔案、資料夾拖曳至 `RightKit.exe`。
+
+在「設定 → 介面與備份 → 介面主題」中選擇「跟隨系統」、「淺色」或「深色」。管理員會立即切換並記住選擇。深色主背景為 `RGB(24, 24, 24)`。獨立右鍵選單的明暗模式可在「選單外觀」中另行設定。
 
 **選擇右鍵選單來源與外觀**
 
@@ -83,24 +89,26 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 
 **登入後自動使用所選選單**
 
-若要在登入後直接使用所選選單，請在「設定」開啟「預設使用 RightKit 選單」和「登入時啟動」。
+若要在登入後直接使用所選選單，請在「設定」開啟「預設使用 RightKit 選單」和「開機自動啟動」。
 
 - 「預設使用 RightKit 選單」會立即啟用所選來源，之後每次啟動都會生效。「本次啟用」和「切回系統選單」只會暫時切換。
-- 「登入時啟動」僅適用於目前的使用者。登入 Windows 後，RightKit 會自動在系統匣執行，主視窗保持隱藏。
+- 「開機自動啟動」僅適用於目前的使用者。登入 Windows 後，RightKit 會自動在系統匣執行，主視窗保持隱藏。
 - 開啟「最小化至系統匣」後，將主視窗最小化或關閉時，視窗都會隱藏。按一下系統匣圖示或再次執行 `RightKit.exe` 即可顯示主視窗。在圖示上按右鍵可暫時切換選單或完全結束程式。
 
-移動或移除程式前，請先關閉「登入時啟動」。若曾在傳統選單加入 RightKit 項目，請在「設定」移除該項目並套用變更。最後請完全結束 RightKit。請保留 `%LOCALAPPDATA%\RightKit` 和與 `SendTo` 同層的 `RightKit.SendTo.Backup` 以便復原。隱藏支援的「傳送到」捷徑時只會移動捷徑本身。
+移動或移除程式前，請先關閉「開機自動啟動」。若曾在傳統選單加入 RightKit 項目，請在「設定」移除該項目並套用變更。最後請完全結束 RightKit。請保留 `%LOCALAPPDATA%\RightKit` 和與 `SendTo` 同層的 `RightKit.SendTo.Backup` 以便復原。隱藏支援的「傳送到」捷徑時只會移動捷徑本身。
 
 ## 日本語
 
 このプレビュー版は未署名です。ZIP をすべて展開し、フォルダーの保存場所を決めてから、通常のユーザー権限で `RightKit.exe` を実行します。
 
-このブランチでは日本語、簡体字中国語、繁体字中国語、英語、ベトナム語、韓国語の 6 言語に対応しています。**設定 → 言語とバックアップ → 表示言語** で **日本語** を選べます。**システムの言語を使用** を選ぶと Windows の表示言語に合わせ、未対応の言語では英語で表示します。旧版では選べる言語が異なる場合があります。
+このブランチでは日本語、簡体字中国語、繁体字中国語、英語、ベトナム語、韓国語の 6 言語に対応しています。**設定 → 表示とバックアップ → 表示言語** で **日本語** を選べます。**システムの言語を使用** を選ぶと Windows の表示言語に合わせ、未対応の言語では英語で表示します。旧版では選べる言語が異なる場合があります。
 
 1. **選択したフォルダー → RightKit メニュー** を選び、**アプリの整理** または **アプリを追加** でコマンドを追加してグループにドラッグします。**クラシック** では、コマンドを並べ替え可能にすると元の項目が非表示になる場合があります。共有の拡張機能を無効にすると、そのすべての項目に影響します。
 2. **変更を確認** で影響範囲を確認し、**変更を適用** を選びます。**すぐに適用** を有効にすると、編集を確定するたびに反映されます。変更は **履歴** から元に戻せます。ほかのプログラムが同じ項目を変更した場合は、競合の内容を確認してください。
 3. 既定では Windows または StartAllBack のメニューが開きます。**Shift キーを押しながら右クリック** すると元のメニューを開けます。
 4. 信頼できるプログラムだけを指定してください。独自メニューでは `{path}` で単一の項目または現在のディレクトリを、`{paths}` で選択項目すべてを渡します。ファイルやフォルダーを `RightKit.exe` にドロップすることもできます。
+
+**設定 → 表示とバックアップ → アプリのテーマ** で「システム」「ライト」「ダーク」から選べます。選択はすぐに反映され、次回の起動時も保持されます。ダークの背景色は `RGB(24, 24, 24)` です。独立メニューの配色は「メニューの外観」で個別に設定できます。
 
 **右クリックメニューの種類と外観を選ぶ**
 

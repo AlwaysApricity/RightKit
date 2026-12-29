@@ -25,6 +25,8 @@ Preview builds from this branch are unsigned. Download `RightKit-win-x64.zip` an
 
 *Design mockup. The entries you see depend on the selection, Windows, and installed extensions.*
 
+Under **Settings → Interface and backup → App theme**, choose **System**, **Light**, or **Dark**. RightKit applies and saves the choice immediately. The dark background uses `RGB(24, 24, 24)`. To change the independent context menu theme, use **Appearance**.
+
 ## Choose the menu source and appearance
 
 **Appearance → Right-click menu source** saves your choice immediately. Enable **Open on right-click** to use the selected source.

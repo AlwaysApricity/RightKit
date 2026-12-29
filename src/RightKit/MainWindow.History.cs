@@ -153,7 +153,7 @@ public sealed partial class MainWindow
         };
         var image = new Border
         {
-            Width = 44, Height = 44, Background = Brush("E9F4F3"),
+            Width = 44, Height = 44, Background = AccentTint,
             CornerRadius = PanelCorners, Child = Icon(glyph, 20, Teal)
         };
         var info = Stack(false, 4);
@@ -163,12 +163,12 @@ public sealed partial class MainWindow
         return WithHistoryIcon(image, info);
     }
 
-    private static Border HistoryNote(string message, bool warning)
+    private Border HistoryNote(string message, bool warning)
     {
-        string color = warning ? "855214" : Teal;
+        var color = warning ? Themed("855214", "FFD798") : Teal;
         return new Border
         {
-            Background = Brush(warning ? "FFF3DD" : "E8F4F2"),
+            Background = warning ? Themed("FFF3DD", "43331C") : AccentTint,
             CornerRadius = PanelCorners, Padding = new(16, 12, 16, 12),
             Child = WithHistoryIcon(Icon(warning ? "\uE7BA" : "\uE81C", 18, color),
                 Text(message, 14, false, color, true))

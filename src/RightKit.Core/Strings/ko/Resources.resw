@@ -98,6 +98,8 @@
   <data name="RestoreHint" xml:space="preserve"><value>최근 변경부터 차례로 되돌립니다. 충돌이 발생하면 다른 변경 내용을 덮어쓰지 않고 중단합니다.</value></data>
   <data name="Undone" xml:space="preserve"><value>실행 취소됨</value></data>
   <data name="EmptyHistory" xml:space="preserve"><value>아직 적용한 변경 사항이 없습니다</value></data>
+  <data name="AppTheme" xml:space="preserve"><value>앱 테마</value></data>
+  <data name="AppThemeHint" xml:space="preserve"><value>변경 사항은 즉시 적용됩니다. 오른쪽 클릭 메뉴의 모양은 그대로 유지됩니다.</value></data>
   <data name="Language" xml:space="preserve"><value>표시 언어</value></data>
   <data name="Follow" xml:space="preserve"><value>시스템 언어 사용</value></data>
   <data name="LanguageHint" xml:space="preserve"><value>RightKit의 인터페이스 언어만 바뀝니다. 사용자 지정 이름과 타사 명령 이름은 그대로 유지됩니다.</value></data>
@@ -267,5 +269,5 @@
   <data name="BatchHint" xml:space="preserve"><value>클래식 메뉴에서 복원 가능한 정적 명령만 선택할 수 있습니다. 각 명령에 표시된 모든 위치에서 변경 사항이 적용됩니다. 확장 기능과 시스템 하위 메뉴는 개별적으로 확인하세요.</value></data>
   <data name="BatchHide" xml:space="preserve"><value>선택한 명령 숨기기</value></data>
   <data name="BatchReveal" xml:space="preserve"><value>선택한 명령 표시</value></data>
-  <data name="PreferencesAndBackup" xml:space="preserve"><value>언어 및 백업</value></data>
+  <data name="PreferencesAndBackup" xml:space="preserve"><value>화면 설정 및 백업</value></data>
 </root>

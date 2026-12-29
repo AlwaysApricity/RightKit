@@ -98,6 +98,8 @@
   <data name="RestoreHint" xml:space="preserve"><value>Restore newest first. Stop on conflicts without overwriting other changes.</value></data>
   <data name="Undone" xml:space="preserve"><value>Undone</value></data>
   <data name="EmptyHistory" xml:space="preserve"><value>No changes applied yet</value></data>
+  <data name="AppTheme" xml:space="preserve"><value>App theme</value></data>
+  <data name="AppThemeHint" xml:space="preserve"><value>Changes take effect immediately. The context menu keeps its own appearance.</value></data>
   <data name="Language" xml:space="preserve"><value>Display language</value></data>
   <data name="Follow" xml:space="preserve"><value>Use system language</value></data>
   <data name="LanguageHint" xml:space="preserve"><value>Only RightKit text changes. Custom names and third-party titles are preserved.</value></data>
@@ -267,5 +269,5 @@
   <data name="BatchHint" xml:space="preserve"><value>Choose reversible static commands from the classic menu. Changes affect all locations listed for each command. Inspect extensions and system submenus individually.</value></data>
   <data name="BatchHide" xml:space="preserve"><value>Hide selected commands</value></data>
   <data name="BatchReveal" xml:space="preserve"><value>Show selected commands</value></data>
-  <data name="PreferencesAndBackup" xml:space="preserve"><value>Language and backup</value></data>
+  <data name="PreferencesAndBackup" xml:space="preserve"><value>Interface and backup</value></data>
 </root>

@@ -294,7 +294,7 @@ public sealed partial class MainWindow
                 Sync();
                 panel.Children.Add(hideOriginal);
             }
-            var error = DialogText("", color: "9F3D19");
+            var error = DialogText("", color: Themed("9F3D19", "FFAF92"));
             error.Visibility = Visibility.Collapsed;
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetLiveSetting(error,
                 Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Assertive);

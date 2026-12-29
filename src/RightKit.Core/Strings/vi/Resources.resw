@@ -98,6 +98,8 @@
   <data name="RestoreHint" xml:space="preserve"><value>RightKit sẽ khôi phục từ đợt thay đổi mới nhất và dừng khi gặp xung đột để tránh ghi đè thay đổi khác.</value></data>
   <data name="Undone" xml:space="preserve"><value>Đã hoàn tác</value></data>
   <data name="EmptyHistory" xml:space="preserve"><value>Chưa áp dụng thay đổi nào</value></data>
+  <data name="AppTheme" xml:space="preserve"><value>Chủ đề ứng dụng</value></data>
+  <data name="AppThemeHint" xml:space="preserve"><value>Thay đổi có hiệu lực ngay. Giao diện menu chuột phải vẫn giữ nguyên.</value></data>
   <data name="Language" xml:space="preserve"><value>Ngôn ngữ hiển thị</value></data>
   <data name="Follow" xml:space="preserve"><value>Dùng ngôn ngữ hệ thống</value></data>
   <data name="LanguageHint" xml:space="preserve"><value>Chỉ văn bản của RightKit thay đổi. Tên tùy chỉnh và tên lệnh của bên thứ ba vẫn giữ nguyên.</value></data>
@@ -267,5 +269,5 @@
   <data name="BatchHint" xml:space="preserve"><value>Chọn các lệnh tĩnh có thể khôi phục trong menu cổ điển. Thay đổi áp dụng cho mọi vị trí được liệt kê của từng lệnh. Hãy kiểm tra riêng từng tiện ích mở rộng và menu con của hệ thống.</value></data>
   <data name="BatchHide" xml:space="preserve"><value>Ẩn các lệnh đã chọn</value></data>
   <data name="BatchReveal" xml:space="preserve"><value>Hiện các lệnh đã chọn</value></data>
-  <data name="PreferencesAndBackup" xml:space="preserve"><value>Ngôn ngữ và sao lưu</value></data>
+  <data name="PreferencesAndBackup" xml:space="preserve"><value>Giao diện và sao lưu</value></data>
 </root>

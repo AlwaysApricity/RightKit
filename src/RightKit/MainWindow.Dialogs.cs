@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using RightKit.Core;
 
 namespace RightKit;
@@ -41,7 +42,7 @@ public sealed partial class MainWindow
         }
         var dialog = new RightKitDialog
         {
-            XamlRoot = Root.XamlRoot, Language = Root.Language, RequestedTheme = Root.ActualTheme, CornerRadius = PanelCorners,
+            XamlRoot = Root.XamlRoot, Language = Root.Language, RequestedTheme = Root.RequestedTheme, CornerRadius = PanelCorners,
             Title = title, Content = body, PrimaryButtonText = primary, SecondaryButtonText = secondary ?? "",
             CloseButtonText = T("Cancel"), DefaultButton = defaultButton
         };
@@ -57,14 +58,14 @@ public sealed partial class MainWindow
         return dialog;
     }
 
-    private static TextBlock DialogText(string text, bool strong = false, string color = Ink)
+    private TextBlock DialogText(string text, bool strong = false, SolidColorBrush? color = null)
     {
         var block = Text(text, 14, strong, color, true);
         block.TextTrimming = TextTrimming.None;
         return block;
     }
 
-    private static StackPanel DialogSummary(string summary, string description)
+    private StackPanel DialogSummary(string summary, string description)
     {
         var panel = Stack(spacing: 8);
         panel.Children.Add(DialogText(summary, true));
@@ -72,7 +73,7 @@ public sealed partial class MainWindow
         return panel;
     }
 
-    private static Grid DialogAppLabel(MenuEntry item)
+    private Grid DialogAppLabel(MenuEntry item)
     {
         var label = new Grid { ColumnSpacing = 12 };
         label.ColumnDefinitions.Add(new() { Width = new(20) });

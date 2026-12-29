@@ -98,6 +98,8 @@
   <data name="RestoreHint" xml:space="preserve"><value>從最新一批開始還原。遇到外部衝突時停止，不會覆寫其他軟體的變更。</value></data>
   <data name="Undone" xml:space="preserve"><value>已復原</value></data>
   <data name="EmptyHistory" xml:space="preserve"><value>尚無套用記錄</value></data>
+  <data name="AppTheme" xml:space="preserve"><value>介面主題</value></data>
+  <data name="AppThemeHint" xml:space="preserve"><value>變更立即生效，不影響右鍵選單的外觀。</value></data>
   <data name="Language" xml:space="preserve"><value>介面語言</value></data>
   <data name="Follow" xml:space="preserve"><value>跟隨系統</value></data>
   <data name="LanguageHint" xml:space="preserve"><value>只變更 RightKit 的介面。自訂名稱與第三方命令會保留原文。</value></data>
@@ -222,7 +224,7 @@
   <data name="Resident" xml:space="preserve"><value>啟動與系統匣</value></data>
   <data name="DefaultDirect" xml:space="preserve"><value>預設使用 RightKit 選單</value></data>
   <data name="DefaultDirectHint" xml:space="preserve"><value>立即使用選取的選單來源，之後每次啟動都會自動啟用。按住 Shift 再按右鍵可開啟原始選單。</value></data>
-  <data name="Login" xml:space="preserve"><value>登入時啟動</value></data>
+  <data name="Login" xml:space="preserve"><value>開機自動啟動</value></data>
   <data name="LoginHint" xml:space="preserve"><value>登入 Windows 後在系統匣執行。移動可攜版資料夾前請先關閉此選項。</value></data>
   <data name="LoginError" xml:space="preserve"><value>無法存取目前使用者的啟動項目。請檢查可攜版資料夾及寫入權限。</value></data>
   <data name="LoginDisabled" xml:space="preserve"><value>Windows 已停用 RightKit 啟動項目。可在工作管理員的「啟動應用程式」中重新啟用。</value></data>
@@ -267,5 +269,5 @@
   <data name="BatchHint" xml:space="preserve"><value>僅列出可還原的傳統靜態命令。勾選的命令將在列出的所有位置一起變更。擴充功能和系統子選單請逐項檢視。</value></data>
   <data name="BatchHide" xml:space="preserve"><value>批次隱藏</value></data>
   <data name="BatchReveal" xml:space="preserve"><value>批次還原顯示</value></data>
-  <data name="PreferencesAndBackup" xml:space="preserve"><value>語言與備份</value></data>
+  <data name="PreferencesAndBackup" xml:space="preserve"><value>介面與備份</value></data>
 </root>

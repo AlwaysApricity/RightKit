@@ -83,18 +83,29 @@ internal static class LoginTests
             Check(!prefs.DefaultDirect && !prefs.MinimizeToTray && prefs.Instant && prefs.Language == "zh-Hant",
                 "upgrade respects old settings");
             Check(prefs.Provider == MenuProvider.Layout, "upgrade keeps independent layout");
+            Check(prefs.AppTheme == ManagerTheme.Light, "upgrade keeps existing light manager");
             Check((int)MenuProvider.Explorer == 1 && (int)MenuProvider.Classic == 2 &&
                 (int)MenuProvider.ExplorerClassic == 3, "new source cannot reinterpret a saved provider");
             prefs.MinimizeToTray = prefs.DefaultDirect = true;
+            foreach (var theme in Enum.GetValues<ManagerTheme>())
+            {
+                prefs.AppTheme = theme;
+                prefs.Save();
+                var saved = Read();
+                Check(saved.AppTheme == theme && saved.DefaultDirect && saved.MinimizeToTray &&
+                    saved.Instant && saved.Language == "zh-Hant" && saved.Provider == MenuProvider.Layout,
+                    "manager theme saved independently " + theme);
+            }
+            prefs.AppTheme = ManagerTheme.Dark;
             foreach (var provider in Enum.GetValues<MenuProvider>())
             {
                 prefs.Provider = provider;
                 prefs.Save();
                 Check(Read().Provider == provider, "remember right-click provider");
             }
-            File.WriteAllText(file, """{"DefaultDirect":true,"Provider":99}""");
-            Check(Read() is { DefaultDirect: true, Provider: MenuProvider.Explorer },
-                "unknown provider keeps the original Explorer menu");
+            File.WriteAllText(file, """{"DefaultDirect":true,"Provider":99,"AppTheme":77}""");
+            Check(Read() is { DefaultDirect: true, Provider: MenuProvider.Explorer, AppTheme: ManagerTheme.Light },
+                "unsupported provider and theme use safe defaults");
             prefs.Save();
             var loaded = Read();
             Check(loaded.DefaultDirect && loaded.MinimizeToTray && loaded.Instant && loaded.Language == "zh-Hant",
@@ -108,7 +119,8 @@ internal static class LoginTests
                 loaded.Language = tag;
                 loaded.Save();
                 var restored = Read();
-                Check(restored.Language == tag && restored.DefaultDirect && !restored.MinimizeToTray && restored.Instant,
+                Check(restored.Language == tag && restored.AppTheme == ManagerTheme.Dark &&
+                    restored.DefaultDirect && !restored.MinimizeToTray && restored.Instant,
                     "language preference round trip " + tag);
             }
             File.WriteAllText(file, "{");
@@ -180,6 +192,12 @@ internal static class LoginTests
         Check(Value() == null, "oversized command refused");
 
         using var approval = root.CreateSubKey(LoginStartup.Approved);
+        startup.SetEnabled(true);
+        approval.SetValue(name, new byte[] { 3, 0, 0, 0 });
+        Check(startup.Status == LoginStatus.Disabled && Equals(Value(), expected), "external disable is observed");
+        approval.SetValue(name, new byte[] { 2, 0, 0, 0 });
+        Check(startup.Status == LoginStatus.Enabled && Equals(Value(), expected), "external enable is observed");
+        startup.SetEnabled(false);
         foreach (byte state in new byte[] { 2, 3, 6, 7, 8, 9 })
         {
             byte[] original = new byte[12];

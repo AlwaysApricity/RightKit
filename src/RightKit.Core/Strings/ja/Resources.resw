@@ -98,6 +98,8 @@
   <data name="RestoreHint" xml:space="preserve"><value>新しい変更から順に元に戻します。競合があれば停止し、他のアプリによる変更は上書きしません。</value></data>
   <data name="Undone" xml:space="preserve"><value>取り消し済み</value></data>
   <data name="EmptyHistory" xml:space="preserve"><value>適用した変更はまだありません</value></data>
+  <data name="AppTheme" xml:space="preserve"><value>アプリのテーマ</value></data>
+  <data name="AppThemeHint" xml:space="preserve"><value>変更はすぐに反映されます。右クリックメニューの外観は変わりません。</value></data>
   <data name="Language" xml:space="preserve"><value>表示言語</value></data>
   <data name="Follow" xml:space="preserve"><value>システムの言語を使用</value></data>
   <data name="LanguageHint" xml:space="preserve"><value>RightKit の表示言語だけを変更します。ユーザーが付けた名前や他社のコマンド名はそのまま表示します。</value></data>
@@ -267,5 +269,5 @@
   <data name="BatchHint" xml:space="preserve"><value>元に戻せるクラシックメニューの静的コマンドだけが対象です。変更は各コマンドに表示されたすべての場所に反映されます。拡張機能やシステムのサブメニューは個別に確認してください。</value></data>
   <data name="BatchHide" xml:space="preserve"><value>選択項目を非表示</value></data>
   <data name="BatchReveal" xml:space="preserve"><value>選択項目を再表示</value></data>
-  <data name="PreferencesAndBackup" xml:space="preserve"><value>言語とバックアップ</value></data>
+  <data name="PreferencesAndBackup" xml:space="preserve"><value>表示とバックアップ</value></data>
 </root>

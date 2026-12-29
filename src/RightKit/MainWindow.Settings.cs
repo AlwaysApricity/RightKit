@@ -10,6 +10,14 @@ namespace RightKit;
 
 public sealed partial class MainWindow
 {
+    private LoginStatus? displayedLogin;
+
+    private LoginStatus? ReadLoginStatus()
+    {
+        try { return login.Status; }
+        catch (Exception error) { App.Log(error); return null; }
+    }
+
     private void Settings()
     {
         var stack = Stack(spacing: 24);
@@ -21,6 +29,7 @@ public sealed partial class MainWindow
                 MinWidth = 120, VerticalAlignment = VerticalAlignment.Center
             };
             AutomationProperties.SetName(control, T(label));
+            AutomationProperties.SetAutomationId(control, "Settings." + label);
             control.Toggled += (_, _) =>
             {
                 Notice.IsOpen = false;
@@ -31,10 +40,11 @@ public sealed partial class MainWindow
         }
 
         var directSwitch = Toggle("DefaultDirect", prefs.DefaultDirect, SetDefaultDirect);
-        var state = LoginStatus.Conflict;
-        bool readable = Attempt(() => state = login.Status);
-        var loginHint = !readable ? T("LoginError") : state switch
+        var state = ReadLoginStatus();
+        displayedLogin = state;
+        var loginHint = state switch
         {
+            null => T("LoginError"),
             LoginStatus.Moved => T("LoginMoved"),
             LoginStatus.Disabled => T("LoginDisabled"),
             LoginStatus.Conflict => T("LoginConflict"),
@@ -46,7 +56,7 @@ public sealed partial class MainWindow
         if (state is LoginStatus.Moved or LoginStatus.Disabled)
             loginControls.Children.Add(Btn("LoginRemove", () => { SetLogin(false); Navigate("Settings"); }));
         var loginSwitch = Toggle("Login", state == LoginStatus.Enabled, SetLogin);
-        loginSwitch.IsEnabled = readable && state is not (LoginStatus.Conflict or LoginStatus.Disabled);
+        loginSwitch.IsEnabled = state is LoginStatus.Off or LoginStatus.Enabled or LoginStatus.Moved;
         loginControls.Children.Add(loginSwitch);
         var trayControls = Stack(true, 12);
         if (prefs.MinimizeToTray)
@@ -56,16 +66,17 @@ public sealed partial class MainWindow
         if (prefs.MinimizeToTray)
             trayHint += "\n" + T(tray?.HasShellIcon == true ? "TrayReady" : "TrayRestore");
         stack.Children.Add(SettingsGroup(T("Resident"),
-            SettingRow("\uE962", T("DefaultDirect"), T("DefaultDirectHint"), directSwitch),
             SettingRow("\uE7E8", T("Login"), loginHint, loginControls),
+            SettingRow("\uE962", T("DefaultDirect"), T("DefaultDirectHint"), directSwitch),
             SettingRow("\uE896", T("Tray"), trayHint, trayControls)));
+        stack.Children.Add(SettingsGroup(T("PreferencesAndBackup"), ManagerThemeRow(), LanguageRow(), PortablePanel()));
 
         var status = Stack(true);
         status.Children.Add(Icon("\uE73E", 14, Teal));
         status.Children.Add(Text(T(direct == null ? "Keep" : "DirectOn"), 13, true, Teal));
         var badge = new Border
         {
-            Background = Brush("E1F3EF"), Padding = new(12, 8, 12, 8), CornerRadius = ControlCorners,
+            Background = AccentTint, Padding = new(12, 8, 12, 8), CornerRadius = ControlCorners,
             VerticalAlignment = VerticalAlignment.Center, Child = status
         };
         var installed = tools.Count == 0 ? T("NoTools") :
@@ -87,6 +98,12 @@ public sealed partial class MainWindow
             SettingRow("\uE770", installed, tools.Count == 0 ? "" : T("Detected"), Btn("Refresh", Detect, "\uE72C")),
             SettingRow("\uE946", launcherName, T("LauncherHint"), registration)));
 
+        Body.Children.Add(OptionsScroll(stack));
+        Footer();
+    }
+
+    private Grid LanguageRow()
+    {
         var choices = Combo([T("Follow"), .. Language.Tags.Select(Language.NativeName)],
             Array.IndexOf(Language.Tags, lang.Preference) + 1, index =>
             {
@@ -104,13 +121,33 @@ public sealed partial class MainWindow
         choices.Width = SettingsPickerWidth;
         AutomationProperties.SetAutomationId(choices, "Settings.Language");
         AutomationProperties.SetName(choices, T("Language"));
-        stack.Children.Add(SettingsGroup(T("PreferencesAndBackup"),
-            SettingRow("\uE774", T("Language"), T("LanguageHint"), choices), PortablePanel()));
-        Body.Children.Add(OptionsScroll(stack));
-        Footer();
+        return SettingRow("\uE774", T("Language"), T("LanguageHint"), choices);
     }
 
     private const double SettingsPickerWidth = 264;
+
+    private Grid ManagerThemeRow()
+    {
+        ManagerTheme[] themes = [ManagerTheme.System, ManagerTheme.Light, ManagerTheme.Dark];
+        var picker = Combo([T("FollowTheme"), T("Light"), T("Dark")], Array.IndexOf(themes, prefs.AppTheme), index =>
+        {
+            if (themes[index] == prefs.AppTheme) return;
+            Notice.IsOpen = false;
+            var previous = prefs.AppTheme;
+            prefs.AppTheme = themes[index];
+            if (!Attempt(prefs.Save))
+            {
+                prefs.AppTheme = previous;
+                Navigate("Settings");
+                return;
+            }
+            ApplyManagerTheme();
+        });
+        picker.Width = SettingsPickerWidth;
+        AutomationProperties.SetAutomationId(picker, "Settings.AppTheme");
+        AutomationProperties.SetName(picker, T("AppTheme"));
+        return SettingRow("\uE790", T("AppTheme"), T("AppThemeHint"), picker);
+    }
 
     private Grid ProviderRow()
     {
@@ -120,7 +157,7 @@ public sealed partial class MainWindow
             screen == "Settings" && ExplorerSource && direct != null ? ObservationLabel() : null);
     }
 
-    private static StackPanel SettingsGroup(string heading, params FrameworkElement[] rows)
+    private StackPanel SettingsGroup(string heading, params FrameworkElement[] rows)
     {
         var group = Stack();
         var label = Text(heading, 16, true, wrap: true);
@@ -130,14 +167,14 @@ public sealed partial class MainWindow
         foreach (var row in rows)
         {
             if (body.Children.Count != 0)
-                body.Children.Add(new Border { Height = 1, Background = Brush(Hairline), Margin = new(56, 0, 20, 0) });
+                body.Children.Add(new Border { Height = 1, Background = Hairline, Margin = new(56, 0, 20, 0) });
             body.Children.Add(row);
         }
         group.Children.Add(Card(body, 0));
         return group;
     }
 
-    private static Grid SettingRow(string glyph, string title, string hint, FrameworkElement control,
+    private Grid SettingRow(string glyph, string title, string hint, FrameworkElement control,
         FrameworkElement? extra = null)
     {
         var description = Stack(spacing: 4);
@@ -206,7 +243,7 @@ public sealed partial class MainWindow
             caption += "   ·   " + string.Format(lang.Culture, T("NativeDimensions"), measure.Width,
                 measure.Height, measure.Dpi, Math.Round(measure.Dpi * 100d / 96));
         observationLabel.Text = caption;
-        observationLabel.Foreground = Brush(needsManualExpand || followsClassic ? "945400" : Teal);
+        observationLabel.Foreground = needsManualExpand || followsClassic ? Themed("945400", "FFD798") : Teal;
         if (observationAdvice != null)
             observationAdvice.Text = T(needsManualExpand ? "NativeManualExpand" :
                 followsClassic ? "NativeFollowsClassic" : "NativeTestHint");
@@ -306,7 +343,7 @@ public sealed partial class MainWindow
         menu.Shadow = new Microsoft.UI.Xaml.Media.ThemeShadow();
         menu.Translation = new(0, 0, 22);
         preview.Children.Add(sample);
-        var captionBox = PreviewCaption(Text(caption, 13, false, "F5FEFF"));
+        var captionBox = PreviewCaption(Text(caption, 13, false, Brush("F5FEFF")));
         captionBox.Margin = new(20, 16, 20, 16);
         preview.Children.Add(captionBox);
         Grid.SetRow(preview, 1);
@@ -428,7 +465,8 @@ public sealed partial class MainWindow
                 Content = content, HorizontalAlignment = HorizontalAlignment.Stretch,
                 Padding = chosen ? new(0, 7, 0, 7) : new(1, 8, 1, 8),
                 CornerRadius = PanelCorners, BorderThickness = new(chosen ? 2 : 1),
-                Background = Brush(chosen ? "EBF8F7" : "F6F8F9"), BorderBrush = Brush(chosen ? Teal : "D4DFE3")
+                Background = chosen ? AccentTint : Themed("F6F8F9", "2D2D2D"),
+                BorderBrush = chosen ? Teal : Hairline
             };
             Describe(button, T(key));
             if (chosen) AutomationProperties.SetItemStatus(button, T("Enabled"));
@@ -475,13 +513,13 @@ public sealed partial class MainWindow
             var swatch = new Border
             {
                 Width = 32, Height = 32, CornerRadius = new(16), Background = Brush(Palette[i]),
-                Child = active ? Icon("\uE73E", 15, "FFFFFF") : null
+                Child = active ? Icon("\uE73E", 15, Brush("FFFFFF")) : null
             };
             var button = new RightKitButton
             {
                 HorizontalAlignment = Center, Content = swatch, Padding = new(3), CornerRadius = new(22),
                 BorderThickness = new(2), BorderBrush = Brush(Palette[i], active ? (byte)255 : (byte)0),
-                Background = Brush("FFFFFF")
+                Background = CardFill
             };
             Describe(button, $"{T("Accent")} #{Palette[i]}");
             button.Click += (_, _) =>
@@ -535,15 +573,15 @@ public sealed partial class MainWindow
         else
         {
             caption = T("SampleMenu");
-            Add(T("Open"), Icon("\uE8B7", skin.IconSize, skin.Foreground));
-            Add(T("OpenTerminal"), Icon("\uE756", skin.IconSize, skin.Foreground));
+            Add(T("Open"), Icon("\uE8B7", skin.IconSize, skin.TextBrush()));
+            Add(T("OpenTerminal"), Icon("\uE756", skin.IconSize, skin.TextBrush()));
             Divider();
-            Add(T("DevTools"), Icon("\uE8B7", skin.IconSize, "E4A11A"), true, true);
-            Add(T("SendTo"), Icon("\uE724", skin.IconSize, skin.Foreground), true);
+            Add(T("DevTools"), Icon("\uE8B7", skin.IconSize, Brush("E4A11A")), true, true);
+            Add(T("SendTo"), Icon("\uE724", skin.IconSize, skin.TextBrush()), true);
         }
         Divider();
-        Add(T("CopyAddress"), Icon("\uE8C8", skin.IconSize, skin.Foreground));
-        Add(T("OpenEditor"), Icon("\uE713", skin.IconSize, skin.Foreground));
+        Add(T("CopyAddress"), Icon("\uE8C8", skin.IconSize, skin.TextBrush()));
+        Add(T("OpenEditor"), Icon("\uE713", skin.IconSize, skin.TextBrush()));
         list.Measure(new Windows.Foundation.Size(skin.MaxWidth - 2 * (skin.Padding + 1), double.PositiveInfinity));
         frame.MaxWidth = Math.Clamp(list.DesiredSize.Width + 2 * (skin.Padding + 1), skin.MinWidth, skin.MaxWidth);
         frame.HorizontalAlignment = HorizontalAlignment.Stretch;

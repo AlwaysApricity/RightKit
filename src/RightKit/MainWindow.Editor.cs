@@ -66,7 +66,13 @@ public sealed partial class MainWindow
         shell.Children.Add(Toolbar());
         var area = new Grid { CornerRadius = PanelCorners };
         Grid.SetRow(area, 1);
-        area.Children.Add(new Landscape { Night = DarkMenu });
+        var landscape = new Landscape { Night = DarkMenu };
+        if (!ShadowMenu)
+        {
+            landscape.Night = Root.ActualTheme == ElementTheme.Dark;
+            landscape.ActualThemeChanged += (sender, _) => landscape.Night = sender.ActualTheme == ElementTheme.Dark;
+        }
+        area.Children.Add(landscape);
         menuHost = new Grid { Margin = new(narrow ? 12 : 20, 16, narrow ? 12 : 20, 16) };
         menuHost.Children.Add(new ProgressRing { IsActive = true, Width = 38, Height = 38 });
         area.Children.Add(menuHost);
@@ -232,8 +238,8 @@ public sealed partial class MainWindow
               scene is Scene.Multi or Scene.Mixed ? "DropFiles" : "DragHint"
             : CanOrganize && rows.Any(i => i.IsCustom || i.Kind == EntryKind.Static && i.Can(Capability.Hide))
                 ? "DragApps" : "Preview";
-        info.Children.Add(Icon("\uE946", 14, "F5FEFF"));
-        info.Children.Add(Text(T(hint) + "   ·   " + visible.Count, 13, false, "F5FEFF"));
+        info.Children.Add(Icon("\uE946", 14, Brush("F5FEFF")));
+        info.Children.Add(Text(T(hint) + "   ·   " + visible.Count, 13, false, Brush("F5FEFF")));
         dragHint = (TextBlock)info.Children[1];
         defaultHint = dragHint.Text;
         var tip = PreviewCaption(info);
@@ -261,19 +267,25 @@ public sealed partial class MainWindow
         bool preset = ShadowMenu && skin.Native;
         var contrast = new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast;
         // Standard button hover is nearly white on the light preview card.
-        var hoverFill = ShadowMenu ? skin.Highlight() : Brush("000000", 14);
-        var pressedFill = ShadowMenu ? skin.Highlight(true) : Brush("000000", 24);
+        var hoverFill = ShadowMenu ? skin.Highlight() : Themed("000000", "FFFFFF", 14);
+        var pressedFill = ShadowMenu ? skin.Highlight(true) : Themed("000000", "FFFFFF", 24);
         var panel = Stack(false, preset ? 0 : 1);
         panel.Background = Brush("000000", 0);
-        string tone = preset ? skin.Foreground : dark ? "F4FAFF" : Ink;
+        // The independent menu preview always uses the chosen menu theme,
+        // including when the manager itself uses the opposite theme.
+        var tone = ShadowMenu ? skin.TextBrush() : Ink;
+        var secondary = !ShadowMenu ? Muted : preset ? tone : Brush(dark ? "CFDBE6" : "536675");
+        var selectedText = ShadowMenu ? Brush(dark ? "FFFFFF" : "006C68") : Teal;
+        var selectedFill = ShadowMenu ? Brush(dark ? "305A75" : "D4EDE9") : AccentTint;
+        var openedFill = ShadowMenu ? Brush(dark ? "344052" : "E5EBEE") : Themed("E5EBEE", "343C40");
         double fontSize = preset ? skin.FontSize : 15;
         double inset = preset ? skin.RowInset : 12;
-        var marker = Brush(preset ? dark ? "60CDFF" : "0067C0" :
-            ShadowMenu ? Palette[Math.Clamp(style.Color, 0, Palette.Length - 1)] : Teal);
+        var marker = !ShadowMenu ? Teal : Brush(preset ? dark ? "60CDFF" : "0067C0" :
+            Palette[Math.Clamp(style.Color, 0, Palette.Length - 1)]);
         Border Divider()
         {
             var line = Rule();
-            if (preset) line.Background = Brush(skin.Stroke);
+            if (ShadowMenu) line.Background = Brush(skin.Stroke);
             return line;
         }
         if (parent != null)
@@ -308,7 +320,7 @@ public sealed partial class MainWindow
             else
             {
                 content.Children.Add(ShellIcon.Create(row, preset ? skin.IconSize : 18));
-                var label = Text(title, fontSize, focused, focused && !preset ? dark ? "FFFFFF" : Teal : tone);
+                var label = Text(title, fontSize, focused, focused && !preset ? selectedText : tone);
                 MenuSkin.ShowFullTitleWhenTrimmed(label);
                 Grid.SetColumn(label, 1);
                 content.Children.Add(label);
@@ -317,7 +329,7 @@ public sealed partial class MainWindow
                 draggable ? "\uE700" : row.Caps == Capability.None ? "\uE72E" : row.Can(Capability.Block) ? "\uE71B" : "";
             if (suffix != "")
             {
-                var symbol = Icon(suffix, 13, preset ? tone : dark ? "CFDBE6" : Muted);
+                var symbol = Icon(suffix, 13, secondary);
                 Grid.SetColumn(symbol, 2);
                 content.Children.Add(symbol);
             }
@@ -334,13 +346,12 @@ public sealed partial class MainWindow
             if (preset)
             {
                 button.MinHeight = 0;
-                button.Foreground = Brush(tone);
+                button.Foreground = tone;
                 button.Background = focused ? pressedFill : row.Id == opened ? hoverFill : Brush("000000", 0);
             }
             else
             {
-                button.Background = Brush(focused ? dark ? "305A75" : "D4EDE9" : row.Id == opened ? "E5EBEE" : "000000",
-                    focused || opened == row.Id ? (byte)255 : (byte)0);
+                button.Background = focused ? selectedFill : row.Id == opened ? openedFill : Brush("000000", 0);
             }
             if (!contrast)
             {
@@ -412,7 +423,7 @@ public sealed partial class MainWindow
             skin.ApplyFrame(frame, true, contrast);
             if (preset && !contrast) frame.Background = Brush(skin.Fill, 235);
         }
-        else frame.Background = Brush("FCFDFE", 249);
+        else frame.Background = Themed("FCFDFE", "242424", 249);
         frame.Shadow = new ThemeShadow();
         frame.Translation = new(0, 0, 22);
         return frame;

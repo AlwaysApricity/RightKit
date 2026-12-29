@@ -8,8 +8,6 @@ using static Microsoft.UI.Xaml.HorizontalAlignment;
 namespace RightKit;
 public sealed partial class MainWindow
 {
-    private const string Ink = "172631", Teal = "006C68", Muted = "536675";
-    private const string Hairline = "DCE4E7";
     private const double SettingsMaxWidth = 1080;
 
     // Use the geometry of the installed XamlControlsResources for programmatic
@@ -20,34 +18,36 @@ public sealed partial class MainWindow
     private static CornerRadius PanelCorners { get; } = Corners("OverlayCornerRadius", 8);
     private static CornerRadius ControlCorners { get; } = Corners("ControlCornerRadius", 4);
 
-    private static SolidColorBrush Brush(string hex, byte alpha = 255)
+    private static Color Rgb(string hex, byte alpha = 255)
     {
         int rgb = Convert.ToInt32(hex, 16);
-        return new(Color.FromArgb(alpha, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
+        return Color.FromArgb(alpha, (byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
     }
 
-    private static TextBlock Text(string str, double size = 14, bool bold = false, string color = Ink, bool wrap = false) =>
-        new() { Text = str, FontSize = size, Foreground = Brush(color), VerticalAlignment = VerticalAlignment.Center,
+    private static SolidColorBrush Brush(string hex, byte alpha = 255) => new(Rgb(hex, alpha));
+
+    private TextBlock Text(string str, double size = 14, bool bold = false, SolidColorBrush? color = null, bool wrap = false) =>
+        new() { Text = str, FontSize = size, Foreground = color ?? Ink, VerticalAlignment = VerticalAlignment.Center,
             FontWeight = bold ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal,
             TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis };
 
-    private static FontIcon Icon(string glyph, double size = 16, string color = Ink) =>
-        new() { Glyph = glyph, FontSize = size, Foreground = Brush(color) };
+    private FontIcon Icon(string glyph, double size = 16, SolidColorBrush? color = null) =>
+        new() { Glyph = glyph, FontSize = size, Foreground = color ?? Ink };
     private static StackPanel Stack(bool horizontal = false, double spacing = 8) =>
         new() { Orientation = horizontal ? Orientation.Horizontal : Orientation.Vertical, Spacing = spacing };
-    private static Border Rule(double inset = 4) => new() { Height = 1, Background = Brush(Hairline), Margin = new(0, inset, 0, inset) };
+    private Border Rule(double inset = 4) => new() { Height = 1, Background = Hairline, Margin = new(0, inset, 0, inset) };
     private static ScrollViewer Scroll(UIElement child) => new()
     {
         Content = child, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollMode = ScrollMode.Disabled,
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, HorizontalContentAlignment = HorizontalAlignment.Stretch
     };
-    private static Border Card(UIElement child, double pad = 20) => new()
+    private Border Card(UIElement child, double pad = 20) => new()
     {
-        Background = Brush("FFFFFF"), BorderBrush = Brush(Hairline), BorderThickness = new(1),
+        Background = CardFill, BorderBrush = Hairline, BorderThickness = new(1),
         CornerRadius = PanelCorners, Padding = new(pad), Child = child
     };
 
-    private static Border ScrollCard(ScrollViewer viewer, double pad)
+    private Border ScrollCard(ScrollViewer viewer, double pad)
     {
         // Put the native scrollbar in the card inset. The controls keep
         // their positions when the bar fades or expands under the pointer.
@@ -57,17 +57,17 @@ public sealed partial class MainWindow
         return card;
     }
 
-    private static Border SegmentBar(UIElement child) => new()
+    private Border SegmentBar(UIElement child) => new()
     {
-        Child = child, Padding = new(4), CornerRadius = PanelCorners, Background = Brush("E7EDEF")
+        Child = child, Padding = new(4), CornerRadius = PanelCorners, Background = Themed("E7EDEF", "252525")
     };
 
-    private static Button Segment(string label, bool active, double inset)
+    private Button Segment(string label, bool active, double inset)
     {
         var button = new RightKitButton
         {
             Content = Text(label, 14, active, active ? Teal : Muted),
-            Background = Brush("FFFFFF", active ? (byte)255 : (byte)0),
+            Background = active ? Themed("FFFFFF", "3B3B3B") : Brush("000000", 0),
             BorderThickness = new(0), CornerRadius = ControlCorners, MinHeight = 32,
             HorizontalAlignment = HorizontalAlignment.Stretch, Padding = new(inset, 4, inset, 4)
         };

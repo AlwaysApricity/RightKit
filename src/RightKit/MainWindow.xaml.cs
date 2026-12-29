@@ -53,6 +53,7 @@ public sealed partial class MainWindow : Window
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "RightKit.ico"));
         AppWindow.TitleBar.ButtonBackgroundColor = Colors.Transparent;
         AppWindow.TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
+        InitializeTheme();
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
         var dpi = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96d;
         int width = Math.Min(area.Width - 36, (int)(1440 * dpi));
@@ -64,6 +65,13 @@ public sealed partial class MainWindow : Window
             p.PreferredMinimumHeight = Math.Min(height, (int)(560 * dpi));
         }
         Root.Loaded += (_, _) => { Navigate(screen); Detect(); };
+        Activated += (_, args) =>
+        {
+            // Windows may change the startup permission while Settings is open.
+            if (args.WindowActivationState != WindowActivationState.Deactivated &&
+                Root.IsLoaded && !closing && !busy && screen == "Settings" && ReadLoginStatus() != displayedLogin)
+                Navigate("Settings");
+        };
         Closed += (_, _) =>
         {
             closing = true;
@@ -285,15 +293,15 @@ public sealed partial class MainWindow : Window
             // The selection is behind the native, translucent hover/press layer.
             var marker = new Border
             {
-                Background = Brush(Teal), Width = 3, Height = 20, CornerRadius = new(2),
+                Background = Teal, Width = 3, Height = 20, CornerRadius = new(2),
                 HorizontalAlignment = Left, IsHitTestVisible = false, Visibility = Visibility.Collapsed
             };
             var holder = new Grid { CornerRadius = ControlCorners, Children = { btn, marker } };
             sidebarSelection.Add(name, active =>
             {
-                holder.Background = active ? Brush("D0E6E5") : null;
+                holder.Background = active ? Themed("D0E6E5", "203E3C") : null;
                 marker.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
-                icon.Foreground = Brush(active ? Teal : Ink);
+                icon.Foreground = active ? Teal : Ink;
                 if (label != null)
                 {
                     label.Foreground = icon.Foreground;

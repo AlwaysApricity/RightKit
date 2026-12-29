@@ -5,10 +5,13 @@ namespace RightKit;
 // Persisted values. The original classic host stays opt-in independently of
 // the route that asks Explorer itself to expand its context menu.
 internal enum MenuProvider { Layout = 0, Explorer = 1, Classic = 2, ExplorerClassic = 3 }
+internal enum ManagerTheme { System = 0, Light = 1, Dark = 2 }
 
 internal sealed class Preferences
 {
     public string Language { get; set; } = "";
+    // Existing installations used an always-light manager. Menu themes live in Layout.
+    public ManagerTheme AppTheme { get; set; } = ManagerTheme.Light;
     public bool Instant { get; set; }
     public bool DefaultDirect { get; set; }
     public bool MinimizeToTray { get; set; }
@@ -30,6 +33,7 @@ internal sealed class Preferences
         }
         result ??= new();
         if (!Enum.IsDefined(result.Provider)) result.Provider = MenuProvider.Explorer;
+        if (!Enum.IsDefined(result.AppTheme)) result.AppTheme = ManagerTheme.Light;
         result._directory = directory;
         return result;
     }
