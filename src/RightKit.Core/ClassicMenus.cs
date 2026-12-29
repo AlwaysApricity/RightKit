@@ -99,11 +99,14 @@ public static partial class ClassicMenus
         string label = Resolve(Read(key, "MUIVerb"), Resolve(Read(key), verb));
         bool hidden = key.GetValue("LegacyDisable") != null;
         var caps = Capability.None;
-        // Only a single static command in a known scope can receive a per-user overlay.
-        // Do not change association defaults or try to alter a DLL-backed command.
+        // An allowlisted state provider can retain its own availability check.
+        // Never turn arbitrary DLL-backed commands into static shortcuts.
+        bool oink = IgnoreCase.Equals(verb, OinkVerb);
+        bool supported = oink && IsOinkRegistration(scene, root, key, action, command);
         if (scene is not (Scene.Mixed or Scene.Multi) && EditableClass(root)
             && IsEditableVerb(verb) && command.Length > 0
-            && key.GetValue("ExplorerCommandHandler") == null && key.GetValue("CommandStateHandler") == null
+            && key.GetValue("ExplorerCommandHandler") == null
+            && (supported || !oink && key.GetValue("CommandStateHandler") == null)
             && action?.GetValue("DelegateExecute") == null && key.GetValue("SubCommands") == null
             && key.GetValue("ExtendedSubCommandsKey") == null
             && !IsTool(command) && !IsSystemExecutable(command))
@@ -111,7 +114,7 @@ public static partial class ClassicMenus
             if (machine?.GetValue("LegacyDisable") == null && StringOrMissing(user, "LegacyDisable"))
                 caps |= Capability.Hide;
             if (StringOrMissing(user, "MUIVerb")) caps |= Capability.Rename;
-            if (StringOrMissing(user, "Icon")) caps |= Capability.Icon;
+            if (!supported && StringOrMissing(user, "Icon")) caps |= Capability.Icon;
         }
         return new MenuEntry
         {
@@ -120,6 +123,7 @@ public static partial class ClassicMenus
             Kind = EntryKind.Static, Scene = scene, Extension = ext, Caps = caps,
             Source = ((user?.OpenSubKeyExists("command") == true || machine == null) ? @"HKCU\" : @"HKLM\") + Classes + relative,
             Command = command, Icon = Read(key, "Icon"), Hidden = hidden,
+            CommandStateHandler = supported ? OinkHandler : "",
             Clsid = Read(key, "ExplorerCommandHandler"), Locations = Locations(root)
         };
     }
@@ -134,20 +138,31 @@ public static partial class ClassicMenus
     {
         // Resolve registrations to identifiers only. Unknown COM classes are never activated.
         var map = new Dictionary<Guid, List<(string Root, string Name)>>();
+        var disabled = new Dictionary<Guid, List<(string Root, string Name)>>();
         foreach (var root in HandlerClasses.Concat(roots).Distinct(IgnoreCase))
         {
             string path = root + Handlers;
             foreach (var name in Keys(Registry.ClassesRoot, path))
             {
-                if (!Guid.TryParse(name, out var id) &&
-                    !Guid.TryParse(Text(Registry.ClassesRoot, path + "\\" + name), out id)) continue;
-                if (!map.TryGetValue(id, out var refs)) map[id] = refs = [];
+                var target = map;
+                if (!Guid.TryParse(name, out var id))
+                {
+                    string value = Text(Registry.ClassesRoot, path + "\\" + name);
+                    if (!Guid.TryParse(value, out id))
+                    {
+                        if (!TryDisabledHandler(name, value, out id)) continue;
+                        target = disabled;
+                    }
+                }
+                if (!target.TryGetValue(id, out var refs)) target[id] = refs = [];
                 refs.Add((root, name));
             }
         }
         var result = new List<MenuEntry>();
         var states = ModernMenus.ReadBlocks(map.Keys.Select(id => id.ToString("B")));
-        foreach (var (clsid, refs) in map)
+        // A normal registration anywhere in the scanned classes takes precedence.
+        // Never use a reconstructed identifier to read or change the Blocked value.
+        foreach (var (clsid, refs) in map.Concat(disabled.Where(pair => !map.ContainsKey(pair.Key))))
         {
             var matches = refs.Where(r => roots.Contains(r.Root, IgnoreCase)).ToList();
             if (scene == Scene.Mixed && matches.Count == 0 && refs.Any(r => r.Root == "*")
@@ -158,16 +173,23 @@ public static partial class ClassicMenus
             var (root, name) = matches[0];
             string key = root + Handlers + "\\" + name;
             string lib = Environment.ExpandEnvironmentVariables(Text(Registry.ClassesRoot, $@"CLSID\{id}\InprocServer32")).Trim('"');
+            if (!map.ContainsKey(clsid))
+            {
+                var disabledRow = ReadDisabledHandler(clsid, lib, key, scene, ext, refs);
+                if (disabledRow != null) result.Add(disabledRow);
+                continue;
+            }
             string label = Guid.TryParse(name, out _) ? Text(Registry.ClassesRoot, $@"CLSID\{id}") : name.Trim();
             if (label.Length == 0) label = Text(Registry.ClassesRoot, key);
             if (label.Length == 0) label = id;
-            bool eligible = LocalPath(lib) && !IsSystemExecutable(lib) && !IsTool(lib) &&
-                !ContainsAny(lib, "Microsoft", "Windows Defender", "Antivirus", "Security", "Huorong", "360safe", "ESET", "Kaspersky");
+            string source = SourceOf(key);
+            bool eligible = HandlerLibraryAllowed(id, lib) &&
+                (!NvidiaHandler(id) || CurrentNvidiaRegistration(id, lib, source));
             var state = states[id];
             result.Add(new MenuEntry
             {
                 Id = "handler:" + id, Kind = EntryKind.Handler, Scene = scene, Extension = ext,
-                Name = Resolve(label, name), Source = SourceOf(key), Icon = lib, Clsid = id,
+                Name = Resolve(label, name), Source = source, Icon = lib, Clsid = id,
                 Hidden = state.Hidden, Caps = eligible && state.Editable ? Capability.Block : Capability.None,
                 Locations = refs.SelectMany(r => Locations(r.Root)).Distinct().ToArray()
             });

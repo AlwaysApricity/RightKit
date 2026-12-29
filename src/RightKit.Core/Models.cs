@@ -18,9 +18,13 @@ public sealed record MenuEntry
     public Capability Caps { get; init; }
     public string Source { get; init; } = "";
     public string Command { get; init; } = "";
+    // A supported classic state provider, never an arbitrary COM registration.
+    public string CommandStateHandler { get; init; } = "";
     public string Icon { get; init; } = "";
     public string Clsid { get; init; } = "";
     public bool Hidden { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool ExternalDisabled { get; init; }
     public string ParentId { get; init; } = "";
     public string[] Locations { get; init; } = [];
     public string Extension { get; init; } = "";

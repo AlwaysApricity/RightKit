@@ -95,12 +95,32 @@ RightKit menu backups include the inheritance setting and per-location rules. Ri
 
 ## What you can change
 
-**Coodesker**　With Coodesker 2.2.2.7 running, select **Coodesker** in the classic desktop background menu, choose **Hide**, review and apply. Show hidden items to bring the entry back or undo the change in History. Right-click without Shift to verify, since Shift forces the entry to appear. Reopen Coodesker’s settings if the checkbox is stale. RightKit changes only the current user’s `menuEntry` preference and leaves the native menu setting alone. Other versions get manual instructions. This dynamic entry cannot be reordered, grouped or renamed.
+### Organize native dynamic submenus (experimental)
+
+You can leave the independent RightKit menu off. File Explorer still displays the classic menu, and the extension supplies the commands inside the submenu. The rule applies to the submenu as a whole and leaves the Windows 11 top level unchanged. Coodesker 2.2.2.7 rules apply only to the desktop background. 7-Zip and WPS Cloud each have their own rule. Each rule applies to **all matching classic submenus** for that app in File Explorer.
+
+1. In **Classic**, select a visible Coodesker, 7-Zip or WPS Cloud entry. Press **F2** or select **Organize dynamic submenu**. Edit the display name and choose the original, first or last position.
+2. To place the submenu before or after a top-level static command, drag it onto the upper or lower half of that command. To create a group around the submenu, drop it on the group area at the bottom of the preview and enter a name. Clear the group name to ungroup.
+3. In preview mode, select **Save**, then **Apply changes**. Keep RightKit running, even in the tray, and right-click again to check. To remove a rule, select **Reset dynamic submenu** and apply. Quitting RightKit pauses these rules until you reopen it.
+
+**Compatibility**　RightKit listens for menu events from outside the Explorer process only when a rule is active. It waits briefly after the top level of the classic menu opens. If an item is already highlighted, RightKit leaves the menu unchanged for that opening. It also skips changes if the menu uses unsupported custom drawing, the target or reference command is missing or ambiguous, or the edit cannot be applied safely.
+
+StartAllBack compatibility is still under evaluation. Windows limits how processes share bitmaps, so a moved or grouped entry may lose its original icon. Long names may be cut off. Check the last match in the properties pane. If Explorer restarts, press **F5** to rescan.
+
+### Hide the Coodesker entry
+
+With Coodesker 2.2.2.7 running, select **Desktop background → Classic → Coodesker**, choose **Hide**, review and apply. Use **Show hidden** to bring the entry back or undo the change in **History**. Right-click without Shift to verify, since Shift forces the entry to appear. Reopen Coodesker’s settings if the checkbox is stale. Changing visibility affects only the current user’s `menuEntry` preference and leaves the native menu setting alone. Other versions get manual instructions.
+
+### Oink’s Paste as File
+
+With a recognized classic menu registration, you can rename or hide this command on desktop and folder backgrounds, selected folders and files. To drag it into position or into a group, choose **Make sortable** when available or **Copy into a Classic group**. Copying a shared entry keeps the original. Check the affected locations before applying. Oink still determines when the command is available. The program and arguments are fixed. Changes persist after you quit RightKit and can be undone in **History**.
+
+### Other menus
 
 | Menu | Controls and limitations |
 | --- | --- |
-| Win 11 top level | Inspect recognized extensions. Some can only be disabled or restored as a whole, affecting every entry they share. |
-| Classic | Replace eligible static commands specific to one location with sortable copies and hide the originals. Organizing shared commands keeps their originals. Windows and extensions control the order of system and dynamic entries. |
+| Win 11 top level | Inspect recognized extensions. Some can only be disabled or restored as a whole, affecting every entry they share. If RightKit detects that another tool disabled an entry such as QQ or Adobe Acrobat, the entry is read-only. Restore it in the original tool. |
+| Classic | Replace eligible static commands specific to one location with sortable copies and hide the originals. Organizing shared commands keeps their originals. Windows and extensions control the order of other system entries and unsupported dynamic commands. You can disable or restore an entire NVIDIA extension only when RightKit can verify its registration and driver file. |
 | RightKit menu | Set the order, groups, corner radius, spacing, colors, and transparency. By default, Windows or StartAllBack handles right-clicks. Direct mode works with recognized local items and falls back to the original menu if it cannot determine the selection. |
 | New, Send to, Open with | Hide or restore supported templates, shortcuts, and app suggestions. Hiding an app in **Open with** can affect multiple file types. Default apps stay unchanged. |
 

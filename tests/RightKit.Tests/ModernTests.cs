@@ -40,7 +40,18 @@ public static class ModernTests
         Check(shared.Clsid == "{AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE}");
         Check(shared.AppLabel == "Example command" && shared.Icon == "Menu.dll");
         Check(shared.Locations.Length == 4);
-        Check(shared.Matches(Scene.Background, "") && !shared.Matches(Scene.Desktop, ""));
+        Check(shared.Matches(Scene.Background, "") && shared.Matches(Scene.Desktop, ""));
+        Check(!shared.Locations.Contains(nameof(Scene.Desktop)) && !shared.Accepts([nameof(Scene.Desktop)]));
+        Check(shared.AffectedLocations().Contains(nameof(Scene.Desktop)));
+        var unknownOwner = shared with { Verified = false };
+        Check(!unknownOwner.Matches(Scene.Desktop, "") && !unknownOwner.AffectedLocations().Contains(nameof(Scene.Desktop)));
+        var both = shared with { Locations = [nameof(Scene.Background), nameof(Scene.Desktop)] };
+        Check(both.AffectedLocations().Length == 2);
+        foreach (var scene in new[] { Scene.Desktop, Scene.Background })
+        {
+            Check(ModernMenus.Candidates(scene, [@"C:\"]).Length == 0);
+            Check(!ModernMenus.Confirm([new(shared.Clsid, "Test")], scene, [@"C:\"]).Any());
+        }
         Check(shared.Matches(Scene.Drive, "") && shared.Matches(Scene.Folder, ""));
         Check(shared.Matches(Scene.Extension, "pDf") && !shared.Matches(Scene.Extension, ".png"));
         Check(shared.Matches(Scene.Mixed, ".PDF") && !shared.Matches(Scene.Mixed, ".txt"));
@@ -51,6 +62,7 @@ public static class ModernTests
         Check(!shared.AffectedLocations().Contains(nameof(Scene.Extension)));
         var unverified = rows.Single(x => !x.Verified);
         Check(unverified.Matches(Scene.Desktop, "") && unverified.Matches(Scene.File, ""));
+        Check(!unverified.Matches(Scene.Background, ""));
         Check(unverified.Matches(Scene.Multi, "") && !unverified.Matches(Scene.Mixed, ""));
         Check(!Parse(manifest, "StartAllBack").Any(x => x.Verified));
         Check(!Parse(manifest.Replace("windows.comServer", "other")).Any(x => x.Verified));
@@ -60,6 +72,7 @@ public static class ModernTests
         Check(!Parse(manifest.Replace("Path=\"Menu.dll\"", "")).Any(x => x.Verified));
         MultipleClasses();
         SharedOwners(shared, unverified);
+        DisabledOwners();
         Expect<XmlException>(() => Parse("<!DOCTYPE foo><foo/>"));
         Check(!ModernMenus.CanBlock("invalid"));
         Check(!ModernMenus.CanBlock(Guid.Empty.ToString()));
@@ -100,6 +113,7 @@ public static class ModernTests
         Expect<InvalidOperationException>(() => ModernMenus.PlanBlock(entry with { Clsid = "unknown" }, true));
         Expect<InvalidOperationException>(() => ModernMenus.PlanBlock(entry with { Hidden = true }, false));
         Expect<InvalidOperationException>(() => ModernMenus.PlanBlock(entry with { Caps = Capability.None }, true));
+        Expect<InvalidOperationException>(() => ModernMenus.PlanBlock(entry with { ExternalDisabled = true }, true));
     }
 
     private static void MultipleClasses()
@@ -157,6 +171,24 @@ public static class ModernTests
         Check(merged.Family == "Other / TestFamily" && merged.Title == "Second / FolderCmd");
         Check(merged.Locations.Length == 5 && merged.Matches(Scene.Mixed, ".txt"));
         Check(ModernMenus.MergeCommands([second, left]).Single().Family == merged.Family);
+        var disabled = second with { Verified = false, ExternalDisabled = true };
+        Check(!ModernMenus.MergeCommands([disabled, left]).Single().ExternalDisabled);
+    }
+
+    private static void DisabledOwners()
+    {
+        const string package = "Test_2.0.0.0_x64__example";
+        const string stale = "Test_1.0.0.0_x64__example";
+        Check(ModernMenus.ClassifyOwnership(package, null, [package.ToUpperInvariant()], true) == (false, true));
+        Check(ModernMenus.ClassifyOwnership(package, [package], [stale], true) == (true, false));
+        Check(ModernMenus.ClassifyOwnership(package, [package], null, false) == (false, false));
+        Check(ModernMenus.ClassifyOwnership(package, null, [package], false) == (false, false));
+        Check(ModernMenus.ClassifyOwnership(package, null, [stale], true) == (false, false));
+        Check(ModernMenus.ClassifyOwnership(package, null, [package, stale], true) == (false, false));
+        Check(ModernMenus.ClassifyOwnership(package, null, null, true) == (false, false));
+        Check(ModernMenus.ClassifyOwnership(package, [], [package], true) == (false, false));
+        Check(ModernMenus.ClassifyOwnership(package, [stale], [package], true) == (false, false));
+        Check(ModernMenus.ClassifyOwnership(package, [package, stale], [package], true) == (false, false));
     }
 
     private static IReadOnlyList<ModernMenus.RegisteredCommand> Parse(string xml, string package = "Test")

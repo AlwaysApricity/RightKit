@@ -103,6 +103,7 @@ public static class MenuSearch
         {
             var title = TitleSeparators.Replace(entry.Name, "");
             var alias = Coodesker.Alias(entry);
+            var products = ProviderNames.Aliases(entry);
             int titleHits = 0;
             foreach (var (word, key, clsid) in words)
             {
@@ -112,7 +113,10 @@ public static class MenuSearch
                     titleHits++;
                     continue;
                 }
-                if (entry.Source.Contains(word, compare) || entry.Command.Contains(word, compare)
+                if (products.Contains(word, compare) ||
+                    (word.StartsWith('.') && entry.Kind == EntryKind.Packaged &&
+                        entry.Locations.Contains(word, StringComparer.OrdinalIgnoreCase)) ||
+                    entry.Source.Contains(word, compare) || entry.Command.Contains(word, compare)
                     || entry.Program.Contains(word, compare) || entry.Arguments.Contains(word, compare)
                     || entry.Clsid.Contains(word, compare) || entry.Extension.Contains(word, compare)
                     || entry.Icon.Contains(word, compare) || entry.WorkingDirectory.Contains(word, compare)) continue;
@@ -136,7 +140,8 @@ public static class MenuSearch
             .Select(e => e.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     public static MenuMatch[] Find(IEnumerable<MenuEntry> entries, string query,
-        Surface? surface = null, MenuFilter filter = MenuFilter.All, Language? language = null)
+        Surface? surface = null, MenuFilter filter = MenuFilter.All, Language? language = null,
+        Func<MenuEntry, string>? displayTitle = null)
     {
         var rank = Ranker(query, language);
         HashSet<string>? hiddenGroups = null;
@@ -170,6 +175,9 @@ public static class MenuSearch
             // an editable occurrence's permissions from another location.
             if ((surface != null && entry.Surface != surface) || !MatchesFilter(entry)) continue;
             var relevance = rank(entry);
+            // Keep the original entry for permissions, identity and apply.
+            if (displayTitle != null && ClassicPopupRule.Supports(entry) && displayTitle(entry) is { } title && title != entry.Name)
+                relevance = (Rank)Math.Max((int)relevance, (int)rank(entry with { Name = title }));
             if (relevance == Rank.None) continue;
             var id = Editor.Identity(entry);
             if (!matches.TryGetValue(id, out var group)) matches[id] = group = ([], all);

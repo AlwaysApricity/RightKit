@@ -61,7 +61,28 @@
   <data name="Block" xml:space="preserve"><value>整体禁用</value></data>
   <data name="Unblock" xml:space="preserve"><value>解除整体禁用</value></data>
   <data name="External" xml:space="preserve"><value>应用动态入口</value></data>
-  <data name="CoodeskerHelp" xml:space="preserve"><value>按住 Shift 右键单击桌面可临时显示入口。酷呆桌面在菜单弹出时添加此项，无法对它排序、分组或改名。</value></data>
+  <data name="ExternalDisabled" xml:space="preserve"><value>此菜单项已被其他工具停用。请在原工具中恢复。</value></data>
+  <data name="CoodeskerHelp" xml:space="preserve"><value>酷呆桌面会在菜单弹出时添加此项。隐藏后，按住 Shift 右键单击桌面空白处可临时显示。</value></data>
+  <data name="LiveEdit" xml:space="preserve"><value>整理动态子菜单</value></data>
+  <data name="LiveHint" xml:space="preserve"><value>规则仅在 RightKit 运行时生效。资源管理器仍负责显示原生菜单。未能识别子菜单时，菜单保持原样。名称过长时，系统菜单可能无法完整显示。</value></data>
+  <data name="WpsCloud" xml:space="preserve"><value>WPS 云盘</value></data>
+  <data name="LiveAll" xml:space="preserve"><value>此规则适用于资源管理器中所有匹配的 {0} 经典子菜单。</value></data>
+  <data name="LiveOrder" xml:space="preserve"><value>显示位置</value></data>
+  <data name="LiveOriginal" xml:space="preserve"><value>保持原位</value></data>
+  <data name="LiveFirst" xml:space="preserve"><value>第一项</value></data>
+  <data name="LiveLast" xml:space="preserve"><value>最后一项</value></data>
+  <data name="LiveGroup" xml:space="preserve"><value>分组名称（留空取消分组）</value></data>
+  <data name="LiveBefore" xml:space="preserve"><value>在「{0}」之前</value></data>
+  <data name="LiveAfter" xml:space="preserve"><value>在「{0}」之后</value></data>
+  <data name="LiveDrop" xml:space="preserve"><value>拖到此处为动态子菜单创建分组</value></data>
+  <data name="LiveReset" xml:space="preserve"><value>还原动态子菜单</value></data>
+  <data name="LiveSaved" xml:space="preserve"><value>规则已保存。请保持 RightKit 运行，规则将在下次打开匹配的经典菜单时生效。</value></data>
+  <data name="LiveError" xml:space="preserve"><value>无法启用动态菜单整理。系统菜单保持原样，请重新运行 RightKit。</value></data>
+  <data name="LiveStatus" xml:space="preserve"><value>原生动态子菜单</value></data>
+  <data name="LiveCheck" xml:space="preserve"><value>尚未识别到匹配的菜单</value></data>
+  <data name="LiveMatched" xml:space="preserve"><value>上次已匹配原生菜单</value></data>
+  <data name="LiveSkipped" xml:space="preserve"><value>未能安全调整，已保留原菜单。</value></data>
+  <data name="LiveStateHint" xml:space="preserve"><value>命令是否可用仍由原软件决定。程序和参数不可更改。</value></data>
   <data name="CoodeskerGuide" xml:space="preserve"><value>按住 Shift 右键单击桌面空白处，选择「酷呆桌面 → 设置中心 → 高级设置」，切换「桌面右键菜单显示酷呆桌面」。松开 Shift 再右键检查效果。</value></data>
   <data name="CoodeskerGuideButton" xml:space="preserve"><value>查看操作步骤</value></data>
   <data name="CoodeskerVisibility" xml:space="preserve"><value>在桌面右键菜单中显示酷呆桌面</value></data>
@@ -304,6 +325,7 @@
   <data name="NativeFollowsClassic" xml:space="preserve"><value>这个窗口当前使用经典菜单。RightKit 无法在这里强制打开 Windows 11 首层。更改系统或 StartAllBack 设置后，建议新开一个资源管理器窗口再次测试。</value></data>
   <data name="FindMenus" xml:space="preserve"><value>全局查找</value></data>
   <data name="FindHint" xml:space="preserve"><value>搜索软件、路径、位置或 CLSID</value></data>
+  <data name="RelatedMenus" xml:space="preserve"><value>查找此软件的其他菜单</value></data>
   <data name="LocateTarget" xml:space="preserve"><value>按文件定位</value></data>
   <data name="TargetInput" xml:space="preserve"><value>扩展名或本地路径</value></data>
   <data name="TargetHint" xml:space="preserve"><value>输入扩展名、粘贴路径或选择文件。只读取类型，不打开文件。</value></data>

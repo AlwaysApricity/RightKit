@@ -61,7 +61,28 @@
   <data name="Block" xml:space="preserve"><value>Disable entire extension</value></data>
   <data name="Unblock" xml:space="preserve"><value>Enable entire extension</value></data>
   <data name="External" xml:space="preserve"><value>Dynamic app entry</value></data>
-  <data name="CoodeskerHelp" xml:space="preserve"><value>Hold Shift and right-click the desktop to show the entry temporarily. Coodesker adds it when the menu opens, so it can’t be moved, grouped or renamed.</value></data>
+  <data name="ExternalDisabled" xml:space="preserve"><value>Another tool disabled this menu item. Use that tool to restore it.</value></data>
+  <data name="CoodeskerHelp" xml:space="preserve"><value>Coodesker adds this entry when the menu opens. If it’s hidden, hold Shift and right-click an empty area of the desktop to show it temporarily.</value></data>
+  <data name="LiveEdit" xml:space="preserve"><value>Organize dynamic submenu</value></data>
+  <data name="LiveHint" xml:space="preserve"><value>Rules apply only while RightKit is running. File Explorer still displays the native menu. If RightKit can’t identify the submenu, the menu stays unchanged. Long names may be cut off.</value></data>
+  <data name="WpsCloud" xml:space="preserve"><value>WPS Cloud</value></data>
+  <data name="LiveAll" xml:space="preserve"><value>This rule applies to all matching {0} submenus in File Explorer’s classic menus.</value></data>
+  <data name="LiveOrder" xml:space="preserve"><value>Position</value></data>
+  <data name="LiveOriginal" xml:space="preserve"><value>Keep original position</value></data>
+  <data name="LiveFirst" xml:space="preserve"><value>First</value></data>
+  <data name="LiveLast" xml:space="preserve"><value>Last</value></data>
+  <data name="LiveGroup" xml:space="preserve"><value>Group name (leave blank to ungroup)</value></data>
+  <data name="LiveBefore" xml:space="preserve"><value>Before “{0}”</value></data>
+  <data name="LiveAfter" xml:space="preserve"><value>After “{0}”</value></data>
+  <data name="LiveDrop" xml:space="preserve"><value>Drop here to create a group for the dynamic submenu</value></data>
+  <data name="LiveReset" xml:space="preserve"><value>Reset dynamic submenu</value></data>
+  <data name="LiveSaved" xml:space="preserve"><value>Rule saved. Keep RightKit running to apply the rule the next time you open a matching classic menu.</value></data>
+  <data name="LiveError" xml:space="preserve"><value>RightKit couldn’t enable dynamic menu rules. The system menu is unchanged. Restart RightKit to try again.</value></data>
+  <data name="LiveStatus" xml:space="preserve"><value>Native dynamic submenu</value></data>
+  <data name="LiveCheck" xml:space="preserve"><value>No matching menu detected yet</value></data>
+  <data name="LiveMatched" xml:space="preserve"><value>The last check found a matching native menu</value></data>
+  <data name="LiveSkipped" xml:space="preserve"><value>RightKit couldn’t safely apply the rule, so the menu is unchanged.</value></data>
+  <data name="LiveStateHint" xml:space="preserve"><value>The original app determines which commands are available. You can’t change the program or its arguments.</value></data>
   <data name="CoodeskerGuide" xml:space="preserve"><value>Hold Shift and right-click an empty area of the desktop. Go to Coodesker → Settings Center → Advanced Settings and toggle “Show Coodesker in the desktop context menu”. Release Shift and right-click again to check.</value></data>
   <data name="CoodeskerGuideButton" xml:space="preserve"><value>View steps</value></data>
   <data name="CoodeskerVisibility" xml:space="preserve"><value>Show Coodesker in the desktop context menu</value></data>
@@ -304,6 +325,7 @@
   <data name="NativeFollowsClassic" xml:space="preserve"><value>This window uses the classic menu. RightKit cannot force the Windows 11 menu here. After changing Windows or StartAllBack settings, test again in a new File Explorer window.</value></data>
   <data name="FindMenus" xml:space="preserve"><value>Find menus</value></data>
   <data name="FindHint" xml:space="preserve"><value>Search apps, paths, locations or CLSIDs</value></data>
+  <data name="RelatedMenus" xml:space="preserve"><value>Find related menus</value></data>
   <data name="LocateTarget" xml:space="preserve"><value>Locate menu</value></data>
   <data name="TargetInput" xml:space="preserve"><value>Extension or local path</value></data>
   <data name="TargetHint" xml:space="preserve"><value>Enter an extension, paste a path or choose a file. RightKit checks the file type without opening the file.</value></data>

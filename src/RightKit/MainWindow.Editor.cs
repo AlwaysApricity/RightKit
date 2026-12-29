@@ -113,6 +113,7 @@ public sealed partial class MainWindow
                 Array.Copy(found, 0, found, 1, index);
                 found[0] = external;
             }
+            if (target.Surface == Surface.Classic) ArrangePreview(found);
             rows = found;
             DrawMenu();
         }
@@ -256,7 +257,7 @@ public sealed partial class MainWindow
         dropTargets.Clear();
         menuHost.Children.Clear();
         menuHost.ColumnDefinitions.Clear();
-        var view = new EditorView(rows, filter, showHidden, selected, opened);
+        var view = new EditorView(rows, filter, showHidden, selected, opened, PopupTitle);
         var (selection, group, visible) = (view.Selection, view.Group, view.Visible);
         selected = selection?.Id;
         opened = group?.Id;
@@ -302,12 +303,24 @@ public sealed partial class MainWindow
         info.Children.Add(Text(T(hint) + "   ·   " + visible.Count, 13, false, Brush("F5FEFF")));
         dragHint = (TextBlock)info.Children[1];
         defaultHint = dragHint.Text;
-        var tip = PreviewCaption(info);
+        var tip = previewTip = PreviewCaption(info);
         tip.Margin = new(0, 12, 0, 0);
         Grid.SetRow(tip, 1);
         ToolTipService.SetToolTip(tip, exampleStatus != null ? T("NativeHint") + "\n" + T("GroupDrop") :
             T(surface == Surface.Modern ? "NoItemsHint" : ShadowMenu ? "GroupDrop" : "BatchNote"));
         left.Children.Add(tip);
+        liveGroupDrop = null;
+        if (surface == Surface.Classic && rows.Any(x => !x.Hidden && ClassicPopupRule.Supports(x)))
+        {
+            liveGroupDrop = PreviewCaption(Text(T("LiveDrop"), 13, true, Brush("F5FEFF"), true));
+            liveGroupDrop.Visibility = Visibility.Collapsed;
+            liveGroupDrop.HorizontalAlignment = HorizontalAlignment.Stretch;
+            liveGroupDrop.VerticalAlignment = VerticalAlignment.Bottom;
+            liveGroupDrop.Margin = new(0, 12, 0, 0);
+            Grid.SetRow(liveGroupDrop, 1);
+            left.Children.Add(liveGroupDrop);
+            BindDrop(liveGroupDrop, null);
+        }
         menuHost.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
         menuHost.Children.Add(left);
         if (selection != null) AddInspector(menuHost, Inspector(selection), area.ColumnDefinitions.Count > 1);
@@ -364,14 +377,15 @@ public sealed partial class MainWindow
             previous = native;
             bool focused = row.Id == selected;
             bool hidden = row.Hidden || hiddenGroups.Contains(row.ParentId);
-            bool draggable = row.IsCustom || !row.Hidden && row.Kind == EntryKind.Static &&
+            bool live = ClassicPopupRule.Supports(row) && !hidden;
+            bool draggable = live || row.IsCustom || !row.Hidden && row.Kind == EntryKind.Static &&
                 editor.Imported(row, Surface.Classic) == null && ClassicMenus.TryCopyCommand(row, out _);
             var content = new Grid { ColumnSpacing = ShadowMenu ? skin.ColumnSpacing : 12 };
             if (icons) content.ColumnDefinitions.Add(new() { Width = new(ShadowMenu ? skin.IconColumnWidth : 20) });
             int textColumn = content.ColumnDefinitions.Count;
             content.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
             content.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
-            var title = row.Kind == EntryKind.Separator ? T("Separator") : row.Name;
+            var title = row.Kind == EntryKind.Separator ? T("Separator") : PopupTitle(row);
             if (row.Kind == EntryKind.Separator && dividers)
             {
                 var line = Divider();
@@ -436,7 +450,7 @@ public sealed partial class MainWindow
                     EnterSubmenu(row);
                     return;
                 }
-                if (focused && row.Kind != EntryKind.Group && row.Can(Capability.Rename))
+                if (focused && row.Kind != EntryKind.Group && (live || row.Can(Capability.Rename)))
                 {
                     EditDialog(row, false);
                     return;
@@ -461,13 +475,14 @@ public sealed partial class MainWindow
                     EnterSubmenu(row);
                 };
             }
-            else if (row.Can(Capability.Rename))
+            else if (live || row.Can(Capability.Rename))
                 button.DoubleTapped += (_, e) => { e.Handled = true; EditDialog(row, false); };
             if (draggable)
             {
                 BindSource(button, row);
                 if (!hiddenGroups.Contains(row.ParentId)) BindDrop(button, row);
             }
+            else if (PopupAnchor(row)) BindDrop(button, row, true);
             panel.Children.Add(button);
         }
         if (parent is { Hidden: false }) BindDrop(panel, parent);
@@ -515,7 +530,7 @@ public sealed partial class MainWindow
 
     // Use in-window pointer capture rather than exporting a system drag payload.
     // The button still handles normal clicks, focus and keyboard activation.
-    private sealed record DropTarget(FrameworkElement Element, MenuEntry? Row, Thickness Idle);
+    private sealed record DropTarget(FrameworkElement Element, MenuEntry? Row, Thickness Idle, bool LiveOnly);
     private readonly List<DropTarget> dropTargets = [];
     private DropTarget? hoverTarget;
     private Button? dragSource;
@@ -523,13 +538,17 @@ public sealed partial class MainWindow
     private uint pointer;
     private bool dragging;
     private TextBlock? dragHint;
+    private FrameworkElement? liveGroupDrop;
+    private FrameworkElement? previewTip;
     private string defaultHint = "";
 
-    private void BindDrop(FrameworkElement element, MenuEntry? row) =>
-        dropTargets.Add(new(element, row, element is Button b ? b.BorderThickness : default));
+    private void BindDrop(FrameworkElement element, MenuEntry? row, bool liveOnly = false) =>
+        dropTargets.Add(new(element, row, element is Button b ? b.BorderThickness : default, liveOnly));
 
     private void ResetDrag()
     {
+        if (liveGroupDrop != null) liveGroupDrop.Visibility = Visibility.Collapsed;
+        if (previewTip != null) previewTip.Visibility = Visibility.Visible;
         if (hoverTarget?.Element is Button target) target.BorderThickness = hoverTarget.Idle;
         if (dragSource != null) dragSource.Opacity = 1;
         if (dragHint != null) dragHint.Text = defaultHint;
@@ -561,6 +580,12 @@ public sealed partial class MainWindow
                 return;
             }
             dragging = true;
+            bool live = ClassicPopupRule.Supports(item);
+            if (live && liveGroupDrop != null)
+            {
+                if (previewTip != null) previewTip.Visibility = Visibility.Collapsed;
+                liveGroupDrop.Visibility = Visibility.Visible;
+            }
             source.Opacity = .52;
             if (hoverTarget?.Element is Button old) old.BorderThickness = hoverTarget.Idle;
             hoverTarget = null;
@@ -572,6 +597,9 @@ public sealed partial class MainWindow
             foreach (var target in dropTargets)
             {
                 var element = target.Element;
+                if (live ? element != liveGroupDrop && (target.Row == null || !PopupAnchor(target.Row))
+                    : target.LiveOnly || element == liveGroupDrop ||
+                        target.Row is { } candidate && ClassicPopupRule.Supports(candidate)) continue;
                 if (!element.IsLoaded || !element.IsHitTestVisible) continue;
                 var point = e.GetCurrentPoint(element).Position;
                 if (point.X < 0 || point.Y < 0 || point.X >= element.ActualWidth || point.Y >= element.ActualHeight) continue;
@@ -582,12 +610,17 @@ public sealed partial class MainWindow
                     if (y < 0 || y >= viewport.ActualHeight) continue;
                 }
                 var row = target.Row;
+                if (live && element == liveGroupDrop)
+                {
+                    hoverTarget = target;
+                    break;
+                }
                 if (row?.Id == item.Id || (item.IsCustom ? row?.IsCustom == false : row == null) ||
                     item.Kind == EntryKind.Group && (row?.ParentId.Length > 0 || element is StackPanel)) break;
                 double fraction = point.Y / Math.Max(1, element.ActualHeight);
-                inside = row is { Kind: EntryKind.Group, Hidden: false } && item.Kind != EntryKind.Group &&
+                inside = !live && row is { Kind: EntryKind.Group, Hidden: false } && item.Kind != EntryKind.Group &&
                     (element is StackPanel || fraction is > .22 and < .78);
-                if (!item.IsCustom && row?.IsCustom == true && !ClassicMenus.SingleLocation(item) && !inside &&
+                if (!live && !item.IsCustom && row?.IsCustom == true && !ClassicMenus.SingleLocation(item) && !inside &&
                     row.ParentId.Length == 0) break;
                 below = fraction > .5;
                 hoverTarget = target;
@@ -607,6 +640,13 @@ public sealed partial class MainWindow
                 ResetDrag();
                 if (drop == null) return;
                 var row = drop.Row;
+                if (live)
+                {
+                    var rule = PopupRule(item) ?? new ClassicPopupRule(item.Id);
+                    if (drop.Element == liveGroupDrop) EditPopup(item, rule, true);
+                    else if (row != null) EditPopup(item, rule with { Anchor = row.Name, After = below });
+                    return;
+                }
                 string parentId = inside ? row!.Id : row?.ParentId ?? "";
                 string? anchor = inside ? null : row?.Id;
                 if (!item.IsCustom)

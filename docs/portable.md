@@ -6,6 +6,8 @@
 
 ## English
 
+**Native submenus (experimental)**. In Classic, select Coodesker on the desktop, 7-Zip or WPS Cloud. Drag it next to a command or press F2 to rename it, put it in a group or choose a position. Save and apply, then keep RightKit running. Explorer still draws the menu. A selected row or ambiguous match prevents changes. Moved icons may be missing. Reset the submenu and apply to remove its rule. Hiding an extension is a separate setting.
+
 This preview is unsigned. Extract the entire ZIP to a stable folder and run `RightKit.exe` as your normal user. In **Settings → Display language**, follow Windows or choose Simplified Chinese, Traditional Chinese, English, Japanese, Vietnamese, or Korean.
 
 On a new installation, **Settings → Enable RightKit menu** is off. You can manage **Win 11 top level** and **Classic** directly. RightKit hides the **RightKit menu** tab, **Appearance**, and right-click controls. It installs no mouse hook, so Windows or StartAllBack handles right-clicks. If you previously turned on **Use RightKit menu by default**, the upgrade keeps that choice.
@@ -63,6 +65,8 @@ To use your chosen menu automatically, turn on **Enable RightKit menu**, **Use R
 Before moving or removing the program, turn off **Start at sign-in**. In **Settings**, remove any RightKit shortcut from the Classic menu and apply the change. Then quit RightKit. Keep `%LOCALAPPDATA%\RightKit` and `RightKit.SendTo.Backup` next to `SendTo` for recovery. Hiding a supported shortcut moves only the shortcut.
 
 ## 简体中文
+
+**原生子菜单整理（实验性）**　在经典菜单中选择桌面上的酷呆桌面、7-Zip 或 WPS 云盘，拖到目标命令旁边，或按 F2 设置名称、分组和位置。保存并确认应用后保持 RightKit 运行，菜单仍由资源管理器显示。已有选中项或无法唯一匹配时会跳过调整。移动后原图标可能不显示。选择「还原动态子菜单」并应用可删除规则。扩展显隐需单独设置。
 
 此预览版未签名。请将 ZIP 完整解压到固定目录，以普通用户身份运行 `RightKit.exe`。在「设置 → 界面语言」中可选择跟随系统、简体中文、繁體中文、English、日本語、Tiếng Việt 或 한국어。
 
@@ -122,6 +126,8 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 
 ## 繁體中文
 
+**原生子選單整理（實驗性）**　在傳統選單中選取桌面上的酷呆桌面、7-Zip 或 WPS 雲端硬碟，拖曳到目標命令旁，或按 F2 設定名稱、群組和位置。儲存並套用後保持 RightKit 執行，選單仍由檔案總管顯示。已有選取項目或無法唯一比對時會略過調整。移動後可能不會顯示原圖示。還原動態子選單並套用即可移除規則。擴充功能的顯示狀態需另外設定。
+
 此預覽版未簽署。請將 ZIP 完整解壓縮至固定資料夾，以一般使用者身分執行 `RightKit.exe`。在「設定 → 介面語言」可選擇跟隨系統、简体中文、繁體中文、English、日本語、Tiếng Việt 或 한국어。
 
 首次使用時，「設定 → 啟用 RightKit 獨立選單」預設為關閉。你可以直接管理「Win 11 第一層」和「傳統選單」。RightKit 會隱藏獨立選單索引標籤、「選單外觀」與接管右鍵的選項，不安裝滑鼠攔截程序，按右鍵時由 Windows 或 StartAllBack 顯示選單。升級時，已開啟的「預設使用 RightKit 選單」會保留。
@@ -179,6 +185,8 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 移動或移除程式前，請先關閉「開機自動啟動」。若曾在傳統選單加入 RightKit 項目，請在「設定」移除該項目並套用變更。最後請完全結束 RightKit。請保留 `%LOCALAPPDATA%\RightKit` 和與 `SendTo` 同層的 `RightKit.SendTo.Backup` 以便復原。隱藏支援的「傳送到」捷徑時只會移動捷徑本身。
 
 ## 日本語
+
+**標準サブメニューの整理（試験機能）**　クラシックメニューでデスクトップの Coodesker、7-Zip、WPS Cloud を選択します。移動先のコマンドの横にドラッグするか、F2 キーで名前、グループ、位置を指定します。保存して適用した後も RightKit を起動しておいてください。表示はエクスプローラーが担当します。項目が選択済みの場合や対象を特定できない場合は変更しません。移動後に元のアイコンが表示されないことがあります。サブメニューを元に戻して適用するとルールが削除されます。拡張機能の表示と非表示は別に設定します。
 
 このプレビュー版は未署名です。ZIP をすべて展開し、フォルダーの保存場所を決めてから、通常のユーザー権限で `RightKit.exe` を実行します。
 

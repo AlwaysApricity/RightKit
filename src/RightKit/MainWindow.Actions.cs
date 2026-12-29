@@ -111,6 +111,7 @@ public sealed partial class MainWindow
     {
         if (!editor.Dirty) return true;
         var draft = editor.Current;
+        bool popupChanges = !editor.Applied.ClassicPopups.SequenceEqual(draft.Layout.ClassicPopups);
         bool committed;
         try { committed = editor.Apply(); }
         catch (Exception error)
@@ -123,13 +124,17 @@ public sealed partial class MainWindow
 
         // A draft counts editing steps, not physical registry values. A
         // net-zero edit has no backup and must not show a success count.
-        if (!committed) ApplyNotice(InfoBarSeverity.Informational, "", T("NothingChanged"));
+        if (popupChanges && !classicPopups.Configure(editor.Applied.ClassicPopups))
+            ApplyNotice(InfoBarSeverity.Warning, lang.AppliedCount(draft.Steps.Count), T("LiveError"));
+        else if (!committed) ApplyNotice(InfoBarSeverity.Informational, "", T("NothingChanged"));
         else
         {
             string message = !prefs.MenuEnabled || draft.Writes.Count != 0 ? T("Applied") :
                 direct != null && prefs.Provider == MenuProvider.Layout ? T("LayoutApplied") : T("LayoutInactive");
             if (draft.Changes.TryGetValue(Coodesker.EntryId, out var change) && Coodesker.IsEntry(change.Before))
                 message = change.After.Hidden ? T("CoodeskerSaved") : T("Applied") + " " + T("CoodeskerNote");
+            if (popupChanges && draft.Layout.ClassicPopups.Count > 0)
+                message = draft.Writes.Count == 0 ? T("LiveSaved") : message + " " + T("LiveSaved");
             ApplyNotice(InfoBarSeverity.Success, lang.AppliedCount(draft.Steps.Count), message);
         }
         return true;
@@ -186,7 +191,7 @@ public sealed partial class MainWindow
         var divider = Rule();
         divider.Background = colors.Divider;
         panel.Children.Add(divider);
-        var name = Text(item.Kind == EntryKind.Separator ? T("Separator") : item.Name, 16, true, colors.Text, true);
+        var name = Text(item.Kind == EntryKind.Separator ? T("Separator") : ProviderNames.Title(item, lang), 16, true, colors.Text, true);
         var title = new Grid { ColumnSpacing = 12 };
         title.ColumnDefinitions.Add(new() { Width = new(28) });
         title.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
@@ -219,6 +224,24 @@ public sealed partial class MainWindow
             panel.Children.Add(InspectorNote(colors, T(item.Kind == EntryKind.OpenWith ? "OpenWithWarning" : "Shared"), true));
         }
         Info("Locations", lang.JoinList(item.Locations.Select(T)));
+        if (ProviderNames.RelatedQuery(item) is { Length: > 0 } product)
+        {
+            var related = Btn("RelatedMenus", () =>
+            {
+                findSurface = 0;
+                findSelection = null;
+                findFilter = MenuFilter.All;
+                findQuery = product;
+                Navigate("FindMenus");
+            }, "\uE721");
+            related.HorizontalAlignment = HorizontalAlignment.Stretch;
+            AutomationProperties.SetAutomationId(related, "Inspector.RelatedMenus");
+            panel.Children.Add(related);
+        }
+        if (ClassicPopupRule.Supports(item) && !item.Hidden)
+            PopupControls(panel, item, colors);
+        if (item.CommandStateHandler.Length != 0)
+            panel.Children.Add(InspectorNote(colors, T("LiveStateHint")));
         if (Coodesker.IsEntry(item))
         {
             bool supported = item.Can(Capability.Hide);
@@ -265,11 +288,13 @@ public sealed partial class MainWindow
             panel.Children.Add(toggle);
             if (key == "DeleteEntry") panel.Children.Add(Text(T("RemoveHint"), 13, false, colors.Secondary, true));
         }
-        if (item.Caps == Capability.None && !item.IsCustom)
+        if (item.ExternalDisabled)
+            panel.Children.Add(InspectorNote(colors, T("ExternalDisabled")));
+        else if (item.Caps == Capability.None && !item.IsCustom)
             panel.Children.Add(Text(T("Locked"), 14, false, colors.Secondary, true));
         if (item.Can(Capability.Rename) || item.Can(Capability.Edit))
         {
-            var edit = Btn(item.Kind is EntryKind.Static or EntryKind.Native ? "Rename" : "Edit",
+            var edit = Btn(item.Kind is EntryKind.Static or EntryKind.Native || item.CommandStateHandler.Length != 0 ? "Rename" : "Edit",
                 () => EditDialog(item, false), "\uE70F", native?.Submenu != true);
             edit.HorizontalAlignment = HorizontalAlignment.Stretch;
             panel.Children.Add(edit);
@@ -317,14 +342,14 @@ public sealed partial class MainWindow
                     panel.Children.Add(Text(T(prefs.MenuEnabled ? "SharedCopy" : "CustomHint"), 13, false, colors.Secondary, true));
                 panel.Children.Add(Btn("CopyClassic", () => EditDialog(copy, true, item), "\uE8F4"));
             }
-            if (prefs.MenuEnabled)
+            if (prefs.MenuEnabled && item.CommandStateHandler.Length == 0)
             {
                 if (editor.Imported(item, Surface.RightKit) is { } shortcut)
                     panel.Children.Add(Btn("AlreadyManaged", () => Locate(shortcut), "\uE8C8"));
                 else panel.Children.Add(Btn("Import", () => EditDialog(copy with { Surface = Surface.RightKit }, true, item), "\uE8C8"));
             }
         }
-        else if (prefs.MenuEnabled && item.Kind == EntryKind.Packaged)
+        else if (prefs.MenuEnabled && item.Kind == EntryKind.Packaged && !item.ExternalDisabled)
         {
             if (editor.Imported(item, Surface.RightKit) is { } previous)
                 panel.Children.Add(Btn("AlreadyManaged", () => Locate(previous), "\uE8C8"));
@@ -392,6 +417,7 @@ public sealed partial class MainWindow
 
     private async void EditDialog(MenuEntry item, bool adding, MenuEntry? source = null)
     {
+        if (!adding && ClassicPopupRule.Supports(item)) { EditPopup(item); return; }
         if (busy || !prefs.MenuEnabled && item.Surface == Surface.RightKit) return;
         busy = true;
         try
@@ -427,7 +453,8 @@ public sealed partial class MainWindow
                 field.ColumnSpacing = 8;
                 panel.Children.Add(field);
             }
-            if (item.Kind == EntryKind.Custom)
+            if (item.CommandStateHandler.Length != 0) panel.Children.Add(DialogText(T("LiveStateHint"), color: Muted));
+            else if (item.Kind == EntryKind.Custom)
             {
                 FileField(file, true);
                 var arguments = Stack(spacing: 4);
@@ -477,7 +504,9 @@ public sealed partial class MainWindow
                         Name = name.Text.Trim(), Icon = icon.Text.Trim(), Program = file.Text.Trim().Trim('"'),
                         Arguments = args.Text.Trim(), ParentId = parent?.SelectedIndex > 0 ? groups[parent.SelectedIndex - 1].Id : ""
                     };
-                    if (updated.Kind == EntryKind.Custom)
+                    if (updated.CommandStateHandler.Length != 0)
+                        updated = item with { Name = updated.Name, ParentId = updated.ParentId };
+                    else if (updated.Kind == EntryKind.Custom)
                     {
                         if (!Launcher.SafeProgram(updated.Program)) throw new ArgumentException();
                         if (updated.Surface == Surface.RightKit)
@@ -493,7 +522,8 @@ public sealed partial class MainWindow
                 {
                     e.Cancel = true;
                     bool missingName = string.IsNullOrWhiteSpace(name.Text);
-                    bool invalidFile = item.Kind == EntryKind.Custom && !Launcher.SafeProgram(file.Text.Trim().Trim('"'));
+                    bool invalidFile = item.Kind == EntryKind.Custom && item.CommandStateHandler.Length == 0 &&
+                        !Launcher.SafeProgram(file.Text.Trim().Trim('"'));
                     error.Text = T(missingName ? "NameRequired" : invalidFile ? "ProgramRequired" :
                         ex is ArgumentException ? "BadInput" : "Conflict");
                     error.Visibility = Visibility.Visible;

@@ -14,6 +14,8 @@ public static class ClassicTests
         InputValidation();
         CopyCommand();
         SpecialMenus();
+        ExternallyDisabledHandlers();
+        DriverHandlers();
     }
 
     private static void Check(bool ok, string label)
@@ -170,5 +172,86 @@ public static class ClassicTests
         Check(change == new RegistryEdit(@"Software\Classes\Applications\example.exe", "NoOpenWith", ""),
             "OpenWith never changes the UserChoice association");
         Check(ClassicMenus.Scan(Scene.OpenWith, @".txt\bad").Count == 0, "invalid extension");
+    }
+
+    private static void ExternallyDisabledHandlers()
+    {
+        const string key = "Adobe.Acrobat.ContextMenu";
+        const string marker = "{A6595CD1-BF77-430A-A452-18696685F7C7-}";
+        const string server = @"C:\Apps\Acrobat DC\Acrobat Elements\ContextMenuShim64.dll";
+        const string source = @"HKLM\Software\Classes\*\shellex\ContextMenuHandlers\" + key;
+        Check(ClassicMenus.TryDisabledHandler(key.ToLowerInvariant(), marker.ToLowerInvariant(), out var id),
+            "exact external marker is case insensitive");
+        Check(ClassicMenus.TryDisabledHandler("AccExt", "{2A118EB5-5797-4F5E-8B3D-F4ECBA3C98E4-}", out var sync) &&
+            ClassicMenus.DescribeDisabledHandler(sync,
+                @"C:\Apps\Adobe\CoreSyncExtension\CoreSync_x64.dll", source, Scene.File, "", []) is
+                { ExternalDisabled: true, Hidden: true, Caps: Capability.None }, "CoreSync registration");
+        foreach (var bad in new[] { id.ToString("B"), marker + " ", " " + marker, marker[..^1],
+            marker.Replace("-}", "--}"), marker.Replace("-", ""), "{00000000-0000-0000-0000-000000000000-}",
+            "{E2BF9676-5F8F-435C-97EB-11607A5BEDF7-}", "{23170F69-40C1-278A-1000-000100020000-}" })
+            Check(!ClassicMenus.TryDisabledHandler(key, bad, out _), "unknown or malformed marker rejected");
+        Check(!ClassicMenus.TryDisabledHandler("AccExt", marker, out _) &&
+            !ClassicMenus.TryDisabledHandler("Unknown", marker, out _), "conflicting provider ignored");
+        foreach (var bad in new[] { "", @"\\server\Acrobat Elements\ContextMenuShim64.dll",
+            @"C:\Apps\..\Acrobat Elements\ContextMenuShim64.dll", @"C:\Other\ContextMenuShim64.dll",
+            server + ".bak", @"C:\Apps\Adobe\CoreSyncExtension\CoreSync_x64.dll" })
+            Check(ClassicMenus.DescribeDisabledHandler(id, bad, source, Scene.File, "", []) == null,
+                "unconfirmed provider ignored");
+        var row = ClassicMenus.DescribeDisabledHandler(id, server, source, Scene.File, "", [nameof(Scene.File)])!;
+        Check(row is { ExternalDisabled: true, Hidden: true, Caps: Capability.None, Clsid: "", Name: "Adobe Acrobat" }
+            && row.Source == source && row.Kind == EntryKind.Handler, "read-only hidden provider");
+        Check(Editor.VisibilityKey(row) == row.Id && !ClassicPopupRule.Supports(row) &&
+            !Editor.CanBatchVisibility(row) && !ClassicMenus.TryCopyCommand(row, out _), "no shared visibility or commands");
+        Check(MenuSearch.Find([row], "Adobe", filter: MenuFilter.Hidden).Length == 1 &&
+            MenuSearch.Find([row], "Adobe", filter: MenuFilter.Editable).Length == 0, "discoverable only as locked");
+        Invalid(() => ModernMenus.PlanBlock(row, false));
+        Invalid(() => ClassicMenus.Plan(row, row with { Hidden = false }));
+    }
+
+    private static void DriverHandlers()
+    {
+        const string panel = "{3D1975AF-48C6-4F8E-A182-BE0E08FA86A9}";
+        const string app = "{A929C4CE-FD36-4270-B4F5-34ECAC5BD63C}";
+        const string gl = "{E97DEC16-A50D-49BB-AE24-CF682282E08D}";
+        var package = Path.Combine(Environment.SystemDirectory, @"DriverStore\FileRepository\nvlti.inf_amd64_0123456789abcdef");
+        var shell = Path.Combine(package, "nvshext.dll");
+        var graphics = Path.Combine(package, "nv3dappshext.dll");
+        Check(ClassicMenus.HandlerLibraryAllowed(panel, shell) &&
+            ClassicMenus.HandlerLibraryAllowed(app, graphics) &&
+            ClassicMenus.HandlerLibraryAllowed(gl, graphics.ToUpperInvariant()), "NVIDIA driver bindings");
+        Check(!ClassicMenus.HandlerLibraryAllowed(panel, graphics) && !ClassicMenus.HandlerLibraryAllowed(gl, shell) &&
+            !ClassicMenus.HandlerLibraryAllowed(Guid.NewGuid().ToString("B"), graphics), "no interchangeable driver IDs");
+        foreach (var bad in new[] { @"C:\Apps\nvshext.dll", shell + ".bak", shell.Replace("nvlti", "other"),
+            shell.Replace("amd64", "x86"), shell.Replace("01234567", "XYZ"), shell.Replace("nvlti", @"..\nvlti"),
+            shell.Replace("nvshext", @"Extra\nvshext"), shell.Replace("FileRepository", "FileRepository2") })
+            Check(!ClassicMenus.HandlerLibraryAllowed(panel, bad), "invalid driver binding");
+        foreach (var id in new[] { "{FFE2A43C-56B9-4BF5-9A79-CC6D4285608A}", "{2206CDB2-19C1-11D1-89E0-00C04FD7A829}" })
+        {
+            Check(!ClassicMenus.HandlerLibraryAllowed(id, @"C:\Apps\menu.dll"), "protected class outside Windows");
+            Invalid(() => ModernMenus.PlanBlock(new MenuEntry
+            {
+                Id = "handler:" + id, Name = "System", Kind = EntryKind.Handler, Caps = Capability.Block,
+                Clsid = id.ToLowerInvariant(), Icon = @"C:\Apps\menu.dll"
+            }, true));
+        }
+        var fake = new MenuEntry
+        {
+            Id = "handler:" + panel, Clsid = panel, Name = "NVIDIA", Icon = shell,
+            Kind = EntryKind.Handler, Caps = Capability.Block, Scene = Scene.Desktop,
+            Source = @"HKCU\Software\Classes\Directory\Background\shellex\ContextMenuHandlers\NvCplDesktopContext"
+        };
+        Invalid(() => ModernMenus.PlanBlock(fake, true));
+        Invalid(() => ClassicMenus.Verify(new(fake, fake with { Hidden = true }), false));
+        Invalid(() => ClassicMenus.Verify(new(fake, fake with { Hidden = true }), true));
+
+        // Also check real registrations when installed. Plan in memory only.
+        foreach (var row in ClassicMenus.Scan(Scene.Desktop, "").Concat(ClassicMenus.Scan(Scene.Extension, ".exe"))
+                     .Where(r => r.Clsid is panel or app or gl && r.Can(Capability.Block)))
+        {
+            var edit = ModernMenus.PlanBlock(row, !row.Hidden).Single();
+            Check(edit.Path == UserMenuRegistry.Blocked && edit.Name == row.Clsid &&
+                edit.Value == (row.Hidden ? null : ""), "single current-user block edit");
+            Invalid(() => ModernMenus.PlanBlock(row with { Icon = @"C:\Apps\nvshext.dll" }, !row.Hidden));
+        }
     }
 }

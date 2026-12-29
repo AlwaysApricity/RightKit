@@ -62,6 +62,7 @@ public sealed record Layout
     public bool InheritNative { get; init; } = true;
     public List<NativeRule> NativeRules { get; init; } = [];
     public List<NativeOrder> NativeOrder { get; init; } = [];
+    public List<ClassicPopupRule> ClassicPopups { get; init; } = [];
     public string Launcher { get; init; } = "";
 
     public static Layout Parse(string json)
@@ -69,8 +70,9 @@ public sealed record Layout
         if (string.IsNullOrEmpty(json)) return new();
         var layout = ReadSavedLayout(json);
         if (layout is not { Version: 1, Style: not null, Items: not null, NativeRules: not null, NativeOrder: not null } ||
+            !ClassicPopupRule.ValidSet(layout.ClassicPopups) ||
             layout.Items.Any(row => row == null || row.Kind is EntryKind.Native or EntryKind.External ||
-                row.Id == Coodesker.EntryId))
+                row.Id == Coodesker.EntryId || !ClassicMenus.ValidStateBinding(row)))
             throw new InvalidDataException("Layout");
         NativeLayout.Validate(layout);
         return layout with { Style = layout.Style.Sanitized() };
@@ -224,6 +226,7 @@ public sealed class Editor
 
     public MenuEntry Preview(MenuEntry item)
     {
+        if (item.ExternalDisabled) return item;
         if (!Current.Changes.TryGetValue(VisibilityKey(item), out var pair)) return item;
         return pair.Before.Can(Capability.Block) || pair.Before.Kind == EntryKind.External
             ? item with { Hidden = pair.After.Hidden }
@@ -235,6 +238,10 @@ public sealed class Editor
         if (before.Id != after.Id || before.Kind != after.Kind || before.Surface != after.Surface)
             throw new ArgumentException(nameof(after));
         if (before == after) return;
+        if (before.CommandStateHandler != after.CommandStateHandler ||
+            before.CommandStateHandler != "" && after != (before with
+                { Name = after.Name, Hidden = after.Hidden, ParentId = before.IsCustom ? after.ParentId : before.ParentId }))
+            throw new InvalidOperationException(nameof(Capability));
         if (before.Kind == EntryKind.External && (!Coodesker.IsEntry(before) || !before.Can(Capability.Hide) ||
             after != (before with { Hidden = after.Hidden })))
             throw new InvalidOperationException(nameof(Capability));
@@ -244,6 +251,8 @@ public sealed class Editor
             {
                 var index = items.FindIndex(i => i.Id == before.Id);
                 if (index < 0) throw new InvalidOperationException("Missing");
+                if (items[index].CommandStateHandler != after.CommandStateHandler)
+                    throw new InvalidOperationException(nameof(Capability));
                 items[index] = after;
             }, new(action, after.Kind == EntryKind.Native && before.Name == after.Name ? "" : after.Name, after.Scene));
             return;
@@ -294,6 +303,21 @@ public sealed class Editor
         Stage(Current with { Layout = Current.Layout with { Style = style } }, new("Appearance", "", null));
     }
 
+    public void ArrangePopup(MenuEntry entry, ClassicPopupRule rule)
+    {
+        if (!ClassicPopupRule.Supports(entry) || rule.Provider != entry.Id || !rule.Valid)
+            throw new ArgumentException(nameof(rule));
+        var prior = Current.Layout.ClassicPopups.FirstOrDefault(r => r.Provider == entry.Id);
+        if (prior == rule || prior == null && rule.Original) return;
+        var rules = Current.Layout.ClassicPopups.Where(r => r.Provider != entry.Id).ToList();
+        if (!rule.Original) rules.Add(rule);
+        rules.Sort((a, b) => string.CompareOrdinal(a.Provider, b.Provider));
+        var layout = Current.Layout with { ClassicPopups = rules };
+        Push(Current with { Layout = layout }, new(rule.Original ? "LiveReset" : "LiveEdit",
+            string.Join(" › ", new[] { rule.Group, rule.Name.Length > 0 ? rule.Name : entry.Name }
+                .Where(s => s.Length > 0)), entry.Scene));
+    }
+
     public void ImportPortable(PortableLayout backup)
     {
         var layout = backup.Merge(Current.Layout);
@@ -331,6 +355,7 @@ public sealed class Editor
     {
         copy = null!;
         if (destination is not (Surface.Classic or Surface.RightKit)) return false;
+        if (source.CommandStateHandler != "" && destination != Surface.Classic) return false;
         if (hideOriginals && (destination != Surface.Classic || source.Hidden ||
             !ClassicMenus.SingleLocation(source))) return false;
         return ClassicMenus.TryCopyCommand(source, out copy);
@@ -434,7 +459,7 @@ public sealed class Editor
             : NativeLayout.Merge(layout, scope, native).ToList();
         mutate(items);
         if (items.Any(i => !i.IsCustom || i.Id.Length == 0 || Scope.Of(i) != scope ||
-            i.Kind != EntryKind.Native && !NativeLayout.ValidItem(i) ||
+            i.Kind != EntryKind.Native && (!NativeLayout.ValidItem(i) || !ClassicMenus.ValidStateBinding(i)) ||
             (i.ParentId != "" && (i.Kind == EntryKind.Group || !items.Any(p => p.Id == i.ParentId && p.Kind == EntryKind.Group)))))
             throw new InvalidOperationException("Invalid group");
         if (items.Where(i => i.OriginId.Length != 0).GroupBy(i => i.OriginId, StringComparer.OrdinalIgnoreCase)
@@ -499,6 +524,7 @@ public sealed class Editor
         // Moving a row away and back can create different List instances.
         // Do not turn that into an edit to a legacy or empty layout file.
         if (updated != originalJson && updated == JsonSerializer.Serialize(applied)) updated = originalJson;
+        ClassicMenus.VerifyStateBindings(Current, false);
         foreach (var pair in Current.Changes.Values)
         {
             // A packaged class may have been upgraded or removed while the
@@ -509,6 +535,7 @@ public sealed class Editor
         bool committed = store.Apply(JsonSerializer.Serialize(Current.Steps), originalJson, updated, Current.Writes, () =>
         {
             foreach (var pair in Current.Changes.Values) ClassicMenus.Verify(pair, true);
+            ClassicMenus.VerifyStateBindings(Current, true);
         });
         Reload();
         return committed;

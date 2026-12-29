@@ -18,6 +18,7 @@ public sealed partial class MainWindow : Window
     private readonly TransactionStore store;
     private readonly Editor editor;
     private readonly MenuInventory inventory = new();
+    private readonly ClassicPopupSession classicPopups = new();
     private CancellationTokenSource? pageRead;
     private readonly Preferences prefs;
     private Language lang;
@@ -50,6 +51,7 @@ public sealed partial class MainWindow : Window
         if (prefs.MenuEnabled && prefs.Provider == MenuProvider.Layout && prefs.DefaultDirect)
             navigation.Open(Scene.Folder, Surface.RightKit);
         InitializeComponent();
+        if (!classicPopups.Configure(editor.Applied.ClassicPopups)) Alert(T("LiveError"), true);
         Root.Language = lang.Culture.Name;
         Workspace.CornerRadius = new(PanelCorners.TopLeft, 0, 0, 0);
         ExtendsContentIntoTitleBar = true;
@@ -71,6 +73,8 @@ public sealed partial class MainWindow : Window
         Root.Loaded += (_, _) => { Navigate(screen); Detect(); };
         Activated += (_, args) =>
         {
+            if (args.WindowActivationState != WindowActivationState.Deactivated && !closing)
+                RefreshPopupStatus();
             // Windows may change the startup permission while Settings is open.
             if (args.WindowActivationState != WindowActivationState.Deactivated &&
                 Root.IsLoaded && !closing && !busy && screen == "Settings" && ReadLoginStatus() != displayedLogin)
@@ -80,6 +84,7 @@ public sealed partial class MainWindow : Window
         {
             closing = true;
             CancelRead();
+            classicPopups.Dispose();
             StopDirect();
             tray?.Dispose();
             tray = null;
@@ -117,7 +122,8 @@ public sealed partial class MainWindow : Window
         });
         Shortcut(VirtualKey.F2, false, () =>
         {
-            if (screen == "Editor" && FindSelected() is { } entry && entry.Can(Capability.Rename))
+            if (screen == "Editor" && FindSelected() is { } entry &&
+                (entry.Can(Capability.Rename) || ClassicPopupRule.Supports(entry)))
                 EditDialog(entry, false);
         });
         Shortcut(VirtualKey.Escape, false, () =>
@@ -175,6 +181,7 @@ public sealed partial class MainWindow : Window
         inventory.Invalidate();
         Notice.IsOpen = false;
         if (!editor.Dirty) Attempt(editor.Reload);
+        classicPopups.Configure(editor.Applied.ClassicPopups, refresh: true);
         Navigate(screen);
         Detect();
     }

@@ -19,6 +19,7 @@ public static class OrderingTests
             BatchVisibility(store);
             ClassicBatch(store, registry);
             DestinationChecks(store);
+            StatefulClassic(store, registry);
             Independent(store, registry);
         }
         finally { directory.Delete(recursive: true); }
@@ -281,6 +282,95 @@ public static class OrderingTests
         Reject(() => editor.ImportCommands([Verb("Wildcard", "*", Scene.File)], Surface.Classic, true));
         Check(editor.CanImport(shared, Surface.Classic, false) && !editor.CanImport(shared, Surface.Classic, true),
             "shared verbs can only be copied");
+    }
+
+    private static void StatefulClassic(TransactionStore store, FixtureRegistry registry)
+    {
+        const string handler = "{87D83265-289B-446D-A5F9-E4B9DA83A875}";
+        string directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Oink");
+        string icon = $"\"{directory}\\OinkPasteMenu.dll\",-101";
+        MenuEntry Source(Scene scene, string root, string token)
+        {
+            var relative = $@"{root}\shell\OinkPasteAsFile";
+            return new()
+            {
+                Id = "classic:" + relative, Name = "粘贴为文件", Scene = scene, Kind = EntryKind.Static,
+                Source = @"HKCU\Software\Classes\" + relative, CommandStateHandler = handler, Icon = icon,
+                Command = $"\"{directory}\\oink.exe\" --paste-as-file \"{token}\"",
+                Caps = Capability.Hide | Capability.Rename,
+                Locations = scene == Scene.Folder ? ["Folder"] : ["Desktop", "Background"]
+            };
+        }
+        void Invalid(Action attempt)
+        {
+            try { attempt(); }
+            catch (Exception e) when (e is ArgumentException or InvalidOperationException or InvalidDataException) { return; }
+            throw new Exception("Unexpectedly accepted a modified command state binding.");
+        }
+        var editor = new Editor(store);
+        foreach (var source in new[]
+        {
+            Source(Scene.Desktop, @"Directory\Background", @"%V\."),
+            Source(Scene.Background, @"Directory\Background", @"%V\."),
+            Source(Scene.File, "*", "%1")
+        })
+        {
+            Check(!editor.CanImport(source, Surface.Classic, true) &&
+                !editor.CanImport(source, Surface.RightKit, false), "shared and independent restrictions");
+            var clone = editor.ImportCommands([source], Surface.Classic, false).Single();
+            var writes = editor.Current.Writes;
+            Check(writes.Single(w => w.Name == "CommandStateHandler").Value == handler &&
+                writes.Single(w => w.Path.EndsWith(@"\command")).Value == source.Command &&
+                writes.Single(w => w.Name == "Icon").Value == icon &&
+                writes.Any(w => w.Name == "MultiSelectModel") == (source.Scene == Scene.File) &&
+                !writes.Any(w => w.Name == "LegacyDisable"), "copy with original availability and command");
+            Invalid(() => editor.Update(clone, clone with { Arguments = "{path}" }, "Edit"));
+            Invalid(() => editor.Update(clone, clone with { CommandStateHandler = "" }, "Edit"));
+            Invalid(() => editor.Add(clone with { Surface = Surface.RightKit }));
+            editor.Discard();
+        }
+        var original = Source(Scene.Folder, "Directory", @"%1\.");
+        var renamed = original with { Name = "Paste & save" };
+        Check(ClassicMenus.Plan(original, renamed).Single() is { Name: "MUIVerb", Value: "Paste && save" },
+            "renaming the source never rewrites the handler");
+        foreach (var bad in new[]
+        {
+            original with { CommandStateHandler = "" }, original with { CommandStateHandler = Guid.NewGuid().ToString("B") },
+            original with { Command = original.Command + " --other" }, original with { Icon = "" }
+        })
+        {
+            Check(!ClassicMenus.TryCopyCommand(bad, out _), "reject stripped or altered state");
+            Invalid(() => ClassicMenus.VerifyEffective(new(original, renamed), false, bad));
+        }
+        var group = Managed("Tools", EntryKind.Group);
+        var other = Managed("Editor") with { ParentId = group.Id };
+        editor.Add(group);
+        editor.Add(other);
+        var item = editor.ImportCommands([original], Surface.Classic, true).Single();
+        editor.Move(item, group.Id, other.Id);
+        var moved = editor.Imported(original, Surface.Classic)!;
+        editor.Update(moved, moved with { Name = "Paste" }, "Rename");
+        var draft = editor.Current;
+        var key = draft.Writes.Single(w => w.Name == "CommandStateHandler").Path;
+        Check(key.Contains(group.Id + @"\shell\RightKit.00000.") && key.EndsWith(item.Id) &&
+            draft.Writes.Single(w => w.Name == "LegacyDisable").Path.EndsWith(@"\shell\OinkPasteAsFile") &&
+            draft.Writes.Single(w => w.Path == key && w.Name == "MUIVerb").Value == "Paste",
+            "ordered child retains handler, only verified single-location source is hidden");
+        Invalid(() => ClassicMenus.PlanCustom(Scene.Folder, "", [], [item with { CommandStateHandler = "" }]));
+        Invalid(() => ClassicMenus.PlanCustom(Scene.Folder, "", [], [item with { CommandStateHandler = Guid.NewGuid().ToString("B") }]));
+        Invalid(() => Layout.Parse(JsonSerializer.Serialize(new Layout { Items = [item with { Program = "other.exe" }] })));
+        store.Apply("fixture", "", JsonSerializer.Serialize(draft.Layout), draft.Writes);
+        var restored = new Editor(store);
+        var child = restored.Imported(original, Surface.Classic)!;
+        Check(child.CommandStateHandler == handler && child.Name == "Paste" && child.ParentId == group.Id,
+            "persistent state binding after reload");
+        restored.Update(child, child with { Hidden = true }, "Hide");
+        Check(restored.Current.Writes.Any(w => w.Path == key && w.Name == "CommandStateHandler" &&
+            w.Value == null && w.Expected?.Value == handler), "remove only our state handler when hiding");
+        restored.Undo();
+        Check(!restored.Dirty, "undo staged hide");
+        store.Undo(store.History().First().Id);
+        Check(registry.Values.Count == 0 && store.ReadLayout().Length == 0, "undo stateful copy and source overlay");
     }
 
     private static void Independent(TransactionStore store, FixtureRegistry registry)

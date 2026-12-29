@@ -61,7 +61,28 @@
   <data name="Block" xml:space="preserve"><value>Tắt toàn bộ tiện ích</value></data>
   <data name="Unblock" xml:space="preserve"><value>Bật toàn bộ tiện ích</value></data>
   <data name="External" xml:space="preserve"><value>Mục động của ứng dụng</value></data>
-  <data name="CoodeskerHelp" xml:space="preserve"><value>Giữ Shift và nhấp chuột phải trên màn hình nền để tạm hiển thị mục này. Coodesker thêm mục khi menu mở nên không thể di chuyển, nhóm hoặc đổi tên mục này.</value></data>
+  <data name="ExternalDisabled" xml:space="preserve"><value>Một công cụ khác đã tắt mục menu này. Hãy dùng công cụ đó để bật lại.</value></data>
+  <data name="CoodeskerHelp" xml:space="preserve"><value>Coodesker thêm mục này khi menu mở. Nếu mục này bị ẩn, hãy giữ Shift và nhấp chuột phải vào chỗ trống trên màn hình nền để tạm hiển thị.</value></data>
+  <data name="LiveEdit" xml:space="preserve"><value>Sắp xếp menu con động</value></data>
+  <data name="LiveHint" xml:space="preserve"><value>Quy tắc chỉ có hiệu lực khi RightKit đang chạy. File Explorer vẫn hiển thị menu gốc. Nếu không nhận diện được menu con, RightKit sẽ giữ nguyên menu. Tên quá dài có thể bị cắt bớt.</value></data>
+  <data name="WpsCloud" xml:space="preserve"><value>WPS Cloud</value></data>
+  <data name="LiveAll" xml:space="preserve"><value>Quy tắc này áp dụng cho mọi menu con {0} phù hợp trong các menu cổ điển của File Explorer.</value></data>
+  <data name="LiveOrder" xml:space="preserve"><value>Vị trí hiển thị</value></data>
+  <data name="LiveOriginal" xml:space="preserve"><value>Giữ nguyên vị trí</value></data>
+  <data name="LiveFirst" xml:space="preserve"><value>Đầu tiên</value></data>
+  <data name="LiveLast" xml:space="preserve"><value>Cuối cùng</value></data>
+  <data name="LiveGroup" xml:space="preserve"><value>Tên nhóm (để trống để bỏ nhóm)</value></data>
+  <data name="LiveBefore" xml:space="preserve"><value>Trước “{0}”</value></data>
+  <data name="LiveAfter" xml:space="preserve"><value>Sau “{0}”</value></data>
+  <data name="LiveDrop" xml:space="preserve"><value>Thả vào đây để tạo nhóm cho menu con động</value></data>
+  <data name="LiveReset" xml:space="preserve"><value>Khôi phục menu con động</value></data>
+  <data name="LiveSaved" xml:space="preserve"><value>Đã lưu quy tắc. Hãy để RightKit tiếp tục chạy để áp dụng quy tắc vào lần tới khi bạn mở menu cổ điển phù hợp.</value></data>
+  <data name="LiveError" xml:space="preserve"><value>Không thể bật tính năng sắp xếp menu động. Menu hệ thống vẫn giữ nguyên. Hãy khởi động lại RightKit.</value></data>
+  <data name="LiveStatus" xml:space="preserve"><value>Menu con động gốc</value></data>
+  <data name="LiveCheck" xml:space="preserve"><value>Chưa phát hiện menu phù hợp</value></data>
+  <data name="LiveMatched" xml:space="preserve"><value>Lần kiểm tra gần nhất đã tìm thấy menu gốc phù hợp</value></data>
+  <data name="LiveSkipped" xml:space="preserve"><value>Không thể điều chỉnh an toàn nên RightKit đã giữ nguyên menu gốc.</value></data>
+  <data name="LiveStateHint" xml:space="preserve"><value>Ứng dụng gốc quyết định những lệnh nào có thể sử dụng. Bạn không thể thay đổi chương trình hay tham số.</value></data>
   <data name="CoodeskerGuide" xml:space="preserve"><value>Giữ Shift và nhấp chuột phải vào chỗ trống trên màn hình nền. Vào Coodesker → Trung tâm cài đặt → Cài đặt nâng cao rồi bật hoặc tắt “Hiển thị Coodesker trong menu chuột phải trên màn hình nền”. Thả Shift và nhấp chuột phải lần nữa để kiểm tra.</value></data>
   <data name="CoodeskerGuideButton" xml:space="preserve"><value>Xem các bước</value></data>
   <data name="CoodeskerVisibility" xml:space="preserve"><value>Hiển thị Coodesker trong menu chuột phải trên màn hình nền</value></data>
@@ -304,6 +325,7 @@
   <data name="NativeFollowsClassic" xml:space="preserve"><value>Cửa sổ này dùng menu cổ điển. RightKit không thể buộc cửa sổ này mở menu Windows 11. Sau khi đổi cài đặt của Windows hoặc StartAllBack, hãy mở cửa sổ File Explorer mới rồi thử lại.</value></data>
   <data name="FindMenus" xml:space="preserve"><value>Tìm menu</value></data>
   <data name="FindHint" xml:space="preserve"><value>Tìm ứng dụng, đường dẫn, vị trí hoặc CLSID</value></data>
+  <data name="RelatedMenus" xml:space="preserve"><value>Tìm các menu khác của ứng dụng này</value></data>
   <data name="LocateTarget" xml:space="preserve"><value>Tìm theo tệp</value></data>
   <data name="TargetInput" xml:space="preserve"><value>Phần mở rộng hoặc đường dẫn cục bộ</value></data>
   <data name="TargetHint" xml:space="preserve"><value>Nhập phần mở rộng, dán đường dẫn hoặc chọn tệp. RightKit chỉ kiểm tra loại tệp mà không mở tệp.</value></data>

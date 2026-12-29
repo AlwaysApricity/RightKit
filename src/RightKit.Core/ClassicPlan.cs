@@ -17,7 +17,8 @@ public static partial class ClassicMenus
         if (original.Id != updated.Id || original.Kind != updated.Kind ||
             original.Surface != Surface.Classic || updated.Surface != original.Surface ||
             original.Scene != updated.Scene || original.Source != updated.Source ||
-            original.Command != updated.Command || original.Extension != updated.Extension)
+            original.Command != updated.Command || original.Extension != updated.Extension ||
+            original.CommandStateHandler != updated.CommandStateHandler)
             throw new ArgumentException(nameof(updated));
 
         if ((original.Hidden != updated.Hidden && !original.Can(Capability.Hide)) ||
@@ -30,6 +31,9 @@ public static partial class ClassicMenus
 
         if (!StaticRegistration(original, out var relative, out _))
             throw new ArgumentException(nameof(original));
+        if ((original.CommandStateHandler != "" || IsOinkId(original.Id)) &&
+            (!IsOinkSource(original) || updated != (original with { Hidden = updated.Hidden, Name = updated.Name })))
+            throw new InvalidOperationException(nameof(Capability));
 
         var path = Classes + relative;
         var edits = new List<RegistryEdit>();
@@ -80,6 +84,7 @@ public static partial class ClassicMenus
         command = null!;
         if (!StaticRegistration(source, out _, out _) || !SupportsCustom(source.Scene)
             || !source.Can(Capability.Hide) || source.Clsid.Length != 0 || source.Command.Length > 32000) return false;
+        if (source.CommandStateHandler != "" || IsOinkId(source.Id)) return TryCopyOink(source, out command);
         var match = Regex.Match(source.Command.Trim(), "^\\s*(?:\"([^\"]+)\"|(\\S+))\\s+(.+)$");
         if (!match.Success) return false;
         string program = Environment.ExpandEnvironmentVariables(
@@ -159,7 +164,7 @@ public static partial class ClassicMenus
         var ids = new HashSet<string>(IgnoreCase);
         foreach (var row in items)
         {
-            if (!row.IsCustom || row.Surface != Surface.Classic || row.Scene != scene
+            if (!row.IsCustom || row.Surface != Surface.Classic || row.Scene != scene || !ValidStateBinding(row)
                 || !Guid.TryParseExact(row.Id, "N", out _) || !ids.Add(row.Id)
                 || (row.ParentId.Length != 0 && (row.Kind == EntryKind.Group ||
                     !items.Any(parent => parent.Id == row.ParentId && parent.Kind == EntryKind.Group))))
@@ -196,6 +201,11 @@ public static partial class ClassicMenus
                 var key = $@"{path}\RightKit.{index++:D5}.{row.Id.ToLowerInvariant()}";
                 previousPath = key;
                 Add(new(key, "MUIVerb", Label(row.Name)));
+                if (row.CommandStateHandler != "")
+                {
+                    AppendOink(row, key, Add);
+                    continue;
+                }
                 if (IconValue(row.Icon) is string icon) Add(new(key, "Icon", icon));
                 if (row.Kind == EntryKind.Group)
                 {

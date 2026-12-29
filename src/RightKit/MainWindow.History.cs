@@ -52,6 +52,12 @@ public sealed partial class MainWindow
             summary.Children.Add(HistoryNote(T("OpenWithWarning"), true));
         if (draft.Changes.Values.Any(p => Coodesker.IsEntry(p.Before)))
             summary.Children.Add(HistoryNote(T("CoodeskerNote"), false));
+        if (!draft.Layout.ClassicPopups.SequenceEqual(editor.Applied.ClassicPopups))
+        {
+            summary.Children.Add(HistoryNote(T("LiveHint"), false));
+            foreach (var rule in draft.Layout.ClassicPopups.Except(editor.Applied.ClassicPopups))
+                summary.Children.Add(Text(PopupDescription(rule), 14, true, Teal, true));
+        }
         if (draft.Layout.Style != editor.Applied.Style)
         {
             var style = draft.Layout.Style;
@@ -380,10 +386,12 @@ public sealed partial class MainWindow
             // Even a partial multi-batch undo must refresh the live layout and history.
             inventory.Invalidate();
             editor.Reload();
+            bool active = classicPopups.Configure(editor.Applied.ClassicPopups);
             historySelection = lastAttempt;
             ResetSelection();
             Navigate("History");
             if (problem != null) Fail(problem);
+            else if (!active) Alert(T("LiveError"), true);
             else Alert(T("Applied"));
         }
         catch (Exception e) { Fail(e); }

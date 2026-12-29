@@ -50,7 +50,8 @@ public sealed partial class MainWindow
             // A shared verb cannot be hidden at just this location. Never
             // redirect it to a disabled surface or silently hide the original.
             bool copyOnly = !canReplace && scope.Surface == Surface.Classic &&
-                (!prefs.MenuEnabled || parentId.Length != 0 && ordered != null);
+                (!prefs.MenuEnabled || parentId.Length != 0 && ordered != null ||
+                 ordered != null && candidates.Any(i => i.CommandStateHandler.Length > 0));
             var destination = canReplace || copyOnly ? Surface.Classic : Surface.RightKit;
             var panel = Stack(spacing: 8);
             var hint = DialogText("", color: Muted);

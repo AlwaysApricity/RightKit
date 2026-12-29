@@ -12,6 +12,14 @@ public static partial class ClassicMenus
     public static void Verify(EditPair pair, bool applied)
     {
         var original = pair.Before;
+        if (original is { Kind: EntryKind.Handler, Surface: Surface.Classic } && NvidiaHandler(original.Clsid))
+        {
+            // Revalidate the driver binding and effective block state on both
+            // sides of the transaction. A matching state produces no edit.
+            var current = applied ? pair.After : original;
+            _ = ModernMenus.PlanBlock(current, current.Hidden);
+            return;
+        }
         if (original is not { Kind: EntryKind.Static, Surface: Surface.Classic }) return;
         try
         {
@@ -47,6 +55,7 @@ public static partial class ClassicMenus
         if (live is not { Kind: EntryKind.Static, Surface: Surface.Classic }
             || !IgnoreCase.Equals(live.Id, original.Id) || !IgnoreCase.Equals(live.Source, original.Source)
             || string.IsNullOrWhiteSpace(original.Command) || live.Command != original.Command
+            || live.CommandStateHandler != original.CommandStateHandler
             || !live.Can(original.Caps) || live.Hidden != expected.Hidden
             || live.Name != expectedName || live.Icon != expectedIcon)
             throw new InvalidOperationException(original.Source);

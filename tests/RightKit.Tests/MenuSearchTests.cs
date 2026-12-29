@@ -55,6 +55,17 @@ internal static class MenuSearchTests
         Check(package.Entries.Single() == packaged && package.AffectedEntries.SequenceEqual([block, packaged]),
             "package search also reports the shared classic folder switch");
         var language = new Language("en");
+        var baidu = block with { Name = "YunShellExt", Kind = EntryKind.Handler,
+            Clsid = "{6D85624F-305A-491D-8848-C1927AA0D790}" };
+        Check(MenuSearch.Find([baidu], "百度网盘").Single().Entries.Single() == baidu &&
+            ProviderNames.Title(baidu, language).Contains("Baidu Netdisk") &&
+            ProviderNames.Title(baidu, new("zh-Hans")).Contains("百度网盘"), "local provider names");
+        Check(MenuSearch.Match(".pdf")(packaged with { Kind = EntryKind.Packaged, Locations = [".pdf"] }),
+            "match declared file extensions");
+        var drive = packaged with { Name = "百度网盘", Source = "BaiduNetdisk.DesktopSyncClient_r5kxaep58dem0",
+            Clsid = Guid.NewGuid().ToString("B"), Kind = EntryKind.Packaged };
+        Check(MenuSearch.Find([baidu, drive], ProviderNames.RelatedQuery(baidu)).Length == 2,
+            "find related classic and packaged switches independently");
         Check(package.DescribeLocations(language).Contains(".psd") &&
             package.DescribeLocations(language).Contains(language["Folder"]), "show both type-specific and folder impact");
         var allFiles = first with { Scene = Scene.File, Locations = ["File", "Extension", "Multi"] };

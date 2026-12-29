@@ -73,13 +73,15 @@ internal sealed class EditorView
     public MenuEntry? Group { get; }
     public HashSet<string> HiddenGroups { get; }
 
-    public EditorView(IReadOnlyList<MenuEntry> rows, string filter, bool showHidden, string? selected, string? opened)
+    public EditorView(IReadOnlyList<MenuEntry> rows, string filter, bool showHidden, string? selected, string? opened,
+        Func<MenuEntry, string>? title = null)
     {
         var matches = MenuSearch.Match(filter);
         HiddenGroups = MenuSearch.HiddenGroups(rows);
         foreach (var row in rows)
         {
-            if (!matches(row)) continue;
+            if (!matches(row) && (title == null || !ClassicPopupRule.Supports(row) ||
+                !matches(row with { Name = title(row) }))) continue;
             if (!showHidden && (row.Hidden || HiddenGroups.Contains(row.ParentId)))
             {
                 HiddenMatches++;

@@ -75,7 +75,8 @@ public sealed partial class MainWindow
         void ShowResults()
         {
             if (entries == null || token.IsCancellationRequested) return;
-            var results = MenuSearch.Find(entries, findQuery, findSurface == 0 ? null : surfaces[findSurface - 1], findFilter, lang);
+            var results = MenuSearch.Find(entries, findQuery, findSurface == 0 ? null : surfaces[findSurface - 1],
+                findFilter, lang, PopupTitle);
             candidates = results.Where(hit => hit.Entries.Any(Editor.CanBatchVisibility)).ToArray();
             batch.IsEnabled = candidates.Length > 0;
             var view = results.Select(hit => SearchRow(hit, hiddenGroups)).ToArray();
@@ -157,7 +158,7 @@ public sealed partial class MainWindow
         var state = entry.Kind == EntryKind.External && entry.Caps == Capability.None ? T("External")
             : entry.Hidden || hiddenGroups.Contains(entry.ParentId) ? T("Hidden")
             : !entry.IsCustom && entry.Caps == Capability.None ? T("ViewOnly") : "";
-        return new(match, entry.Name, $"{labels}  ·  {where}", state);
+        return new(match, PopupTitle(entry), $"{labels}  ·  {where}", state);
     }
 
     private async void ReviewVisibility(MenuMatch[] matches)
@@ -186,7 +187,7 @@ public sealed partial class MainWindow
                 {
                     var info = Stack(spacing: 4);
                     var locations = match.DescribeLocations(lang);
-                    info.Children.Add(DialogText(entry.Name, true));
+                    info.Children.Add(DialogText(PopupTitle(entry), true));
                     info.Children.Add(DialogText(locations, color: Teal));
                     info.Children.Add(DialogText(entry.Source, color: Muted));
                     var box = new CheckBox
@@ -230,7 +231,8 @@ public sealed partial class MainWindow
     {
         var panel = Stack(spacing: 12);
         var first = match.Entries[0];
-        panel.Children.Add(Text(first.Name, 18, true, Ink, true));
+        panel.Children.Add(Text(PopupTitle(first), 18, true, Ink, true));
+        if (first.ExternalDisabled) panel.Children.Add(HistoryNote(T("ExternalDisabled"), false));
         if (first.Can(Capability.Block)) panel.Children.Add(HistoryNote(T("Shared"), true));
         if (first.Kind == EntryKind.OpenWith && first.Can(Capability.Hide))
             panel.Children.Add(HistoryNote(T("OpenWithWarning"), true));

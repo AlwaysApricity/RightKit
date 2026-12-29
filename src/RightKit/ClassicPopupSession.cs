@@ -1,0 +1,221 @@
+using RightKit.Core;
+using Microsoft.UI.Dispatching;
+using Microsoft.Win32.SafeHandles;
+using System.Runtime.InteropServices;
+using System.Text;
+
+namespace RightKit;
+
+// Only installed while the manager has applied classic-popup rules. Explorer
+// owns tracking, keyboard handling, drawing, dispatch and submenu population.
+// WinEvent delivery is asynchronous and out of process, on our message loop.
+internal sealed class ClassicPopupSession : IDisposable
+{
+    private nint listener;
+    private readonly string explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+    private readonly EventCallback callback;
+    private readonly StringBuilder buffer = new(512);
+    private readonly Dictionary<string, bool> matched = [];
+    private ClassicPopupRule[] rules = [];
+    private nint active;
+    private readonly List<IDisposable> changes = [];
+    private readonly DispatcherQueueTimer settle;
+    private nint pending;
+    private uint pendingThread, pendingTime;
+    private bool updating;
+
+    internal ClassicPopupSession()
+    {
+        callback = Observe;
+        settle = DispatcherQueue.GetForCurrentThread().CreateTimer();
+        settle.Interval = TimeSpan.FromMilliseconds(40);
+        settle.IsRepeating = false;
+        settle.Tick += (_, _) => Arrange();
+    }
+
+    internal string Status(string provider) => listener == 0 ? "LiveError" :
+        matched.TryGetValue(provider, out var ok) ? ok ? "LiveMatched" : "LiveSkipped" : "LiveCheck";
+
+    internal bool Configure(IReadOnlyList<ClassicPopupRule> applied, bool refresh = false)
+    {
+        if (!refresh && rules.SequenceEqual(applied) && listener != 0) return true;
+        Dispose();
+        if (applied.Count == 0) return true;
+        if (!ClassicPopupRule.ValidSet(applied)) return false;
+        // Explorer can start a new process for each folder window. Verify its
+        // image from a limited query handle before reading any menu captions.
+        listener = SetWinEventHook(6, 7, 0, callback, 0, 0, 2 /* WINEVENT_SKIPOWNPROCESS */);
+        rules = [.. applied];
+        return listener != 0;
+    }
+
+    private string Class(nint window)
+    {
+        buffer.Clear();
+        return GetClassNameW(window, buffer, buffer.Capacity) > 0 ? buffer.ToString() : "";
+    }
+
+    private static nint Menu(nint window)
+    {
+        var bar = new MenuBar { Size = Marshal.SizeOf<MenuBar>() };
+        return GetMenuBarInfo(window, -4 /* OBJID_CLIENT */, 0, ref bar) ? bar.Menu : 0;
+    }
+
+    private void Observe(nint hook, uint kind, nint window, int obj, int child, uint thread, uint time)
+    {
+        if (updating || window == 0 || hook != listener) return;
+        updating = true;
+        try
+        {
+            if (kind == 7)
+            {
+                if (window == pending) { pending = 0; settle.Stop(); }
+                if (window == active) ReleaseMenu();
+                return;
+            }
+            if (kind != 6 || GetWindowThreadProcessId(window, out _) != thread ||
+                Class(window) != "#32768") return;
+            if (active != 0 && !IsWindowVisible(active)) ReleaseMenu();
+            if (active != 0 || pending != 0) return;
+            // Explorer may still be removing placeholder rows. Coalesce once
+            // off the event callback, never wait on Explorer or poll a menu.
+            pending = window;
+            pendingThread = thread;
+            pendingTime = time;
+            settle.Start();
+        }
+        catch (Exception) { pending = 0; }
+        finally { updating = false; }
+    }
+
+    private void Arrange()
+    {
+        var window = pending;
+        pending = 0;
+        var thread = pendingThread;
+        if (updating || window == 0 || listener == 0 || unchecked(GetTickCount() - pendingTime) > 200) return;
+        updating = true;
+        try
+        {
+            if (!IsWindowVisible(window) || GetWindowThreadProcessId(window, out var pid) != thread ||
+                Class(window) != "#32768") return;
+            var gui = new GuiThread { Size = Marshal.SizeOf<GuiThread>() };
+            if (!GetGUIThreadInfo(thread, ref gui) || gui.MenuOwner == 0 || (gui.Flags & 0x14) == 0) return;
+            var root = GetAncestor(gui.MenuOwner, 2);
+            if (GetWindowThreadProcessId(root, out var owner) == 0 || owner != pid) return;
+            var ownerClass = Class(root);
+            if (ownerClass is not ("Progman" or "WorkerW" or "CabinetWClass" or "ExploreWClass")) return;
+            if (ownerClass is "CabinetWClass" or "ExploreWClass" && rules.All(r => r.Provider == Coodesker.EntryId)) return;
+            using var process = OpenProcess(0x1000, false, pid);
+            int size = buffer.Capacity;
+            buffer.Clear();
+            if (process.IsInvalid || !QueryFullProcessImageNameW(process, 0, buffer, ref size) ||
+                !explorer.Equals(buffer.ToString(), StringComparison.OrdinalIgnoreCase)) return;
+            var menu = Menu(window);
+            if (menu == 0 || GetMenuItemCount(menu) is < 2 or > 128) return;
+            foreach (var rule in rules)
+            {
+                if (rule.Provider == Coodesker.EntryId && ownerClass is not ("Progman" or "WorkerW")) continue;
+                TryArrange(window, menu, rule);
+            }
+            if (changes.Count > 0 && Menu(window) == menu) InvalidateRect(window, 0, false);
+        }
+        catch (Exception) { /* The user may have dismissed the popup. */ }
+        finally { updating = false; }
+    }
+
+    private void TryArrange(nint window, nint menu, ClassicPopupRule rule)
+    {
+        int count = GetMenuItemCount(menu);
+        if (count is < 2 or > 128) return;
+        var captions = new string[count];
+        var labels = new string[count];
+        for (int i = 0; i < count; i++)
+        {
+            // Never move a command under an already selected row.
+            if ((GetMenuState(menu, i, 0x400) & 0x80) != 0) return;
+            buffer.Clear();
+            var n = GetMenuStringW(menu, i, buffer, buffer.Capacity, 0x400);
+            captions[i] = n > 0 && n < buffer.Capacity - 1 ? buffer.ToString() : "";
+            labels[i] = ClassicPopupRule.Normalize(captions[i]);
+        }
+        int source = Array.FindIndex(labels, rule.Matches);
+        if (source < 0) return;
+        var submenu = GetSubMenu(menu, source);
+        matched[rule.Provider] = false;
+        if (submenu == 0 || Array.FindIndex(labels, source + 1, rule.Matches) >= 0 ||
+            !IsWindowVisible(window) || menu != Menu(window) || GetMenuItemCount(menu) != count) return;
+        int target = rule.Destination(labels, source);
+        if (target == source && rule.Anchor is not ("" or ClassicPopupRule.Top or ClassicPopupRule.Bottom) &&
+            (labels[source].Equals(rule.Anchor, StringComparison.OrdinalIgnoreCase) ||
+            labels.Count(s => s.Equals(rule.Anchor, StringComparison.OrdinalIgnoreCase)) != 1)) return;
+        var change = NativePopupEditor.Apply(menu, source, target, rule.Name, rule.Group, captions[source], submenu, transient: true);
+        if (change == null) return;
+        if (Menu(window) != menu || !GetMenuItemRect(0, menu, target, out var rect) ||
+            rect.Bottom <= rect.Top || rect.Right <= rect.Left)
+        {
+            change.Dispose();
+            return;
+        }
+        changes.Add(change);
+        active = window;
+        matched[rule.Provider] = true;
+    }
+
+    private void ReleaseMenu()
+    {
+        active = 0;
+        for (int i = changes.Count - 1; i >= 0; --i) changes[i].Dispose();
+        changes.Clear();
+    }
+
+    public void Dispose()
+    {
+        pending = 0;
+        settle.Stop();
+        if (listener != 0) UnhookWinEvent(listener);
+        listener = 0;
+        ReleaseMenu();
+        rules = [];
+        matched.Clear();
+    }
+
+    [StructLayout(LayoutKind.Sequential)] private struct Rect { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)] private struct MenuBar
+    {
+        public int Size;
+        public Rect Bounds;
+        public nint Menu, Window;
+        public int Flags;
+    }
+    [StructLayout(LayoutKind.Sequential)] private struct GuiThread
+    {
+        public int Size;
+        public uint Flags;
+        public nint Active, Focus, Capture, MenuOwner, MoveSize, Caret;
+        public Rect Bounds;
+    }
+
+    private delegate void EventCallback(nint hook, uint kind, nint window, int obj, int child, uint thread, uint time);
+    [DllImport("kernel32.dll")] private static extern uint GetTickCount();
+    [DllImport("kernel32.dll")] private static extern SafeProcessHandle OpenProcess(uint access, bool inherit, uint pid);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern bool QueryFullProcessImageNameW(SafeProcessHandle process, int flags, StringBuilder name, ref int count);
+    [DllImport("user32.dll")] private static extern nint SetWinEventHook(uint first, uint last, nint module,
+        EventCallback callback, uint pid, uint thread, uint flags);
+    [DllImport("user32.dll")] private static extern bool UnhookWinEvent(nint hook);
+    [DllImport("user32.dll")] private static extern bool GetMenuBarInfo(nint window, int obj, int index, ref MenuBar info);
+    [DllImport("user32.dll")] private static extern bool GetGUIThreadInfo(uint thread, ref GuiThread info);
+    [DllImport("user32.dll")] private static extern nint GetAncestor(nint hwnd, uint flags);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint hwnd, out uint pid);
+    [DllImport("user32.dll")] private static extern int GetMenuItemCount(nint menu);
+    [DllImport("user32.dll")] private static extern uint GetMenuState(nint menu, int index, int flags);
+    [DllImport("user32.dll")] private static extern bool GetMenuItemRect(nint window, nint menu, int index, out Rect rect);
+    [DllImport("user32.dll")] private static extern nint GetSubMenu(nint menu, int index);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint window);
+    [DllImport("user32.dll")] private static extern bool InvalidateRect(nint window, nint rect, bool erase);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int GetMenuStringW(nint menu, int index, StringBuilder text, int max, uint flags);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int GetClassNameW(nint window, StringBuilder buffer, int capacity);
+}

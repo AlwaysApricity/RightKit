@@ -61,7 +61,8 @@ public static class ModernMenus
                 Kind = EntryKind.Packaged,
                 Caps = command.Verified && status.Editable ? Capability.Block : Capability.None,
                 Locations = command.AffectedLocations(),
-                Hidden = status.Hidden
+                Hidden = status.Hidden || command.ExternalDisabled,
+                ExternalDisabled = command.ExternalDisabled
             });
         }
         return entries.OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(e => e.Id).ToList();
@@ -134,7 +135,8 @@ public static class ModernMenus
     public static IReadOnlyList<RegistryEdit> PlanBlock(MenuEntry original, bool hide)
     {
         if (original.Kind is not (EntryKind.Handler or EntryKind.Packaged) ||
-            !original.Can(Capability.Block) || !TryId(original.Clsid, out var id))
+            original.ExternalDisabled || !original.Can(Capability.Block) || !TryId(original.Clsid, out var id)
+            || !ClassicMenus.BlockIdentityAllowed(original, id))
             throw new InvalidOperationException("InvalidHandler");
         if (original.Kind == EntryKind.Packaged)
         {
@@ -202,6 +204,11 @@ public static class ModernMenus
         string Family, string Title, string Icon, string Clsid, string[] Locations, bool Verified, string? AppLabel)
     {
         internal string PackageFullName { get; init; } = "";
+        internal bool ExternalDisabled { get; init; }
+
+        // Explorer can show verified Directory\Background verbs on the desktop.
+        // This is a derived management view, never an additional activation type.
+        private bool AlsoOnDesktop => Verified && Locations.Contains(nameof(Scene.Background));
 
         // A file-only registration cannot be used on a folder in a mixed
         // selection, and every selected suffix must be explicitly supported.
@@ -218,6 +225,7 @@ public static class ModernMenus
                 : Locations.Contains(NormalizeExtension(extension), StringComparer.OrdinalIgnoreCase);
             return scene switch
             {
+                Scene.Desktop => AlsoOnDesktop || Locations.Contains(nameof(Scene.Desktop)),
                 Scene.Extension or Scene.Multi => files || specific,
                 Scene.Mixed => (files || specific) && Locations.Contains(nameof(Scene.Folder)),
                 _ => Locations.Contains(scene.ToString())
@@ -229,6 +237,7 @@ public static class ModernMenus
         internal string[] AffectedLocations()
         {
             var all = new HashSet<string>(Locations, StringComparer.OrdinalIgnoreCase);
+            if (AlsoOnDesktop) all.Add(nameof(Scene.Desktop));
             if (all.Contains(nameof(Scene.File))) all.Add(nameof(Scene.Extension));
             if (Matches(Scene.Multi, "")) all.Add(nameof(Scene.Multi));
             if (Matches(Scene.Mixed, "")) all.Add(nameof(Scene.Mixed));
@@ -269,10 +278,12 @@ public static class ModernMenus
                 {
                     var label = displayName == package.Id.Name ? item.AppLabel ?? displayName : displayName;
                     var title = info.Count == 1 ? label : $"{label} · {item.Title}";
+                    var owner = item.Verified ? ReadOwnership(item.Clsid, name, checkDisabled: true) : default;
                     commands.Add(item with
                     {
                         PackageFullName = name,
-                        Verified = item.Verified && HasUniqueOwner(item.Clsid, name),
+                        Verified = owner.Verified,
+                        ExternalDisabled = owner.ExternalDisabled,
                         Icon = icon.Length > 0 ? icon : ServerIcon(package, item.Icon),
                         Title = title
                     });
@@ -288,17 +299,38 @@ public static class ModernMenus
 
     // Another installed package can share a COM class without declaring any
     // Explorer verbs. A manifest alone is not enough to authorize a global block.
-    private static bool HasUniqueOwner(string clsid, string packageFullName)
+    private static bool HasUniqueOwner(string clsid, string packageFullName) =>
+        ReadOwnership(clsid, packageFullName, checkDisabled: false).Verified;
+
+    private static (bool Verified, bool ExternalDisabled) ReadOwnership(
+        string clsid, string packageFullName, bool checkDisabled)
     {
         try
         {
             using var index = Registry.ClassesRoot.OpenSubKey($@"PackagedCom\ClassIndex\{clsid}");
-            if (index?.GetSubKeyNames() is not [var owner] ||
-                !owner.Equals(packageFullName, StringComparison.OrdinalIgnoreCase)) return false;
+            if (index == null && !checkDisabled) return default;
+            // Some tools rename {GUID} to {GUID-}. Only inspect that exact form
+            // during discovery. Never use it to authorize a block or activation.
+            using var disabled = index == null
+                ? Registry.ClassesRoot.OpenSubKey(@"PackagedCom\ClassIndex\" + clsid[..^1] + "-}")
+                : null;
+            if (index == null && disabled == null) return default;
             using var registration = Registry.ClassesRoot.OpenSubKey($@"PackagedCom\Package\{packageFullName}\Class\{clsid}");
-            return registration != null;
+            return ClassifyOwnership(packageFullName, index?.GetSubKeyNames(), disabled?.GetSubKeyNames(),
+                registration != null);
         }
-        catch (Exception ex) when (Compatibility.ReadFailed(ex)) { return false; }
+        catch (Exception ex) when (Compatibility.ReadFailed(ex)) { return default; }
+    }
+
+    internal static (bool Verified, bool ExternalDisabled) ClassifyOwnership(
+        string packageFullName, string[]? activeOwners, string[]? disabledOwners, bool registered)
+    {
+        // A stale copy from an earlier version can coexist with a live class.
+        // Even an empty active key precludes inferring an external disablement.
+        if (!registered || string.IsNullOrWhiteSpace(packageFullName) ||
+            (activeOwners ?? disabledOwners) is not [var owner] ||
+            !packageFullName.Equals(owner, StringComparison.OrdinalIgnoreCase)) return default;
+        return (activeOwners != null, activeOwners == null);
     }
 
     internal static IEnumerable<RegisteredCommand> MergeCommands(IEnumerable<RegisteredCommand> commands)
@@ -321,6 +353,7 @@ public static class ModernMenus
                 Icon = "",
                 PackageFullName = "",
                 Verified = false,
+                ExternalDisabled = false,
                 Locations = owners.SelectMany(x => x.Locations).Distinct(StringComparer.OrdinalIgnoreCase).ToArray()
             };
         }
