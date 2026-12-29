@@ -58,7 +58,7 @@ To use your chosen menu automatically, turn on **Enable RightKit menu**, **Use R
 
 - **Use RightKit menu by default** activates the selected source now and whenever RightKit starts. **Enable for session** and **Use system menu** are temporary.
 - **Start at sign-in** launches RightKit in the tray with the main window hidden for the current Windows user.
-- With **Minimize to tray** on, minimizing or closing the window hides it. Click the tray icon or run `RightKit.exe` again to reopen it. Right-click the icon to switch menus temporarily or quit.
+- With **Minimize to tray** on, minimizing or closing the window hides it. Click the tray icon or run `RightKit.exe` again to reopen it. Right-click the icon to quit. When the independent menu is enabled, you can also switch menus for this session.
 
 Before moving or removing the program, turn off **Start at sign-in**. In **Settings**, remove any RightKit shortcut from the Classic menu and apply the change. Then quit RightKit. Keep `%LOCALAPPDATA%\RightKit` and `RightKit.SendTo.Backup` next to `SendTo` for recovery. Hiding a supported shortcut moves only the shortcut.
 
@@ -116,7 +116,7 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 
 - 「默认使用 RightKit 菜单」会立即启用选定的来源，以后每次启动都生效。「本次启用」和「切回系统菜单」仅临时切换。
 - 「开机自启动」仅适用于当前用户。登录 Windows 后，RightKit 自动在托盘运行，不弹出主窗口。
-- 开启「最小化到托盘」后，最小化或关闭主窗口都会将它隐藏。单击托盘图标或再次运行 `RightKit.exe` 可恢复窗口。右键单击图标可临时切换菜单或完全退出。
+- 开启「最小化到托盘」后，最小化或关闭主窗口都会将它隐藏。单击托盘图标或再次运行 `RightKit.exe` 可恢复窗口。右键单击图标可完全退出。启用独立菜单后，还可以从托盘临时切换菜单。
 
 移动或移除程序前，请关闭「开机自启动」。若添加过经典菜单里的 RightKit 入口，请在「设置」移除入口并应用。最后请完全退出 RightKit。请保留 `%LOCALAPPDATA%\RightKit` 和与 `SendTo` 同级的 `RightKit.SendTo.Backup` 以便恢复。隐藏受支持的「发送到」快捷方式时只移动快捷方式本身。
 
@@ -174,7 +174,7 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 
 - 「預設使用 RightKit 選單」會立即啟用所選來源，之後每次啟動都會生效。「本次啟用」和「切回系統選單」只會暫時切換。
 - 「開機自動啟動」僅適用於目前的使用者。登入 Windows 後，RightKit 會自動在系統匣執行，主視窗保持隱藏。
-- 開啟「最小化至系統匣」後，將主視窗最小化或關閉時，視窗都會隱藏。按一下系統匣圖示或再次執行 `RightKit.exe` 即可顯示主視窗。在圖示上按右鍵可暫時切換選單或完全結束程式。
+- 開啟「最小化至系統匣」後，將主視窗最小化或關閉時，視窗都會隱藏。按一下系統匣圖示或再次執行 `RightKit.exe` 即可顯示主視窗。在圖示上按右鍵可結束程式。啟用獨立選單後，還能從系統匣暫時切換選單。
 
 移動或移除程式前，請先關閉「開機自動啟動」。若曾在傳統選單加入 RightKit 項目，請在「設定」移除該項目並套用變更。最後請完全結束 RightKit。請保留 `%LOCALAPPDATA%\RightKit` 和與 `SendTo` 同層的 `RightKit.SendTo.Backup` 以便復原。隱藏支援的「傳送到」捷徑時只會移動捷徑本身。
 
@@ -234,6 +234,6 @@ RightKit メニューのバックアップには引き継ぎ設定と場所ご�
 
 - **既定で RightKit メニューを使う** で選択したメニューがすぐに有効になり、次回以降も反映されます。**今回のみ有効** と **システムメニューに戻す** では一時的に切り替えられます。
 - **サインイン時に起動** をオンにすると、現在のユーザーのサインイン時にメイン画面を表示せずに RightKit が起動します。
-- **通知領域に最小化** をオンにすると、画面を最小化しても閉じても通知領域に常駐します。アイコンをクリックするか `RightKit.exe` を再実行すると、メイン画面が開きます。アイコンの右クリックでメニューの一時的な切り替えやアプリの終了ができます。
+- **通知領域に最小化** をオンにすると、画面を最小化しても閉じても通知領域に常駐します。アイコンをクリックするか `RightKit.exe` を再実行すると、メイン画面が開きます。アイコンを右クリックすると終了できます。独自のメニューが有効な場合は、一時的にメニューを切り替えることもできます。
 
 移動や削除の前に、**サインイン時に起動** をオフにします。従来のメニューに追加した RightKit のショートカットがあれば **設定** で削除し、変更を適用します。その後、RightKit を終了してください。復元のため、`%LOCALAPPDATA%\RightKit` と `SendTo` と同じ階層の `RightKit.SendTo.Backup` を残してください。「送る」で対応するショートカットを非表示にすると、ショートカットだけが移動します。

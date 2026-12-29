@@ -291,7 +291,7 @@
   <data name="LoginRemove" xml:space="preserve"><value>Xóa mục khởi động</value></data>
   <data name="RestartInTray" xml:space="preserve"><value>Khởi động lại trong khay</value></data>
   <data name="Tray" xml:space="preserve"><value>Thu nhỏ xuống khay hệ thống</value></data>
-  <data name="TrayHint" xml:space="preserve"><value>RightKit vẫn chạy khi bạn thu nhỏ hoặc đóng cửa sổ. Nhấp vào biểu tượng trong khay hệ thống để mở lại, hoặc nhấp chuột phải để đổi menu hay thoát.</value></data>
+  <data name="TrayHint" xml:space="preserve"><value>RightKit vẫn chạy khi bạn thu nhỏ hoặc đóng cửa sổ. Nhấp vào biểu tượng ở khay hệ thống để mở lại cửa sổ hoặc nhấp chuột phải để thoát.</value></data>
   <data name="TrayError" xml:space="preserve"><value>Không thể hiển thị biểu tượng trong khay hệ thống. Cửa sổ quản lý vẫn mở. Hãy chạy lại RightKit để khôi phục cửa sổ.</value></data>
   <data name="TrayOpen" xml:space="preserve"><value>Mở RightKit</value></data>
   <data name="TrayExit" xml:space="preserve"><value>Thoát RightKit</value></data>

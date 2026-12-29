@@ -70,7 +70,7 @@ To use your chosen menu at sign-in, turn on **Settings → Enable RightKit menu*
 - **Start at sign-in** launches RightKit in the system tray with the main window hidden when the current user signs in to Windows. Once enabled, choose **Restart in tray** to try the same startup command. This restarts only RightKit.
 - **Minimize to tray** keeps RightKit running in the background when you minimize or close the main window.
 
-Click the tray icon or run `RightKit.exe` again to reopen the main window. Right-click the icon to switch menus for this session or quit RightKit. Quitting restores the original menu immediately.
+Click the tray icon or run `RightKit.exe` again to reopen the main window. Right-click the icon to quit RightKit. If the independent menu is enabled, you can also switch menus for this session. Quitting restores the original menu immediately.
 
 ## Find the menu for a file or folder
 

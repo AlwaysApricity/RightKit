@@ -291,7 +291,7 @@
   <data name="LoginRemove" xml:space="preserve"><value>移除啟動項目</value></data>
   <data name="RestartInTray" xml:space="preserve"><value>重新啟動至系統匣</value></data>
   <data name="Tray" xml:space="preserve"><value>最小化至系統匣</value></data>
-  <data name="TrayHint" xml:space="preserve"><value>最小化或關閉視窗時，RightKit 會繼續執行。按一下系統匣圖示還原，按右鍵可切換選單或結束。</value></data>
+  <data name="TrayHint" xml:space="preserve"><value>最小化或關閉視窗時，RightKit 會繼續執行。按一下系統匣圖示可還原視窗，按右鍵可結束程式。</value></data>
   <data name="TrayError" xml:space="preserve"><value>系統匣圖示無法使用，管理器將保持開啟。可重新執行 RightKit 還原視窗。</value></data>
   <data name="TrayOpen" xml:space="preserve"><value>開啟 RightKit</value></data>
   <data name="TrayExit" xml:space="preserve"><value>完全結束</value></data>

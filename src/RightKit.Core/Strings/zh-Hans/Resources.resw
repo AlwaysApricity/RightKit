@@ -291,7 +291,7 @@
   <data name="LoginRemove" xml:space="preserve"><value>移除启动项</value></data>
   <data name="RestartInTray" xml:space="preserve"><value>重启到托盘</value></data>
   <data name="Tray" xml:space="preserve"><value>最小化到托盘</value></data>
-  <data name="TrayHint" xml:space="preserve"><value>最小化或关闭窗口时，RightKit 继续运行。单击托盘图标恢复，右键可切换菜单或退出。</value></data>
+  <data name="TrayHint" xml:space="preserve"><value>最小化或关闭窗口时，RightKit 会继续运行。单击托盘图标可恢复窗口，右键可完全退出。</value></data>
   <data name="TrayError" xml:space="preserve"><value>托盘图标不可用，管理器已保持打开。可重新运行 RightKit 恢复窗口。</value></data>
   <data name="TrayOpen" xml:space="preserve"><value>打开 RightKit</value></data>
   <data name="TrayExit" xml:space="preserve"><value>完全退出</value></data>

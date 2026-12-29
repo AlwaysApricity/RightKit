@@ -291,7 +291,7 @@
   <data name="LoginRemove" xml:space="preserve"><value>Remove entry</value></data>
   <data name="RestartInTray" xml:space="preserve"><value>Restart in tray</value></data>
   <data name="Tray" xml:space="preserve"><value>Minimize to tray</value></data>
-  <data name="TrayHint" xml:space="preserve"><value>Minimizing or closing the window keeps RightKit running. Click the tray icon to reopen it, or right-click to switch menus or exit.</value></data>
+  <data name="TrayHint" xml:space="preserve"><value>RightKit keeps running when you minimize or close the window. Click the tray icon to reopen it or right-click to quit.</value></data>
   <data name="TrayError" xml:space="preserve"><value>The tray icon is unavailable. The manager will stay visible. Launch RightKit again to restore it.</value></data>
   <data name="TrayOpen" xml:space="preserve"><value>Open RightKit</value></data>
   <data name="TrayExit" xml:space="preserve"><value>Exit RightKit</value></data>

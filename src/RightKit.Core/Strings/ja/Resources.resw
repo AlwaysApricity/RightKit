@@ -291,7 +291,7 @@
   <data name="LoginRemove" xml:space="preserve"><value>登録を削除</value></data>
   <data name="RestartInTray" xml:space="preserve"><value>通知領域で再起動</value></data>
   <data name="Tray" xml:space="preserve"><value>通知領域に最小化</value></data>
-  <data name="TrayHint" xml:space="preserve"><value>ウィンドウを最小化したり閉じたりしても RightKit は動作し続けます。通知領域のアイコンをクリックするとウィンドウが開き、右クリックするとメニューの切り替えや終了ができます。</value></data>
+  <data name="TrayHint" xml:space="preserve"><value>ウィンドウを最小化したり閉じたりしても RightKit は動作し続けます。通知領域のアイコンをクリックするとウィンドウが開き、右クリックすると終了できます。</value></data>
   <data name="TrayError" xml:space="preserve"><value>通知領域のアイコンを利用できないため、管理画面を開いたままにします。再表示するには RightKit をもう一度起動してください。</value></data>
   <data name="TrayOpen" xml:space="preserve"><value>RightKit を開く</value></data>
   <data name="TrayExit" xml:space="preserve"><value>RightKit を終了</value></data>
