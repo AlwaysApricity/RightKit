@@ -11,7 +11,7 @@ namespace RightKit;
 /// </summary>
 internal sealed partial record ExplorerTarget(Scene Scene, string[] Paths)
 {
-    private const int MaxItems = 512;
+    private const int MaxItems = MenuTarget.MaxSelection;
     private const uint Selection = 1, AllView = 2, ViewOrder = 0x80000000;
     private const uint FileSystemPath = 0x80058000;
     private static readonly Guid BrowserService = new("4C96BE40-915C-11CF-99D3-00AA004AE837");

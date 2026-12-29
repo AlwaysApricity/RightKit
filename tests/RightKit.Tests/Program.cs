@@ -25,6 +25,7 @@ internal static class Program
             Run(nameof(ModernTests), ModernTests.Run);
             Run(nameof(InventoryTests), InventoryTests.Run);
             Run(nameof(MenuSearchTests), MenuSearchTests.Run);
+            Run(nameof(MenuTargetTests), MenuTargetTests.Run);
             Run(nameof(PortableTests), PortableTests.Run);
             Run(nameof(ClassicTests), ClassicTests.Run);
             Run(nameof(EditorTests), EditorTests.Run);

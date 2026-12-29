@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace RightKit.Core;
 
 public enum MenuFilter { All, Visible, Hidden, Editable, ReadOnly }
@@ -67,22 +69,58 @@ public static class MenuSearch
             scans.Where(s => s.Rows == null).Select(s => s.Scope).ToArray());
     }
 
-    public static Func<MenuEntry, bool> Match(string query)
+    private enum Rank { None, Field, SomeTitleWords, AllTitleWords, Contains, Prefix, Exact }
+    private static readonly Regex Terms = new("""["“](?<term>[^"”]+)["”]|(?<term>\S+)""");
+    private static readonly Regex TitleSeparators = new(@"[\s\p{Pd}]+");
+
+    public static Func<MenuEntry, bool> Match(string query, Language? language = null)
     {
-        string[] words = query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-        if (words.Length == 0) return _ => true;
+        var rank = Ranker(query, language);
+        return entry => rank(entry) != Rank.None;
+    }
+
+    private static Func<MenuEntry, Rank> Ranker(string query, Language? language)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return _ => Rank.Field;
+        const StringComparison compare = StringComparison.OrdinalIgnoreCase;
+        // Keep a quoted path as a single term. Only titles and translated
+        // labels tolerate missing spaces or dashes, never paths or arguments.
+        var words = Terms.Matches(query).Select(m => m.Groups["term"].Value)
+            .Select(text => (Text: text, Key: TitleSeparators.Replace(text, ""),
+                Clsid: Guid.TryParse(text, out var id) ? id : (Guid?)null)).ToArray();
+        var phrase = string.Concat(words.Select(w => w.Key));
+        var scenes = Labels<Scene>();
+        var surfaces = Labels<Surface>();
+        Dictionary<T, string>? Labels<T>() where T : struct, Enum => language == null ? null :
+            Enum.GetValues<T>().ToDictionary(key => key, key => TitleSeparators.Replace(language[key.ToString()], ""));
+
         return entry =>
         {
-            foreach (var word in words)
+            var title = TitleSeparators.Replace(entry.Name, "");
+            int titleHits = 0;
+            foreach (var (word, key, clsid) in words)
             {
-                const StringComparison compare = StringComparison.OrdinalIgnoreCase;
-                if (!entry.Name.Contains(word, compare) && !entry.Source.Contains(word, compare)
-                    && !entry.Command.Contains(word, compare) && !entry.Program.Contains(word, compare)
-                    && !entry.Arguments.Contains(word, compare) && !entry.Clsid.Contains(word, compare)
-                    && !entry.Extension.Contains(word, compare) && !entry.Icon.Contains(word, compare)
-                    && !entry.WorkingDirectory.Contains(word, compare)) return false;
+                if (entry.Name.Contains(word, compare) || key.Length > 0 && title.Contains(key, compare))
+                {
+                    titleHits++;
+                    continue;
+                }
+                if (entry.Source.Contains(word, compare) || entry.Command.Contains(word, compare)
+                    || entry.Program.Contains(word, compare) || entry.Arguments.Contains(word, compare)
+                    || entry.Clsid.Contains(word, compare) || entry.Extension.Contains(word, compare)
+                    || entry.Icon.Contains(word, compare) || entry.WorkingDirectory.Contains(word, compare)) continue;
+                if (clsid.HasValue && Guid.TryParse(entry.Clsid, out var actual) && actual == clsid.Value) continue;
+                // Locations describes the shared switch, not this occurrence.
+                if (key.Length > 0 && (scenes?.GetValueOrDefault(entry.Scene)?.Contains(key, compare) == true ||
+                    surfaces?.GetValueOrDefault(entry.Surface)?.Contains(key, compare) == true)) continue;
+                return Rank.None;
             }
-            return true;
+            if (titleHits == 0) return Rank.Field;
+            if (titleHits < words.Length) return Rank.SomeTitleWords;
+            if (phrase.Length == 0) return Rank.AllTitleWords;
+            if (title.Equals(phrase, compare)) return Rank.Exact;
+            if (title.StartsWith(phrase, compare)) return Rank.Prefix;
+            return title.Contains(phrase, compare) ? Rank.Contains : Rank.AllTitleWords;
         };
     }
 
@@ -91,9 +129,9 @@ public static class MenuSearch
             .Select(e => e.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     public static MenuMatch[] Find(IEnumerable<MenuEntry> entries, string query,
-        Surface? surface = null, MenuFilter filter = MenuFilter.All)
+        Surface? surface = null, MenuFilter filter = MenuFilter.All, Language? language = null)
     {
-        var match = Match(query);
+        var rank = Ranker(query, language);
         HashSet<string>? hiddenGroups = null;
         if (filter is MenuFilter.Visible or MenuFilter.Hidden)
         {
@@ -112,7 +150,8 @@ public static class MenuSearch
         };
 
         var affected = new Dictionary<string, List<MenuEntry>>(StringComparer.OrdinalIgnoreCase);
-        var matches = new Dictionary<string, (List<MenuEntry> Hits, List<MenuEntry> Affected)>(StringComparer.OrdinalIgnoreCase);
+        var matches = new Dictionary<string, (List<(MenuEntry Entry, Rank Rank)> Hits, List<MenuEntry> Affected)>(
+            StringComparer.OrdinalIgnoreCase);
         foreach (var entry in entries)
         {
             if (entry.Kind == EntryKind.Separator) continue;
@@ -122,18 +161,25 @@ public static class MenuSearch
 
             // Filter each occurrence independently so a locked item cannot borrow
             // an editable occurrence's permissions from another location.
-            if ((surface != null && entry.Surface != surface) || !MatchesFilter(entry) || !match(entry)) continue;
+            if ((surface != null && entry.Surface != surface) || !MatchesFilter(entry)) continue;
+            var relevance = rank(entry);
+            if (relevance == Rank.None) continue;
             var id = Editor.Identity(entry);
             if (!matches.TryGetValue(id, out var group)) matches[id] = group = ([], all);
-            group.Hits.Add(entry);
+            group.Hits.Add((entry, relevance));
         }
         return matches
-            .Select(group => new MenuMatch(group.Key, group.Value.Hits.OrderBy(e => !e.IsCustom && e.Caps == Capability.None).ToArray())
+            .Select(group =>
             {
-                AffectedEntries = group.Value.Affected
+                var sorted = group.Value.Hits.OrderBy(h => !h.Entry.IsCustom && h.Entry.Caps == Capability.None)
+                    .ThenByDescending(h => h.Rank).Select(h => h.Entry).ToArray();
+                var match = new MenuMatch(group.Key, sorted) { AffectedEntries = group.Value.Affected };
+                return (Match: match, Best: group.Value.Hits.Max(h => h.Rank));
             })
-            .OrderBy(hit => hit.Entries[0].Name, StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(hit => hit.Identity, StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(hit => hit.Best)
+            .ThenBy(hit => hit.Match.Entries[0].Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(hit => hit.Match.Identity, StringComparer.OrdinalIgnoreCase)
+            .Select(hit => hit.Match)
             .ToArray();
     }
 }

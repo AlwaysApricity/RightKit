@@ -25,6 +25,7 @@ internal sealed class PopupWindow : Window
     private readonly Language _language;
     private readonly string[] _paths;
     private readonly MenuEntry[] _items;
+    internal string VisibleExtension => MenuTarget.PopupExtension(_items);
     private readonly List<(Button Button, MenuEntry? Item)> _actions = [];
     private readonly StackPanel _list = new();
     private readonly ScrollViewer _scroll = new() { IsTabStop = false };
@@ -51,7 +52,7 @@ internal sealed class PopupWindow : Window
         var style = layout.Style;
         _language = language;
         _paths = [.. paths];
-        _items = SelectItems(layout, scene, _paths);
+        _items = MenuTarget.PopupItems(layout, scene, _paths);
         Title = language["RightKit"] + " · " + language[scene.ToString()];
         _hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
         GetCursorPos(out var origin);
@@ -109,18 +110,6 @@ internal sealed class PopupWindow : Window
         Closed += (_, _) => _closing = true;
     }
 
-    private static MenuEntry[] SelectItems(Layout layout, Scene scene, string[] paths)
-    {
-        var extension = scene == Scene.File && paths.Length == 1 ? Path.GetExtension(paths[0]) : "";
-        var candidates = layout.Items.Where(i => i.Surface == Surface.RightKit && i.IsCustom && !i.Hidden);
-        // An extension-specific rule precedes generic file commands. IDs, not
-        // potentially translated or duplicated titles, identify a command.
-        var specific = candidates.Where(i => extension.Length > 1 && i.Scene == Scene.Extension &&
-            string.Equals(i.Extension, extension, StringComparison.OrdinalIgnoreCase));
-        return specific.Concat(candidates.Where(i => i.Scene == scene))
-            .DistinctBy(i => i.Id, StringComparer.OrdinalIgnoreCase).ToArray();
-    }
-
     private void ShowGroup(MenuEntry? group, bool failed = false)
     {
         var previous = _group;
@@ -145,8 +134,7 @@ internal sealed class PopupWindow : Window
         foreach (var entry in _items.Where(e => e.ParentId == (group?.Id ?? "")))
         {
             if (entry.Kind == EntryKind.Separator) { pendingRule = hasItems; continue; }
-            if (entry.Kind == EntryKind.Group && (group != null ||
-                !_items.Any(e => e.ParentId == entry.Id && e.Kind == EntryKind.Custom))) continue;
+            if (entry.Kind == EntryKind.Group && (group != null || !MenuTarget.HasCommands(_items, entry))) continue;
             if (pendingRule) Separator();
             pendingRule = false;
             hasItems = true;

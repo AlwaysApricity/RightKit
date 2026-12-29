@@ -1,7 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RightKit.Core;
-using Windows.System;
 
 namespace RightKit;
 
@@ -56,22 +55,10 @@ public sealed partial class MainWindow
         options.Children.Add(Btn("Refresh", Refresh, "\uE72C", small: true));
         page.Children.Add(Row(query, options));
 
-        var type = new TextBox { Text = extension, Width = 90, MaxLength = 64 };
-        Describe(type, T("FindType"));
-        void SetType()
-        {
-            var value = ClassicMenus.FileType(type.Text);
-            if (value.Length == 0) { Alert(T("BadExtension"), true); return; }
-            Notice.IsOpen = false;
-            extension = value;
-            Navigate("FindMenus");
-        }
-        type.KeyDown += (_, args) => { if (args.Key == VirtualKey.Enter) { args.Handled = true; SetType(); } };
         var fileControls = Stack(true, 8);
         fileControls.HorizontalAlignment = HorizontalAlignment.Right;
         fileControls.Children.Add(Text(T("FindType"), 13, false, Muted));
-        fileControls.Children.Add(type);
-        fileControls.Children.Add(Btn("Reload", SetType, "\uE72A", small: true));
+        fileControls.Children.Add(TypeSelector(true));
         PageTitle.Children.Add(fileControls);
 
         var content = HistoryColumns(Card(list, 8), Card(details, compact ? 16 : 20), .46);
@@ -86,7 +73,7 @@ public sealed partial class MainWindow
         void ShowResults()
         {
             if (entries == null || token.IsCancellationRequested) return;
-            var results = MenuSearch.Find(entries, findQuery, findSurface == 0 ? null : surfaces[findSurface - 1], findFilter);
+            var results = MenuSearch.Find(entries, findQuery, findSurface == 0 ? null : surfaces[findSurface - 1], findFilter, lang);
             candidates = results.Where(hit => hit.Entries.Any(Editor.CanBatchVisibility)).ToArray();
             batch.IsEnabled = candidates.Length > 0;
             var view = results.Select(hit => SearchRow(hit, hiddenGroups)).ToArray();
@@ -96,7 +83,18 @@ public sealed partial class MainWindow
             list.ItemsSource = view;
             if (view.Length == 0)
             {
-                details.Children.Add(Text(T("FindEmpty"), 15, false, Muted, true));
+                var empty = Stack(spacing: 12);
+                empty.Children.Add(Text(T("FindEmpty"), 15, false, Muted, true));
+                if (findQuery.Length != 0 || findSurface != 0 || findFilter != MenuFilter.All)
+                    empty.Children.Add(Btn("ClearFilter", () =>
+                    {
+                        findQuery = "";
+                        findSurface = 0;
+                        findFilter = MenuFilter.All;
+                        findSelection = null;
+                        Navigate("FindMenus");
+                    }, "\uE894"));
+                details.Children.Add(empty);
                 return;
             }
             list.SelectedIndex = Math.Max(0, index);
@@ -118,13 +116,14 @@ public sealed partial class MainWindow
         {
             if (token.IsCancellationRequested) return;
             findQuery = query.Text;
+            findSelection = null;
             batch.IsEnabled = false;
             timer.Stop();
             timer.Start();
         };
         try
         {
-            var snapshot = await MenuSearch.ReadAsync(inventory, extension, token);
+            var snapshot = await MenuSearch.ReadAsync(inventory, navigation.ShellExtension, token);
             if (token.IsCancellationRequested) return;
             entries = [.. editor.Current.Layout.Items, .. snapshot.Entries.Select(editor.Preview)];
             hiddenGroups = MenuSearch.HiddenGroups(entries);
@@ -144,8 +143,7 @@ public sealed partial class MainWindow
         }
     }
 
-    private string SceneLabel(MenuEntry entry) => T(entry.Scene.ToString()) +
-        (entry.Scene is Scene.Extension or Scene.OpenWith && entry.Extension.Length > 0 ? " " + entry.Extension : "");
+    private string SceneLabel(MenuEntry entry) => SceneLabel(entry.Scene, entry.Extension);
 
     private MenuResultRow SearchRow(MenuMatch match, HashSet<string> hiddenGroups)
     {

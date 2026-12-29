@@ -13,7 +13,9 @@ public sealed partial class MainWindow
     private void Locate(MenuEntry row)
     {
         navigation.Open(row.Scene, row.Surface);
-        if (scene is Scene.Extension or Scene.OpenWith) extension = row.Extension;
+        if (scene is Scene.Extension or Scene.OpenWith)
+            navigation.SetType(row.Extension, surface == Surface.RightKit
+                ? ClassicMenus.FileType(Path.GetExtension("file" + row.Extension)) : null);
         selected = row.Id;
         opened = row.ParentId;
         filter = "";
@@ -61,7 +63,7 @@ public sealed partial class MainWindow
                 items.Children.Clear();
                 hint.Text = T(hide ? "OrderHint" : shared ? "CopyCheck" : "ImportAppsHint");
                 var group = groups.FirstOrDefault(g => g.Id == parentId && g.Surface == destination);
-                where.Text = T(destination.ToString()) + "  /  " + (group?.Name ?? T("TopLevel"));
+                where.Text = $"{SceneLabel(scope.Scene, scope.Extension)}  /  {T(destination.ToString())}  /  {group?.Name ?? T("TopLevel")}";
                 foreach (var item in candidates.Where(i => editor.CanImport(i, destination, hide)))
                 {
                     var box = new CheckBox
@@ -113,29 +115,32 @@ public sealed partial class MainWindow
         var scope = CurrentScope;
         busy = true;
         MenuEntry? draft = null;
-        bool browse = false;
+        string? program = null;
         try
         {
             var apps = await Task.Run(() => ApplicationCatalog.Shortcuts(scope.Scene, scope.Extension, scope.Surface));
             if (screen != "Editor" || scope != CurrentScope) return;
-            var panel = Stack(spacing: 12);
-            panel.Children.Add(DialogText(T("AppExplain"), color: Muted));
+            var panel = Stack(spacing: 8);
+            panel.Children.Add(DialogText($"{SceneLabel(scope.Scene, scope.Extension)}  /  {T(scope.Surface.ToString())}", true, Teal));
+            panel.Children.Add(DialogText(T(scope.Scene is Scene.Multi or Scene.Mixed ? "AppMultiHint" : "AppExplain"), color: Muted));
             var search = new TextBox { PlaceholderText = T("AppSearch") };
             AutomationProperties.SetName(search, T("AppSearch"));
             panel.Children.Add(search);
             var list = new ListView { SelectionMode = ListViewSelectionMode.Single };
             AutomationProperties.SetName(list, T("Software"));
-            var empty = DialogText(T("NoItems"), color: Muted);
-            var options = new Grid();
+            var empty = DialogText(T("AppNone"), color: Muted);
+            var options = new Grid { Height = Math.Clamp(Root.ActualHeight - 410, 90, 350) };
             options.Children.Add(list);
             options.Children.Add(empty);
-            var dialog = CreateDialog(T("Software"), T("Next"), panel, T("ChooseExe"), choices: options);
+            var dialog = CreateDialog(T("Software"), T("Next"), panel, T("ChooseExe"),
+                defaultButton: ContentDialogButton.Primary, choices: options);
             dialog.Opened += (_, _) => search.Focus(FocusState.Programmatic);
             void Fill()
             {
                 list.Items.Clear();
                 dialog.IsPrimaryButtonEnabled = false;
-                foreach (var entry in apps.Where(a => a.Name.Contains(search.Text.Trim(), StringComparison.OrdinalIgnoreCase)))
+                var matches = MenuSearch.Match(search.Text);
+                foreach (var entry in apps.Where(matches))
                 {
                     var item = new ListViewItem
                     {
@@ -145,19 +150,21 @@ public sealed partial class MainWindow
                     list.Items.Add(item);
                 }
                 empty.Visibility = list.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+                if (list.Items.Count == 1 && !string.IsNullOrWhiteSpace(search.Text)) list.SelectedIndex = 0;
             }
+            list.SelectionChanged += (_, _) => dialog.IsPrimaryButtonEnabled = list.SelectedItem is ListViewItem;
             Fill();
             search.TextChanged += (_, _) => Fill();
-            list.SelectionChanged += (_, _) => dialog.IsPrimaryButtonEnabled = list.SelectedItem is ListViewItem;
             var result = await dialog.ShowAsync();
             if (result == ContentDialogResult.Primary && list.SelectedItem is ListViewItem { Tag: MenuEntry app })
                 draft = app with { ParentId = AddDestination };
-            else browse = result == ContentDialogResult.Secondary;
+            else if (result == ContentDialogResult.Secondary) program = await ChooseFile(true);
         }
         catch (Exception ex) { Fail(ex); }
         finally { busy = false; }
+        if (screen != "Editor" || scope != CurrentScope) return;
         if (draft != null) EditDialog(draft, true);
-        else if (browse) AddItem(EntryKind.Custom);
+        else if (program is { Length: > 0 }) AddItem(EntryKind.Custom, program);
     }
 
     private void RemoveFromMenu(MenuEntry item)

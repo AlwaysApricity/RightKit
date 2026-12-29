@@ -219,7 +219,9 @@
   <data name="BatchNote" xml:space="preserve"><value>Reorder managed commands relative to each other. Windows and extensions decide where other commands appear.</value></data>
   <data name="Software" xml:space="preserve"><value>Add app</value></data>
   <data name="SharedCopy" xml:space="preserve"><value>This command is shared. Copy it to your RightKit menu to reorder and rename it independently.</value></data>
-  <data name="AppSearch" xml:space="preserve"><value>Search registered apps</value></data>
+  <data name="AppSearch" xml:space="preserve"><value>Search by name, executable filename or path</value></data>
+  <data name="AppNone" xml:space="preserve"><value>No matching suggestions. Select “Other app…” to choose an .exe file.</value></data>
+  <data name="AppMultiHint" xml:space="preserve"><value>These apps accept multiple paths. Check that your app can open the selected items together.</value></data>
   <data name="AppExplain" xml:space="preserve"><value>Create an app shortcut for the selection. Review its name, program, arguments and icon in the next step.</value></data>
   <data name="ChooseExe" xml:space="preserve"><value>Other app…</value></data>
   <data name="Next" xml:space="preserve"><value>Next</value></data>
@@ -251,7 +253,18 @@
   <data name="NativeDimensions" xml:space="preserve"><value>{0} × {1} px at {2} DPI ({3}%)</value></data>
   <data name="NativeFollowsClassic" xml:space="preserve"><value>This window uses the classic menu. RightKit cannot force the Windows 11 menu here. After changing Windows or StartAllBack settings, test again in a new File Explorer window.</value></data>
   <data name="FindMenus" xml:space="preserve"><value>Find menus</value></data>
-  <data name="FindHint" xml:space="preserve"><value>Search names, paths, commands, sources or CLSIDs</value></data>
+  <data name="FindHint" xml:space="preserve"><value>Search apps, paths, locations or CLSIDs</value></data>
+  <data name="LocateTarget" xml:space="preserve"><value>Locate menu</value></data>
+  <data name="TargetInput" xml:space="preserve"><value>Extension or local path</value></data>
+  <data name="TargetHint" xml:space="preserve"><value>Enter an extension, paste a path or choose a file. RightKit checks the file type without opening the file.</value></data>
+  <data name="TargetFile" xml:space="preserve"><value>Choose file</value></data>
+  <data name="TargetFolder" xml:space="preserve"><value>Choose folder</value></data>
+  <data name="TargetInvalid" xml:space="preserve"><value>Enter a valid extension or choose an existing local file or folder.</value></data>
+  <data name="TargetTypeOnly" xml:space="preserve"><value>Choose a file with an extension or enter the extension directly.</value></data>
+  <data name="TargetScope" xml:space="preserve"><value>Menu location</value></data>
+  <data name="TargetOpen" xml:space="preserve"><value>View menu</value></data>
+  <data name="TargetShared" xml:space="preserve"><value>Changes affect all files of this type. To find a specific app, use “Find menus”.</value></data>
+  <data name="TargetDrop" xml:space="preserve"><value>Drop a file or folder here to locate its menu.</value></data>
   <data name="FindType" xml:space="preserve"><value>File type and Open with</value></data>
   <data name="AllSurfaces" xml:space="preserve"><value>All menus</value></data>
   <data name="AllStates" xml:space="preserve"><value>All states</value></data>
@@ -277,4 +290,5 @@
   <data name="BatchHide" xml:space="preserve"><value>Hide selected commands</value></data>
   <data name="BatchReveal" xml:space="preserve"><value>Show selected commands</value></data>
   <data name="PreferencesAndBackup" xml:space="preserve"><value>Interface and backup</value></data>
+  <data name="TargetSelectionInvalid" xml:space="preserve"><value>Drop one folder, multiple files, or files and folders together. Selecting several folders without any files is not supported.</value></data>
 </root>

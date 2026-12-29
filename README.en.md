@@ -32,8 +32,9 @@ Under **Settings → Interface and backup → App theme**, choose **System**, **
 **Appearance → Right-click menu source** saves your choice immediately. Enable **Open on right-click** to use the selected source.
 
 - **RightKit layout** displays your applied commands and groups. Only this source offers three visual styles. **Windows 11** and **Windows Classic** mimic the corresponding Windows menus. Choose **Custom** to adjust individual settings. All three styles support **System**, **Light**, and **Dark** themes.
-- **File Explorer menu** lets Explorer show its own menu and dynamic submenus. Windows and StartAllBack settings determine whether the native Windows 11 top-level menu appears.
-- **Classic Windows menu** (experimental) uses Windows Shell and `IContextMenu2/3` in a separate process to display the classic menu and dynamic submenus. Choose one local file, folder, or drive, or select several files or a mix of files and folders in the same directory. Other selections fall back to the original menu. Commands and appearance may differ from Explorer.
+- **Windows 11 · System default** lets Explorer show its own menu and dynamic submenus. Windows and StartAllBack settings determine whether the native Windows 11 top-level menu appears.
+- **Classic · File Explorer** uses Explorer’s classic menu. If the Windows 11 top-level menu appears first, RightKit tries to expand **Show more options** automatically.
+- **Classic · Separate host** (experimental) uses Explorer’s menu if RightKit recently confirmed that this window shows the classic menu. Otherwise, a separate process uses Windows Shell and `IContextMenu2/3` to display the menu and dynamic submenus. Choose one local file, folder, or drive, or select several files or a mix of files and folders in the same directory. Other selections fall back to the original menu. Commands and appearance may differ from Explorer.
 
 By default, you can preview style changes before choosing **Apply changes**. Switching back to **Custom** restores your corner radius, spacing, accent color, and transparency. Styles leave StartAllBack unchanged and never import Windows commands automatically.
 
@@ -47,9 +48,20 @@ By default, Windows or StartAllBack handles right-clicks. To use your chosen men
 
 Click the tray icon or run `RightKit.exe` again to reopen the main window. Right-click the icon to switch menus for this session or quit RightKit. Quitting restores the original menu immediately.
 
+## Find the menu for a file or folder
+
+In the editor, press **Ctrl+O** or choose **Locate menu**. Enter an extension, paste a local path, or select a file or folder. You can also drop items onto the menu preview. Choose a location and select **View menu**.
+
+- For a file with an extension, choose **File type**, **All files**, or **Open with**. For example, changes to **File type .pdf** affect other PDFs too.
+- For a folder, choose **Selected folder** or **Folder background**. To inspect a multi-selection menu, drop several files or a mix of files and folders together.
+
+Locating a menu leaves the file unopened and the menu unchanged. RightKit skips network paths and symbolic links.
+
 ## Find an app across menus
 
-Press **Ctrl+F** and enter `Git`, an executable path or a CLSID. Filter by menu, visibility or editability. Select a location on the right to inspect the entry in its editor. File type and Open with use the extension at the top right. Press **F5** after installing an app.
+Press **Ctrl+F** and enter an app name, an executable path, or a CLSID. Add a location in the current display language to narrow the results, such as `Git desktop` in English. Searching for `7zip` also finds titles containing `7-Zip`. In **Add app**, you can search the suggestions by executable name, such as `Code.exe`.
+
+Filter by menu, visibility, or editability. Select a location on the right to inspect the entry in its editor. The extension at the top right applies to **File type** and **Open with**. Press **F5** after installing an app.
 
 Choose **Hide or restore in bulk** and check the classic static commands you want to change. A single command can affect both the desktop and folder backgrounds. Review every listed location. Bulk edits and imports require review and confirmation even with **Apply immediately** enabled.
 
@@ -78,7 +90,7 @@ On Windows x64, install the .NET 10 SDK, Windows SDK, and WinUI 3 build tools. R
 .\build.ps1
 ```
 
-The script restores dependencies, builds Release, runs 13 test suites, and writes a self-contained folder, ZIP, and SHA-256 checksum to `artifacts`. Use `-Offline` with cached dependencies. Add `-Scan` for a read-only count of registrations across 13 local contexts.
+The script restores dependencies, builds Release, runs 14 test suites, and writes a self-contained folder, ZIP, and SHA-256 checksum to `artifacts`. Use `-Offline` with cached dependencies. Add `-Scan` for a read-only count of registrations across 13 local contexts.
 
 The optional integration test `dotnet run --project tests/RightKit.Tests -c Release -- --live-test` creates temporary associations for a random file extension in the current user's registry, checks menu contents through the Windows Shell, and cleans up its test data.
 

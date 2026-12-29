@@ -15,6 +15,7 @@ public static class OrderingTests
             var store = new TransactionStore(directory.FullName, registry);
             CopyArguments(directory.FullName);
             ApplicationShortcuts(directory.FullName);
+            MultipleSelectionShortcuts(directory.FullName);
             BatchVisibility(store);
             ClassicBatch(store, registry);
             DestinationChecks(store);
@@ -51,7 +52,9 @@ public static class OrderingTests
         {
             $"\"{code}\" --exec \"%1\"", $"\"{code}\" %*", $"\"{code}\"", $"\"{typora}\" %1",
             @"\\server\Code.exe %1", @"C:\Windows\System32\cmd.exe /c %1"
-        }) Check(ApplicationCatalog.Shortcut("Code.exe", raw, Scene.Folder, "", Surface.Classic) == null,
+        }) Check(ApplicationCatalog.Shortcut("Code.exe", raw, Scene.Folder, "", Surface.Classic) == null
+            && ApplicationCatalog.Shortcut("Code.exe", raw, Scene.Multi, "", Surface.RightKit) == null
+            && ApplicationCatalog.Shortcut("Code.exe", raw, Scene.Mixed, "", Surface.RightKit) == null,
             "unsupported or indirect open command");
         foreach (var name in new[] { "cmd.exe", "pwsh.exe", "uninstall.exe", "OpenWith.exe" })
         {
@@ -62,6 +65,45 @@ public static class OrderingTests
         }
         Check(ApplicationCatalog.Shortcut("Code.exe", $"{code} %1", Scene.Folder, "", Surface.Modern) == null,
             "cannot write package registrations");
+    }
+
+    private static void MultipleSelectionShortcuts(string directory)
+    {
+        // The fixture executables are empty. Prepare inspects the argument
+        // list without opening a file, a directory or a registered verb.
+        foreach (var exe in new[] { "Code.exe", "Code - Insiders.exe", "VSCodium.exe", "sublime_text.exe", "notepad++.exe" })
+        {
+            var program = Path.Combine(directory, exe);
+            File.WriteAllBytes(program, []);
+            MenuEntry? For(Scene scene, Surface surface = Surface.RightKit) =>
+                ApplicationCatalog.Shortcut(exe, $"\"{program}\" \"%L\"", scene, ".md", surface);
+            Check(For(Scene.File) is { Arguments: "{path}" }, "single-file argument retained for " + exe);
+            if (exe == "notepad++.exe") Check(For(Scene.Folder) == null, "Notepad++ remains file-only");
+            foreach (var scene in new[] { Scene.Multi, Scene.Mixed })
+            {
+                Check(For(scene, Surface.Classic) == null && For(scene, Surface.Modern) == null,
+                    "multi-path suggestions are independent only");
+                var draft = For(scene);
+                if (exe == "notepad++.exe" && scene == Scene.Mixed)
+                {
+                    Check(draft == null, "file-only editor excludes mixed selections");
+                    continue;
+                }
+                Check(draft is { Surface: Surface.RightKit, Kind: EntryKind.Custom, Arguments: "{paths}", Extension: "" }
+                    && draft.Scene == scene && draft.Locations.SequenceEqual([scene.ToString()]), "multi-path draft " + exe);
+                string[] paths = [@"C:\A & B\文件 一.md", scene == Scene.Mixed ? @"D:\Folder Two" : @"D:\二 notes.txt"];
+                var prepared = Launcher.Prepare(draft!, paths);
+                Check(prepared.FileName == program && prepared.ArgumentList.SequenceEqual(paths), "two distinct paths " + exe);
+            }
+        }
+        foreach (var exe in new[] { "Typora.exe", "idea64.exe", "unknown.exe" })
+        {
+            var program = Path.Combine(directory, exe);
+            File.WriteAllBytes(program, []);
+            foreach (var scene in new[] { Scene.Multi, Scene.Mixed })
+                Check(ApplicationCatalog.Shortcut(exe, $"\"{program}\" %1", scene, "", Surface.RightKit) == null,
+                    "single-object registration does not imply multi-path support for " + exe);
+        }
     }
 
     private static void BatchVisibility(TransactionStore store)

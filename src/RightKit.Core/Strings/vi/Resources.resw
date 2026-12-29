@@ -219,7 +219,9 @@
   <data name="BatchNote" xml:space="preserve"><value>Bạn có thể đổi thứ tự các lệnh do RightKit quản lý. Windows và các tiện ích mở rộng quyết định vị trí của các lệnh khác.</value></data>
   <data name="Software" xml:space="preserve"><value>Thêm ứng dụng</value></data>
   <data name="SharedCopy" xml:space="preserve"><value>Lệnh này được dùng chung. Sao chép vào menu RightKit để sắp xếp và đổi tên riêng.</value></data>
-  <data name="AppSearch" xml:space="preserve"><value>Tìm ứng dụng đã đăng ký</value></data>
+  <data name="AppSearch" xml:space="preserve"><value>Tìm theo tên, tên tệp thực thi hoặc đường dẫn</value></data>
+  <data name="AppNone" xml:space="preserve"><value>Không có gợi ý phù hợp. Chọn “Ứng dụng khác…” để chỉ định tệp .exe.</value></data>
+  <data name="AppMultiHint" xml:space="preserve"><value>Chỉ gợi ý ứng dụng hỗ trợ nhiều đường dẫn. Hãy kiểm tra xem ứng dụng đã chọn có thể mở cùng lúc các mục này không.</value></data>
   <data name="AppExplain" xml:space="preserve"><value>Tạo lối tắt để mở mục đã chọn bằng ứng dụng. Ở bước tiếp theo, bạn có thể kiểm tra tên, chương trình, đối số và biểu tượng.</value></data>
   <data name="ChooseExe" xml:space="preserve"><value>Ứng dụng khác…</value></data>
   <data name="Next" xml:space="preserve"><value>Tiếp theo</value></data>
@@ -251,7 +253,18 @@
   <data name="NativeDimensions" xml:space="preserve"><value>{0} × {1} px ở {2} DPI ({3}%)</value></data>
   <data name="NativeFollowsClassic" xml:space="preserve"><value>Cửa sổ này dùng menu cổ điển. RightKit không thể buộc cửa sổ này mở menu Windows 11. Sau khi đổi cài đặt của Windows hoặc StartAllBack, hãy mở cửa sổ File Explorer mới rồi thử lại.</value></data>
   <data name="FindMenus" xml:space="preserve"><value>Tìm menu</value></data>
-  <data name="FindHint" xml:space="preserve"><value>Tìm tên, đường dẫn, lệnh, nguồn hoặc CLSID</value></data>
+  <data name="FindHint" xml:space="preserve"><value>Tìm ứng dụng, đường dẫn, vị trí hoặc CLSID</value></data>
+  <data name="LocateTarget" xml:space="preserve"><value>Tìm theo tệp</value></data>
+  <data name="TargetInput" xml:space="preserve"><value>Phần mở rộng hoặc đường dẫn cục bộ</value></data>
+  <data name="TargetHint" xml:space="preserve"><value>Nhập phần mở rộng, dán đường dẫn hoặc chọn tệp. RightKit chỉ kiểm tra loại tệp mà không mở tệp.</value></data>
+  <data name="TargetFile" xml:space="preserve"><value>Chọn tệp</value></data>
+  <data name="TargetFolder" xml:space="preserve"><value>Chọn thư mục</value></data>
+  <data name="TargetInvalid" xml:space="preserve"><value>Nhập phần mở rộng hợp lệ hoặc chọn tệp hay thư mục có sẵn trên máy.</value></data>
+  <data name="TargetTypeOnly" xml:space="preserve"><value>Chọn tệp có phần mở rộng hoặc nhập trực tiếp phần mở rộng.</value></data>
+  <data name="TargetScope" xml:space="preserve"><value>Vị trí menu</value></data>
+  <data name="TargetOpen" xml:space="preserve"><value>Xem menu</value></data>
+  <data name="TargetShared" xml:space="preserve"><value>Thay đổi áp dụng cho mọi tệp cùng loại. Để tìm một ứng dụng cụ thể, hãy dùng “Tìm menu”.</value></data>
+  <data name="TargetDrop" xml:space="preserve"><value>Thả tệp hoặc thư mục vào đây để tìm menu tương ứng.</value></data>
   <data name="FindType" xml:space="preserve"><value>Loại tệp và Mở bằng</value></data>
   <data name="AllSurfaces" xml:space="preserve"><value>Mọi menu</value></data>
   <data name="AllStates" xml:space="preserve"><value>Mọi trạng thái</value></data>
@@ -277,4 +290,5 @@
   <data name="BatchHide" xml:space="preserve"><value>Ẩn các lệnh đã chọn</value></data>
   <data name="BatchReveal" xml:space="preserve"><value>Hiện các lệnh đã chọn</value></data>
   <data name="PreferencesAndBackup" xml:space="preserve"><value>Giao diện và sao lưu</value></data>
+  <data name="TargetSelectionInvalid" xml:space="preserve"><value>Thả một thư mục, nhiều tệp hoặc cả tệp và thư mục. Chưa hỗ trợ chọn nhiều thư mục mà không có tệp.</value></data>
 </root>

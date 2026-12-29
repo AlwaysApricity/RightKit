@@ -54,6 +54,10 @@ internal static class EditorNavigationTests
         MenuEntry gui = new() { Id = "gui", Name = "Git GUI", ParentId = group.Id, Kind = EntryKind.Custom };
         MenuEntry bash = new() { Id = "bash", Name = "Git Bash" };
         MenuEntry[] rows = [group, gui, bash];
+        var local = new EditorView([bash with { Surface = Surface.Modern },
+            gui with { Surface = Surface.Modern, Name = "WinRAR", ParentId = "" }], "Win", false, bash.Id, null);
+        Check(local.Visible.Single().Name == "WinRAR" && local.Selection == null,
+            "a local query must not match the shared Win 11 surface label");
         var view = new EditorView(rows, "Bash", false, gui.Id, group.Id);
         Check(view.Visible.SequenceEqual([bash]) && view.Selection == null && view.Group == null,
             "filtering out a selected command clears both the inspector and the add destination");

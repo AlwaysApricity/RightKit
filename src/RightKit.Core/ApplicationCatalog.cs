@@ -11,14 +11,26 @@ public static class ApplicationCatalog
 {
     private const string CodeFamily = "Microsoft.VisualStudioCode_8wekyb3d8bbwe";
     private static readonly StringComparer Equal = StringComparer.OrdinalIgnoreCase;
-    private sealed record Product(string Name, bool OpensDirectories = true, string[]? Extensions = null);
+    private sealed record Product(string Name, bool OpensDirectories = true, string[]? Extensions = null,
+        bool OpensMultiple = false)
+    {
+        // Multi-path invocation is an explicit product capability. Windows'
+        // single-file open command is used only to locate the application.
+        public bool Supports(Scene scene, Surface surface) => scene switch
+        {
+            Scene.Multi => surface == Surface.RightKit && OpensMultiple,
+            Scene.Mixed => surface == Surface.RightKit && OpensMultiple && OpensDirectories,
+            _ => surface is Surface.Classic or Surface.RightKit && ClassicMenus.SupportsCustom(scene)
+                && (OpensDirectories || scene is Scene.File or Scene.Extension)
+        };
+    }
 
     // A registered Open verb alone does not imply that an app accepts a directory.
     private static readonly Dictionary<string, Product> Products = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["Code.exe"] = new("Visual Studio Code"),
-        ["Code - Insiders.exe"] = new("Visual Studio Code Insiders"),
-        ["VSCodium.exe"] = new("VSCodium"),
+        ["Code.exe"] = new("Visual Studio Code", OpensMultiple: true),
+        ["Code - Insiders.exe"] = new("Visual Studio Code Insiders", OpensMultiple: true),
+        ["VSCodium.exe"] = new("VSCodium", OpensMultiple: true),
         ["Cursor.exe"] = new("Cursor"),
         ["CodeBuddy.exe"] = new("CodeBuddy"),
         ["Kiro.exe"] = new("Kiro"),
@@ -27,7 +39,7 @@ public static class ApplicationCatalog
         ["Trae CN.exe"] = new("TRAE CN"),
         ["Windsurf.exe"] = new("Windsurf"),
         ["Zed.exe"] = new("Zed"),
-        ["sublime_text.exe"] = new("Sublime Text"),
+        ["sublime_text.exe"] = new("Sublime Text", OpensMultiple: true),
         ["idea64.exe"] = new("IntelliJ IDEA"),
         ["webstorm64.exe"] = new("WebStorm"),
         ["clion64.exe"] = new("CLion"),
@@ -37,7 +49,7 @@ public static class ApplicationCatalog
         ["rustrover64.exe"] = new("RustRover"),
         ["rider64.exe"] = new("Rider"),
         ["rebased64.exe"] = new("Rebased"),
-        ["notepad++.exe"] = new("Notepad++", false),
+        ["notepad++.exe"] = new("Notepad++", OpensDirectories: false, OpensMultiple: true),
         ["Typora.exe"] = new("Typora", false, [".md", ".markdown", ".mdown", ".txt"]),
         ["Acrobat.exe"] = new("Adobe Acrobat", false, [".pdf"]),
         ["Photoshop.exe"] = new("Adobe Photoshop", false, [".psd", ".psb", ".png", ".jpg", ".jpeg", ".tif", ".tiff"]),
@@ -67,7 +79,7 @@ public static class ApplicationCatalog
 
     private static MenuEntry? Read(string exe, Scene scene, string extension, Surface surface)
     {
-        if (surface is not (Surface.Classic or Surface.RightKit) || !ClassicMenus.SupportsCustom(scene)) return null;
+        if (!Products.TryGetValue(exe, out var product) || !product.Supports(scene, surface)) return null;
         try
         {
             using var app = Registry.ClassesRoot.OpenSubKey(@"Applications\" + exe);
@@ -91,11 +103,10 @@ public static class ApplicationCatalog
 
     internal static MenuEntry? Shortcut(string exe, string raw, Scene scene, string extension, Surface surface)
     {
-        if (surface is not (Surface.Classic or Surface.RightKit) || !ClassicMenus.SupportsCustom(scene)
-            || !Products.TryGetValue(exe, out var app) || raw.Length > 4096 || raw.Any(char.IsControl)) return null;
+        if (!Products.TryGetValue(exe, out var app) || !app.Supports(scene, surface)
+            || raw.Length > 4096 || raw.Any(char.IsControl)) return null;
         string ext = scene == Scene.Extension ? ClassicMenus.FileType(extension) : "";
-        if (scene == Scene.Extension && (ext == "" || app.Extensions != null && !app.Extensions.Contains(ext))
-            || !app.OpensDirectories && scene is not (Scene.File or Scene.Extension)) return null;
+        if (scene == Scene.Extension && (ext == "" || app.Extensions != null && !app.Extensions.Contains(ext))) return null;
 
         // Only one whole filename argument. Do not carry switches, protocol
         // handlers, command strings or the registry's quoting into a new verb.
@@ -116,7 +127,8 @@ public static class ApplicationCatalog
         return new MenuEntry
         {
             Id = Guid.NewGuid().ToString("N"), Name = app.Name, Scene = scene, Surface = surface,
-            Extension = ext, Kind = EntryKind.Custom, Program = path, Icon = path, Arguments = "{path}",
+            Extension = ext, Kind = EntryKind.Custom, Program = path, Icon = path,
+            Arguments = scene is Scene.Multi or Scene.Mixed ? "{paths}" : "{path}",
             Locations = [scene.ToString()],
             Caps = Capability.Hide | Capability.Rename | Capability.Move | Capability.Edit | Capability.Icon
         };

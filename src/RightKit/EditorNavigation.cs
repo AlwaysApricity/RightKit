@@ -10,6 +10,20 @@ internal sealed class EditorNavigation
     private readonly Dictionary<(Scene, Surface), (string Extension, double Offset)> offsets = [];
 
     public Scene Current { get; private set; } = Scene.Folder;
+    public string ShellExtension { get; private set; } = ".md";
+    private string layoutExtension = ".md";
+    public string Extension => Current == Scene.Extension && preferred == Surface.RightKit
+        ? layoutExtension : ShellExtension;
+
+    public void SetType(string type, string? shellType = null)
+    {
+        if (type.Length == 0) return;
+        layoutExtension = type;
+        ShellExtension = shellType ?? type;
+    }
+
+    public string TypeFor(Scene target, MenuTarget file) =>
+        target == Scene.Extension && preferred == Surface.RightKit ? file.Extension : file.ShellExtension;
     public bool FileScene => Current is Scene.File or Scene.Extension or Scene.Multi or Scene.Mixed;
     public bool Submenu => Current is Scene.New or Scene.SendTo or Scene.OpenWith;
     public Scene SidebarScene => FileScene ? Scene.File : Current;

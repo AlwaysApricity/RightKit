@@ -68,7 +68,9 @@ public sealed partial class MainWindow
         shell.RowDefinitions.Add(new() { Height = GridLength.Auto });
         shell.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) });
         shell.Children.Add(Toolbar());
-        var area = new Grid { CornerRadius = PanelCorners };
+        var area = new Grid { CornerRadius = PanelCorners, AllowDrop = true };
+        area.DragOver += TargetDragOver;
+        area.Drop += TargetDrop;
         Grid.SetRow(area, 1);
         var landscape = new Landscape { Night = DarkMenu };
         if (!ShadowMenu)
@@ -98,7 +100,7 @@ public sealed partial class MainWindow
     private FrameworkElement Toolbar()
     {
         int id = generation;
-        // The extension editor adds a text box and reload button to this row.
+        // The extension editor adds a type selector to this row.
         var tight = narrow && scene == Scene.Extension;
         var left = Stack(true, tight ? 4 : 8);
         var right = Stack(true, tight ? 4 : 8);
@@ -113,24 +115,7 @@ public sealed partial class MainWindow
                 Navigate("Editor");
             }));
         }
-        if (scene is Scene.Extension or Scene.OpenWith)
-        {
-            var type = new TextBox { Width = 78, MaxLength = 42, Text = extension, PlaceholderText = ".md",
-                VerticalAlignment = VerticalAlignment.Center };
-            Describe(type, T("FileType"));
-            void Accept()
-            {
-                var value = ClassicMenus.FileType(type.Text);
-                if (value.Length == 0)
-                { Alert(T("BadExtension"), true); return; }
-                extension = value;
-                ResetSelection();
-                Navigate("Editor");
-            }
-            type.KeyDown += (_, e) => { if (e.Key == VirtualKey.Enter) Accept(); };
-            left.Children.Add(type);
-            left.Children.Add(Btn("Reload", Accept, "\uE72A", small: true));
-        }
+        if (scene is Scene.Extension or Scene.OpenWith) left.Children.Add(TypeSelector(false));
         if (CustomSupported)
         {
             bool mini = compact || FileScene;

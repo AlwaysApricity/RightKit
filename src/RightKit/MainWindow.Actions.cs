@@ -113,7 +113,8 @@ public sealed partial class MainWindow
         Grid.SetColumn(name, 1);
         title.Children.Add(name);
         panel.Children.Add(title);
-        panel.Children.Add(Text(T(item.Kind.ToString()) + "   ·   " + T(item.Surface.ToString()), 13, false, Teal, true));
+        panel.Children.Add(Text(T(item.Kind.ToString()) + "   ·   " + T(item.Surface.ToString()) +
+            (item.Extension.Length > 0 ? "   ·   " + item.Extension : ""), 13, false, Teal, true));
 
         void Info(string key, string value)
         {
@@ -223,12 +224,22 @@ public sealed partial class MainWindow
 
     private string GroupName(MenuEntry group) => group.Hidden ? $"{group.Name} · {T("Hidden")}" : group.Name;
 
-    private void AddItem(EntryKind kind)
+    private async Task<string?> ChooseFile(bool program)
+    {
+        var picker = new FileOpenPicker();
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(this));
+        picker.FileTypeFilter.Add(".exe");
+        if (!program) { picker.FileTypeFilter.Add(".ico"); picker.FileTypeFilter.Add(".dll"); }
+        return (await picker.PickSingleFileAsync())?.Path;
+    }
+
+    private void AddItem(EntryKind kind, string program = "")
     {
         var item = new MenuEntry
         {
             Id = Guid.NewGuid().ToString("N"), Scene = scene, Surface = surface,
-            Extension = CurrentScope.Extension, Kind = kind, Name = kind == EntryKind.Separator ? T("Separator") : "",
+            Extension = CurrentScope.Extension, Kind = kind, Program = program, Icon = program,
+            Name = kind == EntryKind.Separator ? T("Separator") : Path.GetFileNameWithoutExtension(program),
             ParentId = kind == EntryKind.Group ? "" : AddDestination,
             Caps = Capability.Move | Capability.Hide | (kind == EntryKind.Separator ? Capability.None :
                     Capability.Edit | Capability.Icon | Capability.Rename),
@@ -247,7 +258,7 @@ public sealed partial class MainWindow
         {
             var panel = Stack(false, 12);
             var heading = adding ? item.Kind == EntryKind.Group ? "NewGroup" : "AddCommand" : "Properties";
-            panel.Children.Add(DialogText($"{T(item.Scene.ToString())}  /  {T(item.Surface.ToString())}", true, Teal));
+            panel.Children.Add(DialogText($"{SceneLabel(item)}  /  {T(item.Surface.ToString())}", true, Teal));
             if (source != null) panel.Children.Add(DialogText(T("CopyCheck"), color: Muted));
             var name = new TextBox { Header = T("Name"), Text = item.Name, MaxLength = 256 };
             panel.Children.Add(name);
@@ -260,15 +271,12 @@ public sealed partial class MainWindow
                 {
                     try
                     {
-                        var picker = new FileOpenPicker();
-                        WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(this));
-                        picker.FileTypeFilter.Add(".exe");
-                        if (!exe) { picker.FileTypeFilter.Add(".ico"); picker.FileTypeFilter.Add(".dll"); }
-                        var choice = await picker.PickSingleFileAsync();
-                        if (choice != null)
+                        if (await ChooseFile(exe) is { Length: > 0 } path)
                         {
-                            target.Text = choice.Path;
-                            if (exe && name.Text.Length == 0) name.Text = Path.GetFileNameWithoutExtension(choice.Path);
+                            if (exe && (icon.Text.Length == 0 || icon.Text == target.Text)) icon.Text = path;
+                            if (exe && (name.Text.Length == 0 || name.Text == Path.GetFileNameWithoutExtension(target.Text)))
+                                name.Text = Path.GetFileNameWithoutExtension(path);
+                            target.Text = path;
                         }
                     }
                     catch (Exception error) { Fail(error); }

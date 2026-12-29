@@ -4,6 +4,10 @@
 
 ## 从实际操作看改动
 
+拿到一个文件时，按 **Ctrl+O** 粘贴完整路径，或者把它拖到预览区。先选菜单位置，再确认进入编辑器。工具栏只显示已确认的类型，避免输入了新扩展名却把命令添加到旧位置。文件夹本身和空白处分开选择。仅拖入多个文件夹时不跳转，因为独立菜单没有对应的多文件夹场景。
+
+对已有独立规则的 `archive.tar.gz`，从文件定位可进入 RightKit 的 `.tar.gz` 布局，系统菜单和「打开方式」按 `.gz` 查询。手动输入扩展名时使用指定值。右键弹出时只在内存中匹配文件名，先显示更具体的后缀，再显示通用文件命令。编辑器主动定位可以找回隐藏的规则，从独立菜单进入编辑器则优先定位实际可见的命令。
+
 以整理 Git 为例。按 **Ctrl+F** 输入 `git`，选择「经典菜单」后检查右侧各个入口。两个不同的注册项可能同名，同一注册项也可能同时作用于桌面和文件夹背景。「批量隐藏或恢复」逐项显示来源和已知位置，默认不勾选。选择两条命令后可先查看两处实际写入，撤销一次就能放弃整个批次。要调整名称、图标或分组，点结果右侧的位置进入编辑器。全局查找保留本次会话内的查询与筛选。
 
 | 模块 | 更新方式 | 验证重点 |
@@ -28,6 +32,8 @@
 
 | 本地项目与查阅入口 | 在 RightKit 中的取舍 |
 | --- | --- |
+| ContextMenuManager 的 `Controls/ShellList.cs`，ContextMenuMgr 的 `FileTypeMenuAnalysisPageViewModel.cs` 和 `FileTypeSceneMenuService.cs` | 用真实文件或目录定位编辑位置。只检查本地路径元数据，不保存选中的对象，不执行目标或扩展命令。 |
+| ContextMenuMgr 的 `ContextMenuSearchMatcher.cs`，ModernContextMenuManager 的 `MainWindowViewModel.cs` | 标题命中优先，输入 `7zip` 能找到 7-Zip。支持带引号路径和不同格式的 CLSID。位置名只在全局查找中参与匹配，当前菜单的筛选不会误选整页。 |
 | ContextMenuManager 的 `ShellList.cs`、`ShellNewList.cs`，OpenShellMenu 的 `src/scanner.rs`，ContextMenuManager-win11 的 `src/app.rs` | 保持菜单位置分开扫描。打开方式的缓存键包含扩展名，特殊子菜单沿用专用读写规则。 |
 | RCConfigurator 的 `MenuMerge.cs` 和 `Services.cs`，context-menu-manager 的 `MenuQueryService.cs`，medallyon-ContextMenuManager 的 `ContextMenuRegistry.cs` | 保留合并前的各个来源和位置。在快照上筛选，查找列表不逐行加载图标。 |
 | ContextMenuMgr 的 `BackendRequestDispatcher.cs`，SmartRename 的 `SmartRenameManager.cpp`，OpenHashTab 的 `MainDialog.cpp` | 将耗时扫描与窗口分开，取消过期等待，合并连续输入的更新。 |

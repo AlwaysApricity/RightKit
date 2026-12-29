@@ -48,6 +48,8 @@ internal static class MenuSearchTests
         Check(MenuSearch.Find(data, "Code", filter: MenuFilter.Hidden).Single().Entries.Single() == other, "hidden");
         Check(MenuSearch.Find(data, "c24a06b2").Single().Entries.Count == 2, "one CLSID switch");
         Check(MenuSearch.Find(data, "App package").Length == 0, "no cross-occurrence matches");
+        SearchTerms(first, block, packaged);
+        Relevance(first);
         var package = MenuSearch.Find(data, "Package").Single();
         Check(package.Entries.Single() == packaged && package.AffectedEntries.SequenceEqual([block, packaged]),
             "package search also reports the shared classic folder switch");
@@ -115,6 +117,61 @@ internal static class MenuSearchTests
         try { MenuSearch.ReadAsync(inventory, ".md", new(true)).GetAwaiter().GetResult(); }
         catch (OperationCanceledException) { return; }
         throw new Exception("A cancelled search must not render stale results.");
+    }
+
+    private static void SearchTerms(MenuEntry first, MenuEntry block, MenuEntry packaged)
+    {
+        var id = Guid.Parse(block.Clsid);
+        foreach (var format in new[] { "B", "D", "N", "P", "X" })
+        {
+            var match = MenuSearch.Match(id.ToString(format));
+            Check(match(block) && match(packaged with { Clsid = id.ToString("N") }),
+                "match a full CLSID regardless of formatting " + format);
+            Check(!match(first), "a missing CLSID is not a GUID match");
+        }
+        var path = MenuSearch.Match(@"""D:\My Tools\Code.exe""");
+        var program = first with { Command = "", Program = @"D:\My Tools\Code.exe" };
+        Check(path(first) && path(program), "quoted Explorer path in a command or a program field");
+        Check(!path(program with { Program = @"D:\My", Arguments = @"Tools\Code.exe" }),
+            "a quoted path cannot be assembled from separate fields");
+        Check(MenuSearch.Match(@"“D:\My Tools\Code.exe” 打开")(program), "quoted path plus title");
+        Check(!MenuSearch.Match(@"D:\MyTools\Code.exe")(program), "significant path whitespace");
+        Check(MenuSearch.Match("7zip")(first with { Name = "7-Zip" }) &&
+            MenuSearch.Match("7-Zip")(first with { Name = "7 Zip" }) &&
+            MenuSearch.Match("7zip")(first with { Name = "7‑Zip" }), "title variants");
+        Check(!MenuSearch.Match("-")(first), "separator-only queries cannot become a match-all");
+
+        var desktop = first with { Name = "Git", Scene = Scene.Desktop, Locations = ["Desktop", "Background"] };
+        var background = desktop with { Scene = Scene.Background, Caps = Capability.None };
+        foreach (var tag in Language.Tags)
+        {
+            var language = new Language(tag);
+            var query = $"Git {language["Desktop"]} {language["Classic"]}";
+            var hit = MenuSearch.Find([desktop, background], query, language: language).Single();
+            Check(hit.Entries.Single() == desktop && hit.AffectedEntries.Count == 2,
+                "localized scene matches only that occurrence " + tag);
+            Check(MenuSearch.Match(language["Modern"], language)(packaged) &&
+                !MenuSearch.Match(language["Modern"], language)(block), "localized surface " + tag);
+        }
+        Check(MenuSearch.Match("Win11", new Language("en"))(packaged), "compact surface label");
+    }
+
+    private static void Relevance(MenuEntry first)
+    {
+        var field = first with { Id = "field", Name = "AAA", Command = @"D:\Git\git.exe" };
+        var contains = first with { Id = "contains", Name = "Edit with Git" };
+        var prefix = first with { Id = "prefix", Name = "Git Bash" };
+        var exact = first with { Id = "exact", Name = "Git" };
+        MenuEntry[] rows = [field, contains, prefix, exact];
+        Check(MenuSearch.Find(rows, "git").Select(hit => hit.Identity)
+            .SequenceEqual(["exact", "prefix", "contains", "field"]), "title relevance before metadata");
+        Check(rows.Where(MenuSearch.Match("git")).SequenceEqual(rows), "editor keeps original order");
+        Check(MenuSearch.Find(rows, "  ").Select(hit => hit.Identity)
+            .SequenceEqual(["field", "contains", "exact", "prefix"]), "blank search stays alphabetical");
+        var locked = exact with { Id = first.Id, Scene = Scene.Mixed, Caps = Capability.None };
+        var matches = MenuSearch.Find([locked, field with { Id = first.Id }, prefix with { Id = first.Id }], "git").Single();
+        Check(matches.Entries.Select(e => e.Name).SequenceEqual(["Git Bash", "AAA", "Git"]),
+            "within one identity prefer editability, then relevance");
     }
 
     private static void Check(bool value, string context)

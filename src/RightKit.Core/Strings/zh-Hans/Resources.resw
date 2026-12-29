@@ -219,7 +219,9 @@
   <data name="BatchNote" xml:space="preserve"><value>系统和扩展控制其他命令的相对位置。右键菜单中可调整已整理软件之间的顺序。</value></data>
   <data name="Software" xml:space="preserve"><value>添加软件</value></data>
   <data name="SharedCopy" xml:space="preserve"><value>此命令在多个位置共用。可复制到独立菜单，单独排序和改名。</value></data>
-  <data name="AppSearch" xml:space="preserve"><value>搜索已注册的软件</value></data>
+  <data name="AppSearch" xml:space="preserve"><value>搜索名称、程序文件名或路径</value></data>
+  <data name="AppNone" xml:space="preserve"><value>无匹配的建议。请选择「其他程序…」手动指定 .exe 文件。</value></data>
+  <data name="AppMultiHint" xml:space="preserve"><value>仅推荐支持多个路径的程序。请确认所选程序能同时打开这些对象。</value></data>
   <data name="AppExplain" xml:space="preserve"><value>创建打开所选对象的快捷命令。可在下一步修改名称、程序、参数和图标。</value></data>
   <data name="ChooseExe" xml:space="preserve"><value>其他程序…</value></data>
   <data name="Next" xml:space="preserve"><value>下一步</value></data>
@@ -251,7 +253,18 @@
   <data name="NativeDimensions" xml:space="preserve"><value>{0} × {1} 像素，{2} DPI（{3}%）</value></data>
   <data name="NativeFollowsClassic" xml:space="preserve"><value>这个窗口当前使用经典菜单。RightKit 无法在这里强制打开 Windows 11 首层。更改系统或 StartAllBack 设置后，建议新开一个资源管理器窗口再次测试。</value></data>
   <data name="FindMenus" xml:space="preserve"><value>全局查找</value></data>
-  <data name="FindHint" xml:space="preserve"><value>搜索名称、路径、命令、来源或 CLSID</value></data>
+  <data name="FindHint" xml:space="preserve"><value>搜索软件、路径、位置或 CLSID</value></data>
+  <data name="LocateTarget" xml:space="preserve"><value>按文件定位</value></data>
+  <data name="TargetInput" xml:space="preserve"><value>扩展名或本地路径</value></data>
+  <data name="TargetHint" xml:space="preserve"><value>输入扩展名、粘贴路径或选择文件。只读取类型，不打开文件。</value></data>
+  <data name="TargetFile" xml:space="preserve"><value>选择文件</value></data>
+  <data name="TargetFolder" xml:space="preserve"><value>选择文件夹</value></data>
+  <data name="TargetInvalid" xml:space="preserve"><value>请输入有效扩展名或选择存在的本地文件或文件夹。</value></data>
+  <data name="TargetTypeOnly" xml:space="preserve"><value>请选择有扩展名的文件或直接输入扩展名。</value></data>
+  <data name="TargetScope" xml:space="preserve"><value>查看位置</value></data>
+  <data name="TargetOpen" xml:space="preserve"><value>查看菜单</value></data>
+  <data name="TargetShared" xml:space="preserve"><value>更改会影响该类型的所有文件。要查找特定软件，请用「全局查找」。</value></data>
+  <data name="TargetDrop" xml:space="preserve"><value>将文件或文件夹拖到此处定位菜单。</value></data>
   <data name="FindType" xml:space="preserve"><value>文件类型和打开方式</value></data>
   <data name="AllSurfaces" xml:space="preserve"><value>全部菜单</value></data>
   <data name="AllStates" xml:space="preserve"><value>全部状态</value></data>
@@ -277,4 +290,5 @@
   <data name="BatchHide" xml:space="preserve"><value>批量隐藏</value></data>
   <data name="BatchReveal" xml:space="preserve"><value>批量恢复显示</value></data>
   <data name="PreferencesAndBackup" xml:space="preserve"><value>界面与备份</value></data>
+  <data name="TargetSelectionInvalid" xml:space="preserve"><value>请拖入一个文件夹、多个文件，或同时拖入文件和文件夹。暂不支持仅选择多个文件夹。</value></data>
 </root>

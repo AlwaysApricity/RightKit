@@ -219,7 +219,9 @@
   <data name="BatchNote" xml:space="preserve"><value>整理したコマンド同士の順序を変更できます。他のコマンドの表示位置は Windows と拡張機能によって決まります。</value></data>
   <data name="Software" xml:space="preserve"><value>アプリを追加</value></data>
   <data name="SharedCopy" xml:space="preserve"><value>このコマンドは複数の場所で共有されています。RightKit メニューにコピーすると、個別に並べ替えたり名前を変更したりできます。</value></data>
-  <data name="AppSearch" xml:space="preserve"><value>登録済みのアプリを検索</value></data>
+  <data name="AppSearch" xml:space="preserve"><value>名前、実行ファイル名、パスで検索</value></data>
+  <data name="AppNone" xml:space="preserve"><value>該当する候補がありません。「その他のアプリ…」から .exe ファイルを指定してください。</value></data>
+  <data name="AppMultiHint" xml:space="preserve"><value>複数のパスに対応するアプリのみを表示します。選択した項目を同時に開けるかご確認ください。</value></data>
   <data name="AppExplain" xml:space="preserve"><value>選択した項目をアプリで開くショートカットを作成します。次の画面で名前、プログラム、引数、アイコンを確認できます。</value></data>
   <data name="ChooseExe" xml:space="preserve"><value>その他のアプリ…</value></data>
   <data name="Next" xml:space="preserve"><value>次へ</value></data>
@@ -251,7 +253,18 @@
   <data name="NativeDimensions" xml:space="preserve"><value>{0} × {1} ピクセル、{2} DPI（{3}%）</value></data>
   <data name="NativeFollowsClassic" xml:space="preserve"><value>このウィンドウではクラシックメニューが使われているため、RightKit から Windows 11 の最上位メニューを強制的に開くことはできません。Windows または StartAllBack の設定を変更した後、新しいエクスプローラー ウィンドウでもう一度お試しください。</value></data>
   <data name="FindMenus" xml:space="preserve"><value>メニューを検索</value></data>
-  <data name="FindHint" xml:space="preserve"><value>名前、パス、コマンド、登録元、CLSID で検索</value></data>
+  <data name="FindHint" xml:space="preserve"><value>アプリ、パス、場所、CLSID で検索</value></data>
+  <data name="LocateTarget" xml:space="preserve"><value>ファイルから探す</value></data>
+  <data name="TargetInput" xml:space="preserve"><value>拡張子またはローカルパス</value></data>
+  <data name="TargetHint" xml:space="preserve"><value>拡張子の入力、パスの貼り付け、またはファイルの選択ができます。ファイルを開かずに種類だけを確認します。</value></data>
+  <data name="TargetFile" xml:space="preserve"><value>ファイルを選択</value></data>
+  <data name="TargetFolder" xml:space="preserve"><value>フォルダーを選択</value></data>
+  <data name="TargetInvalid" xml:space="preserve"><value>有効な拡張子を入力するか、この PC にあるファイルかフォルダーを選択してください。</value></data>
+  <data name="TargetTypeOnly" xml:space="preserve"><value>拡張子のあるファイルを選択するか、拡張子を直接入力してください。</value></data>
+  <data name="TargetScope" xml:space="preserve"><value>表示する場所</value></data>
+  <data name="TargetOpen" xml:space="preserve"><value>メニューを表示</value></data>
+  <data name="TargetShared" xml:space="preserve"><value>変更はこの種類のすべてのファイルに適用されます。特定のアプリを探すには「メニューを検索」を使ってください。</value></data>
+  <data name="TargetDrop" xml:space="preserve"><value>ファイルかフォルダーをここにドロップしてメニューを探します。</value></data>
   <data name="FindType" xml:space="preserve"><value>ファイルの種類と「プログラムから開く」</value></data>
   <data name="AllSurfaces" xml:space="preserve"><value>すべてのメニュー</value></data>
   <data name="AllStates" xml:space="preserve"><value>すべての状態</value></data>
@@ -277,4 +290,5 @@
   <data name="BatchHide" xml:space="preserve"><value>選択項目を非表示</value></data>
   <data name="BatchReveal" xml:space="preserve"><value>選択項目を再表示</value></data>
   <data name="PreferencesAndBackup" xml:space="preserve"><value>表示とバックアップ</value></data>
+  <data name="TargetSelectionInvalid" xml:space="preserve"><value>フォルダーを 1 つ、複数のファイル、またはファイルとフォルダーを一緒にドロップしてください。複数のフォルダーだけを選択することはできません。</value></data>
 </root>

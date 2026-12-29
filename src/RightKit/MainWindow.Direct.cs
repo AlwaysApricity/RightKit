@@ -73,7 +73,10 @@ public sealed partial class MainWindow
         {
             void EditTarget()
             {
-                navigation.Open(target.Scene, Surface.RightKit);
+                var ext = pending?.VisibleExtension ?? "";
+                if (ext.Length > 0)
+                    navigation.SetType(ext, ClassicMenus.FileType(Path.GetExtension(target.Paths[0])));
+                navigation.Open(ext.Length > 0 ? Scene.Extension : target.Scene, Surface.RightKit);
                 ResetSelection();
                 screen = "Editor";
                 ShowManager();

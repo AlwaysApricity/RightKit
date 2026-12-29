@@ -26,7 +26,7 @@ public sealed partial class MainWindow : Window
     private readonly EditorNavigation navigation = new();
     private Scene scene => navigation.Current;
     private Surface surface => navigation.Source;
-    private string extension = ".md";
+    private string extension => navigation.Extension;
     private string? selected, opened;
     private string filter = "";
     private bool showHidden, compact, narrow, closing, busy;
@@ -100,6 +100,7 @@ public sealed partial class MainWindow : Window
         Shortcut(VirtualKey.Y, true, () => { editor.Redo(); Navigate("Editor"); });
         Shortcut(VirtualKey.F5, false, Refresh);
         Shortcut(VirtualKey.F, true, () => Navigate("FindMenus"));
+        Shortcut(VirtualKey.O, true, () => PickTarget(screen == "FindMenus"));
         Shortcut(VirtualKey.Delete, false, () =>
         {
             if (screen == "Editor" && FindSelected() is { } entry &&
@@ -125,7 +126,7 @@ public sealed partial class MainWindow : Window
         var k = new KeyboardAccelerator { Key = key, Modifiers = ctrl ? VirtualKeyModifiers.Control : VirtualKeyModifiers.None };
         k.Invoked += (_, args) =>
         {
-            if (busy || key is not (VirtualKey.F or VirtualKey.F5) &&
+            if (busy || key is not (VirtualKey.F or VirtualKey.F5 or VirtualKey.O) &&
                 FocusManager.GetFocusedElement(Root.XamlRoot) is TextBox) return;
             args.Handled = true;
             action();
@@ -209,7 +210,18 @@ public sealed partial class MainWindow : Window
         var name = screen == "Editor" ? SceneTitle : next;
         bool settingsPage = screen == "Settings" || screen == "Appearance" && prefs.Provider != MenuProvider.Layout;
         PageTitle.MaxWidth = Body.MaxWidth = Notice.MaxWidth = settingsPage ? SettingsMaxWidth : double.PositiveInfinity;
-        PageTitle.Children.Add(Text(T(name), narrow ? 24 : 28, true));
+        var heading = Text(T(name), narrow ? 24 : 28, true);
+        if (next == "Editor" && scene is not (Scene.Extension or Scene.OpenWith))
+        {
+            var header = Stack(true, 12);
+            header.HorizontalAlignment = Left;
+            header.Children.Add(heading);
+            var locate = Btn("LocateTarget", () => PickTarget(), "\uE8B7", small: compact);
+            Describe(locate, $"{T("LocateTarget")}  (Ctrl+O)\n{T("TargetDrop")}");
+            header.Children.Add(locate);
+            PageTitle.Children.Add(header);
+        }
+        else PageTitle.Children.Add(heading);
         switch (next)
         {
             case "Editor": LoadEditor(); break;

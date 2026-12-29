@@ -147,6 +147,9 @@ internal static class EditorTests
             "Pending", "OnePending", "PathHint", "PathsHint",
             "NoMatches", "ClearFilter", "HiddenMatches", "BatchHint", "BatchSelected",
             "NameRequired", "ProgramRequired", "HiddenParent",
+            "AppSearch", "AppNone", "AppMultiHint", "FindHint", "LocateTarget", "TargetInput", "TargetHint",
+            "TargetFile", "TargetFolder", "TargetInvalid", "TargetTypeOnly", "TargetScope", "TargetOpen",
+            "TargetShared", "TargetDrop", "TargetSelectionInvalid",
             "MenuLook", "LookWindows11", "LookClassic", "LookCustom", "LookHint"
         };
         keys.UnionWith(Enum.GetNames<Scene>());
