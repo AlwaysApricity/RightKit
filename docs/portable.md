@@ -2,7 +2,7 @@
 
 [English](#english) · [简体中文](#简体中文) · [繁體中文](#繁體中文) · [日本語](#日本語)
 
-[RightKit on GitHub](https://github.com/AlwaysApricity/RightKit) · [Source / 源码 / 原始碼 / ソース](https://github.com/AlwaysApricity/RightKit/tree/v0.3.0-preview.1) · GNU Affero General Public License v3.0 only (`AGPL-3.0-only`) · `LICENSE`
+[Source / 源码 / 原始碼 / ソース](https://github.com/AlwaysApricity/RightKit) · GNU Affero General Public License v3.0 only (`AGPL-3.0-only`) · `LICENSE`
 
 ## English
 
@@ -13,17 +13,21 @@ This preview is unsigned. Extract the entire ZIP to a stable folder and run `Rig
 3. Windows or StartAllBack handles right-clicks by default. **Shift + right-click** always opens the original menu.
 4. Use trusted apps only. For RightKit commands, `{path}` passes one item or the current directory and `{paths}` passes the whole selection. You can drop files and folders onto `RightKit.exe`.
 
-**Choose a look for the RightKit menu**
+**Choose the menu source and appearance**
 
-In **Appearance**, choose **Windows 11**, **Windows Classic**, or **Custom**. Each style supports the **System**, **Light**, and **Dark** themes. Switch back to **Custom** to restore your corner radius, item spacing, accent color, and background transparency. By default, you can preview the result before choosing **Apply changes**.
+**Appearance → Right-click menu source** saves your choice immediately. Enable **Open on right-click** to use the selected source.
 
-Styles affect only the RightKit menu. They leave StartAllBack unchanged and never import Windows commands automatically.
+- **RightKit layout** displays your applied commands and groups. Only this source offers three visual styles. **Windows 11** and **Windows Classic** mimic the corresponding Windows menus. Choose **Custom** to adjust individual settings. All three styles support **System**, **Light**, and **Dark** themes.
+- **File Explorer menu** lets Explorer show its own menu and dynamic submenus. Windows and StartAllBack settings determine whether the native Windows 11 top-level menu appears.
+- **Classic Windows menu** (experimental) uses Windows Shell and `IContextMenu2/3` in a separate process to display the classic menu and dynamic submenus. Choose one local file, folder, or drive, or select several files or a mix of files and folders in the same directory. Other selections fall back to the original menu. Commands and appearance may differ from Explorer.
 
-**Use the RightKit menu every time you sign in**
+By default, you can preview style changes before choosing **Apply changes**. Switching back to **Custom** restores your corner radius, spacing, accent color, and transparency. Styles leave StartAllBack unchanged and never import Windows commands automatically.
 
-To use the RightKit menu automatically, turn on **Use RightKit menu by default** and **Start at sign-in** in **Settings**.
+**Use your chosen menu at sign-in**
 
-- **Use RightKit menu by default** takes effect immediately and persists across launches. **Enable for session** and **Use system menu** are temporary.
+To use your chosen menu automatically, turn on **Use RightKit menu by default** and **Start at sign-in** in **Settings**.
+
+- **Use RightKit menu by default** activates the selected source now and whenever RightKit starts. **Enable for session** and **Use system menu** are temporary.
 - **Start at sign-in** launches RightKit in the tray with the main window hidden for the current Windows user.
 - With **Minimize to tray** on, minimizing or closing the window hides it. Click the tray icon or run `RightKit.exe` again to reopen it. Right-click the icon to switch menus temporarily or quit.
 
@@ -38,17 +42,21 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 3. 默认保留 Windows 或 StartAllBack 菜单。按住 **Shift 再右键** 可随时打开原菜单。
 4. 仅选择可信程序。独立菜单用 `{path}` 传单个对象或当前目录，用 `{paths}` 传完整选区。也可把文件、文件夹拖到 `RightKit.exe` 上。
 
-**选择独立菜单的外观**
+**选择右键菜单来源和外观**
 
-在「菜单外观」中选择「Windows 11」「Windows 经典」或「自定义」。三种样式均可跟随系统，或固定为浅色、深色。切回「自定义」时，之前设置的圆角、菜单项间距、强调色和背景透明度都会保留。默认先预览，确认后点「应用更改」。
+「菜单外观」→「右键菜单来源」中的选择**立即保存**。开启「直接右键弹出」后，右键使用选定的来源。
 
-样式只改变 RightKit 菜单的外观，不会自动导入系统命令，也不会修改 StartAllBack。
+- **RightKit 独立布局**　显示已应用的命令和分组。只有此来源支持 「Windows 11」和「Windows 经典」两种仿 Windows 样式，以及「自定义」样式，三者均可跟随系统或选用浅色、深色。
+- **资源管理器原菜单**　由资源管理器显示原菜单和动态子菜单。是否显示 Windows 11 原生首层菜单取决于系统和 StartAllBack 设置。
+- **Windows 经典菜单**（实验性）　独立进程通过 Windows Shell 和 `IContextMenu2/3` 显示经典菜单及动态子菜单。支持单个本地文件、文件夹或驱动器，以及同一目录内的多文件选择、文件与文件夹混选。其他情况回退到原菜单。命令和外观可能与资源管理器不同。
 
-**登录后自动使用独立菜单**
+独立布局的样式更改默认先预览，再点「应用更改」。切回「自定义」会保留圆角、间距、强调色和透明度。切换样式不会导入系统命令或修改 StartAllBack。
 
-要在登录后直接使用独立菜单，请在「设置」中开启「默认使用 RightKit 菜单」和「登录时启动」。
+**登录后自动使用选定的菜单**
 
-- 「默认使用 RightKit 菜单」立即生效，RightKit 下次启动时会记住选择。「本次启用」和「切回系统菜单」仅临时切换。
+要在登录后直接使用选定的菜单，请在「设置」中开启「默认使用 RightKit 菜单」和「登录时启动」。
+
+- 「默认使用 RightKit 菜单」会立即启用选定的来源，以后每次启动都生效。「本次启用」和「切回系统菜单」仅临时切换。
 - 「登录时启动」仅适用于当前用户。登录 Windows 后，RightKit 自动在托盘运行，不弹出主窗口。
 - 开启「最小化到托盘」后，最小化或关闭主窗口都会将它隐藏。单击托盘图标或再次运行 `RightKit.exe` 可恢复窗口。右键单击图标可临时切换菜单或完全退出。
 
@@ -63,17 +71,21 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 3. 預設保留 Windows 或 StartAllBack 選單。按住 **Shift 再按右鍵** 可隨時開啟原選單。
 4. 僅選擇信任的程式。獨立選單以 `{path}` 傳入單一物件或目前目錄，以 `{paths}` 傳入完整選取範圍。也可以把檔案、資料夾拖曳至 `RightKit.exe`。
 
-**選擇獨立選單的外觀**
+**選擇右鍵選單來源與外觀**
 
-在「選單外觀」中選擇「Windows 11」、「Windows 經典」或「自訂」。三種樣式都能跟隨系統，或固定使用淺色、深色。切回「自訂」時，先前設定的圓角、項目間距、輔色和背景透明度都會保留。預設會先預覽，確認後按「套用變更」。
+「選單外觀」→「右鍵選單來源」中的選擇會**立即儲存**。啟用「直接按右鍵開啟」後，按右鍵會使用所選來源。
 
-樣式只會改變 RightKit 選單的外觀，不會自動匯入系統命令，也不會修改 StartAllBack。
+- **RightKit 獨立配置**　顯示已套用的命令和群組。只有這個來源提供「Windows 11」和「Windows 經典」兩種仿 Windows 樣式，以及「自訂」樣式，三者皆可跟隨系統或選用淺色、深色。
+- **檔案總管原始選單**　由檔案總管顯示原始選單和動態子選單。是否顯示 Windows 11 原生第一層選單取決於系統與 StartAllBack 設定。
+- **Windows 傳統選單**（實驗性）　獨立處理程序透過 Windows Shell 和 `IContextMenu2/3` 顯示傳統選單與動態子選單。支援單一本機檔案、資料夾或磁碟機，以及同一資料夾內的多個檔案或檔案與資料夾混合選取。其他情況會使用原始選單。命令與外觀可能和檔案總管不同。
 
-**登入後自動使用獨立選單**
+獨立配置的樣式變更預設會先預覽，再按「套用變更」。切回「自訂」會保留圓角、間距、輔色和透明度。切換樣式不會匯入系統命令或修改 StartAllBack。
 
-若要在登入後直接使用獨立選單，請在「設定」開啟「預設使用 RightKit 選單」和「登入時啟動」。
+**登入後自動使用所選選單**
 
-- 「預設使用 RightKit 選單」立即生效，RightKit 下次啟動時會記住選擇。「本次啟用」和「切回系統選單」只會暫時切換。
+若要在登入後直接使用所選選單，請在「設定」開啟「預設使用 RightKit 選單」和「登入時啟動」。
+
+- 「預設使用 RightKit 選單」會立即啟用所選來源，之後每次啟動都會生效。「本次啟用」和「切回系統選單」只會暫時切換。
 - 「登入時啟動」僅適用於目前的使用者。登入 Windows 後，RightKit 會自動在系統匣執行，主視窗保持隱藏。
 - 開啟「最小化至系統匣」後，將主視窗最小化或關閉時，視窗都會隱藏。按一下系統匣圖示或再次執行 `RightKit.exe` 即可顯示主視窗。在圖示上按右鍵可暫時切換選單或完全結束程式。
 
@@ -88,17 +100,21 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 3. 既定では Windows または StartAllBack のメニューが開きます。**Shift キーを押しながら右クリック** すると元のメニューを開けます。
 4. 信頼できるプログラムだけを指定してください。独自メニューでは `{path}` で単一の項目または現在のディレクトリを、`{paths}` で選択項目すべてを渡します。ファイルやフォルダーを `RightKit.exe` にドロップすることもできます。
 
-**独自メニューの外観を選ぶ**
+**右クリックメニューの種類と外観を選ぶ**
 
-**Appearance** で **Windows 11**、**Windows Classic**、**Custom** からスタイルを選びます。どのスタイルでも **System**（システムに合わせる）、**Light**、**Dark** を選択できます。**Custom** に戻すと、角の丸み、項目の間隔、アクセントカラー、背景の透明度が以前の設定に戻ります。既定ではプレビューを確認してから **Apply changes** で反映します。
+**Appearance → Right-click menu source** での選択はすぐに保存されます。**Open on right-click** を有効にすると、選んだメニューが開きます。
 
-スタイルの変更は RightKit メニューの外観だけに反映されます。Windows のコマンドが自動で取り込まれたり、StartAllBack の設定が変わったりすることはありません。
+- **RightKit layout** は適用済みのコマンドとグループを表示します。スタイルを選べるのはこのモードだけです。Windows の外観を模した **Windows 11** と **Windows Classic** のほか、**Custom** で個別に調整できます。どのスタイルも **System**（システムに合わせる）、**Light**、**Dark** に対応します。
+- **File Explorer menu** はエクスプローラーのメニューと動的なサブメニューを表示します。Windows 11 標準の最上位メニューが開くかどうかは、Windows と StartAllBack の設定によります。
+- **Classic Windows menu**（試験機能）は別プロセスで Windows Shell と `IContextMenu2/3` を使い、従来のメニューと動的なサブメニューを表示します。ローカルのファイル、フォルダー、ドライブの単独選択のほか、同じフォルダー内の複数ファイルやファイルとフォルダーの混在選択に対応します。それ以外は元のメニューに戻ります。項目や外観はエクスプローラーと異なる場合があります。
 
-**サインイン時から独自メニューを使う**
+既定ではスタイルの変更をプレビューしてから **Apply changes** で反映します。**Custom** に戻すと角の丸み、間隔、アクセントカラー、透明度が復元されます。スタイルを変更しても Windows コマンドの自動取り込みや StartAllBack の設定変更は行いません。
 
-サインイン後に独自メニューを使うには、**Settings** で **Use RightKit menu by default** と **Start at sign-in** をオンにします。
+**サインイン時から選んだメニューを使う**
 
-- **Use RightKit menu by default** はすぐに反映され、次回以降も有効です。**Enable for session** と **Use system menu** では一時的に切り替えられます。
+サインイン後に選んだメニューを使うには、**Settings** で **Use RightKit menu by default** と **Start at sign-in** をオンにします。
+
+- **Use RightKit menu by default** で選択したメニューがすぐに有効になり、次回以降も反映されます。**Enable for session** と **Use system menu** では一時的に切り替えられます。
 - **Start at sign-in** をオンにすると、現在のユーザーのサインイン時にメイン画面を表示せずに RightKit が起動します。
 - **Minimize to tray** をオンにすると、画面を最小化しても閉じても通知領域に常駐します。アイコンをクリックするか `RightKit.exe` を再実行すると、メイン画面が開きます。アイコンの右クリックでメニューの一時的な切り替えやアプリの終了ができます。
 

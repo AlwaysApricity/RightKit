@@ -6,36 +6,42 @@
 
 RightKit は C# と WinUI 3 で開発した Windows 用の右クリックメニュー管理ツールです。Git Bash と Git GUI を「開発ツール」にまとめたり、コマンドの名前やアイコンを変えたり、特定の拡張子のときだけアプリを表示したりできます。
 
-**[プレビュー版 v0.3.0-preview.1 をダウンロード](https://github.com/AlwaysApricity/RightKit/releases/tag/v0.3.0-preview.1)** · Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
+**[公開版をダウンロード](https://github.com/AlwaysApricity/RightKit/releases)** · Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
+
+このブランチでは **RightKit 0.3** を開発中です。公開済みの旧版では、以下の機能の一部を利用できない場合があります。
 
 [ポータブル版ガイド](docs/portable.md) · [アプリ本体](src/RightKit) · [コアライブラリ](src/RightKit.Core) · [テスト](tests/RightKit.Tests)
 
 ## グループを作ってみる
 
-このプレビュー版は未署名です。`RightKit-win-x64.zip` をダウンロードし、SHA-256 ハッシュ値が同じリリースページの `.sha256` ファイルに記載された値と一致することを確認してください。保存先を決めて ZIP ファイルをすべて展開し、`RightKit.exe` を実行します。下記の手順でソースからビルドすることもできます。
+このブランチのプレビュービルドは未署名です。`RightKit-win-x64.zip` をダウンロードし、SHA-256 ハッシュ値が同じリリースページの `.sha256` ファイルに記載された値と一致することを確認してください。保存先を決めて ZIP ファイルをすべて展開し、`RightKit.exe` を実行します。下記の手順でソースからビルドすることもできます。
 
 現在のアプリの表示言語は英語、簡体字中国語、繁体字中国語です。システムの言語に合わせることもできます。ここでは英語の画面に沿って説明します。
 
 1. **Selected folder → RightKit menu** を選びます。**Organize apps** で既存のコマンドをコピーするか、**Add app** でインストール済みのアプリを選びます。どちらの操作でも元のメニュー項目は残ります。
 2. **New group** をクリックし、「開発ツール」と入力します。コマンドをグループの中央にドロップすると、そのグループに入ります。項目の上半分または下半分にドロップすると順序が変わります。名前を変えるには、コマンドを選んで `F2` を押します。
 3. **Review changes** で名前、順序、変更の影響範囲を確認します。保存するには **Apply changes**、試すだけなら **Discard** を選びます。既定では適用前に確認できます。**Apply immediately** を選ぶと、編集を確定するたびに変更が反映されます。
-4. エクスプローラーで試すには、**Settings → Open on right-click → Enable for session** を選んで、ローカルフォルダーを右クリックします。メニューの外のファイルをクリックすると、メニューが閉じてそのファイルが選択されます。元のメニューを開くには **Shift キーを押しながら右クリック** します。
+4. **Appearance → Right-click menu source** で **RightKit layout** を選びます。**Settings → Open on right-click → Enable for session** を選んで、ローカルフォルダーを右クリックします。メニューの外のファイルをクリックすると、メニューが閉じてそのファイルが選択されます。元のメニューを開くには **Shift キーを押しながら右クリック** します。
 
 ![開発ツールをグループ化した編集画面のデザイン案](docs/design/01-editor.png)
 
 *画像はデザイン案です。実際の項目は選択内容、Windows、インストール済みの拡張機能によって変わります。*
 
-## 独自メニューの外観を選ぶ
+## 右クリックメニューの種類と外観を選ぶ
 
-**Appearance** で **Windows 11**、**Windows Classic**、**Custom** からスタイルを選びます。どのスタイルでも **System**（システムに合わせる）、**Light**、**Dark** を選択できます。**Custom** に戻すと、角の丸み、項目の間隔、アクセントカラー、背景の透明度が以前の設定に戻ります。既定ではプレビューを確認してから **Apply changes** で反映します。
+**Appearance → Right-click menu source** での選択はすぐに保存されます。**Open on right-click** を有効にすると、選んだメニューが開きます。
 
-スタイルの変更は RightKit メニューの外観だけに反映されます。Windows のコマンドが自動で取り込まれたり、StartAllBack の設定が変わったりすることはありません。
+- **RightKit layout** は適用済みのコマンドとグループを表示します。スタイルを選べるのはこのモードだけです。Windows の外観を模した **Windows 11** と **Windows Classic** のほか、**Custom** で個別に調整できます。どのスタイルも **System**（システムに合わせる）、**Light**、**Dark** に対応します。
+- **File Explorer menu** はエクスプローラーのメニューと動的なサブメニューを表示します。Windows 11 標準の最上位メニューが開くかどうかは、Windows と StartAllBack の設定によります。
+- **Classic Windows menu**（試験機能）は別プロセスで Windows Shell と `IContextMenu2/3` を使い、従来のメニューと動的なサブメニューを表示します。ローカルのファイル、フォルダー、ドライブの単独選択のほか、同じフォルダー内の複数ファイルやファイルとフォルダーの混在選択に対応します。それ以外は元のメニューに戻ります。項目や外観はエクスプローラーと異なる場合があります。
 
-## サインイン時から独自メニューを使う
+既定ではスタイルの変更をプレビューしてから **Apply changes** で反映します。**Custom** に戻すと角の丸み、間隔、アクセントカラー、透明度が復元されます。スタイルを変更しても Windows コマンドの自動取り込みや StartAllBack の設定変更は行いません。
 
-初期設定では Windows または StartAllBack のメニューが開きます。**Settings** で次の 3 項目を個別に設定できます。最初の 2 項目をオンにすると、サインイン後に自動で RightKit のメニューが使えます。
+## サインイン時から選んだメニューを使う
 
-- **Use RightKit menu by default** をオンにすると、すぐに独自メニューに切り替わり、次回以降も RightKit の起動時に有効になります。**Enable for session** と **Use system menu** は今回の起動中だけ有効です。
+初期設定では Windows または StartAllBack のメニューが開きます。**Settings** で次の 3 項目を個別に設定できます。最初の 2 項目をオンにすると、サインイン後に選んだメニューをすぐに使えます。
+
+- **Use RightKit menu by default** をオンにすると、すぐに選んだメニューに切り替わり、次回以降も RightKit の起動時に有効になります。**Enable for session** と **Use system menu** は今回の起動中だけ有効です。
 - **Start at sign-in** をオンにすると、現在のユーザーが Windows にサインインしたときに、メイン画面を表示せずに通知領域で RightKit が起動します。**Restart in tray** を選ぶと、同じ起動コマンドで RightKit だけを再起動して動作を確認できます。
 - **Minimize to tray** をオンにすると、メイン画面を最小化したり閉じたりしても、RightKit は通知領域に常駐します。
 

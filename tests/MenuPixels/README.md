@@ -26,3 +26,13 @@ if ($LASTEXITCODE -ne 0) { throw '菜单区域像素比对未通过' }
 | 0 | 比对区域逐像素一致，或自测通过 |
 | 1 | 存在不同像素，或全图尺寸不同（`SizeMismatch`） |
 | 2 | 参数错误、裁剪越界、文件或解码错误、自测失败 |
+
+## 两种菜单的发布验收
+
+两次独立采集分别放入基准和候选目录。各目录都需要 `windows11.png` 和 `classic.png`，各自对应同一电脑、同一选区和相同显示条件下的 Windows 11 首层及经典菜单。保留完整边框与阴影，不接受从 JPEG 转存的 PNG。截图应放在被 Git 忽略的本地目录。
+
+```powershell
+./tests/MenuPixels/VerifyBoth.ps1 -ReferenceDirectory tmp/reference -CandidateDirectory tmp/candidate
+```
+
+脚本先执行自检，再对两组完整画面按字节比较解码后的 RGBA。缺任意图、尺寸不同、任意像素不一致都会失败。脚本不上传或发布文件。执行成功后仍需核对两套来源是否真正独立切换、第三方动态菜单能否展开，以及外部点击能否关闭菜单。

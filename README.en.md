@@ -6,34 +6,40 @@
 
 RightKit is a Windows context menu manager built with C# and WinUI 3. Group Git Bash and Git GUI under **Developer tools**, rename a command, change its icon, or add an app for a single file type.
 
-**[Download v0.3.0-preview.1](https://github.com/AlwaysApricity/RightKit/releases/tag/v0.3.0-preview.1)** · Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
+**[Download releases](https://github.com/AlwaysApricity/RightKit/releases)** · Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
+
+**RightKit 0.3 is in development on this branch.** Older releases may lack some of the features described below.
 
 [Portable guide](docs/portable.md) · [WinUI app](src/RightKit) · [Core library](src/RightKit.Core) · [Tests](tests/RightKit.Tests)
 
 ## Try a group without changing the original menu
 
-This preview is unsigned. Download `RightKit-win-x64.zip` and check its SHA-256 hash against the `.sha256` file on the same release page. If the hashes match, extract the entire archive to a permanent folder and run `RightKit.exe`. You can also build it from source below. The app can follow the system language or use English, Simplified Chinese, or Traditional Chinese.
+Preview builds from this branch are unsigned. Download `RightKit-win-x64.zip` and check its SHA-256 hash against the `.sha256` file on the same release page. If the hashes match, extract the entire archive to a permanent folder and run `RightKit.exe`. You can also build it from source below. The app can follow the system language or use English, Simplified Chinese, or Traditional Chinese.
 
 1. Choose **Selected folder → RightKit menu**. Use **Organize apps** to copy recognized commands or **Add app** to choose an installed program. Both options keep the original entries.
 2. Choose **New group** and name it **Developer tools**. Drag a command onto the center of the group to put it inside. Drop on the upper or lower half of a row to change the order. Select a command and press `F2` to rename it.
 3. Open **Review changes** to check names, order, and affected locations. Choose **Apply changes** to save or **Discard** to abandon the draft. Review is the default. **Apply immediately** writes each confirmed edit.
-4. To try the layout in Explorer, choose **Settings → Open on right-click → Enable for session** and right-click a local folder. Clicking another file closes the menu and selects the file. **Shift + right-click** opens the original menu.
+4. Select **RightKit layout** under **Appearance → Right-click menu source**. Choose **Settings → Open on right-click → Enable for session** and right-click a local folder. Clicking another file closes the menu and selects the file. **Shift + right-click** opens the original menu.
 
 ![Design mockup of the editor with a Developer tools group](docs/design/01-editor.png)
 
 *Design mockup. The entries you see depend on the selection, Windows, and installed extensions.*
 
-## Choose a look for the RightKit menu
+## Choose the menu source and appearance
 
-In **Appearance**, choose **Windows 11**, **Windows Classic**, or **Custom**. Each style supports the **System**, **Light**, and **Dark** themes. Switch back to **Custom** to restore your corner radius, item spacing, accent color, and background transparency. By default, you can preview the result before choosing **Apply changes**.
+**Appearance → Right-click menu source** saves your choice immediately. Enable **Open on right-click** to use the selected source.
 
-Styles affect only the RightKit menu. They leave StartAllBack unchanged and never import Windows commands automatically.
+- **RightKit layout** displays your applied commands and groups. Only this source offers three visual styles. **Windows 11** and **Windows Classic** mimic the corresponding Windows menus. Choose **Custom** to adjust individual settings. All three styles support **System**, **Light**, and **Dark** themes.
+- **File Explorer menu** lets Explorer show its own menu and dynamic submenus. Windows and StartAllBack settings determine whether the native Windows 11 top-level menu appears.
+- **Classic Windows menu** (experimental) uses Windows Shell and `IContextMenu2/3` in a separate process to display the classic menu and dynamic submenus. Choose one local file, folder, or drive, or select several files or a mix of files and folders in the same directory. Other selections fall back to the original menu. Commands and appearance may differ from Explorer.
 
-## Use the RightKit menu every time you sign in
+By default, you can preview style changes before choosing **Apply changes**. Switching back to **Custom** restores your corner radius, spacing, accent color, and transparency. Styles leave StartAllBack unchanged and never import Windows commands automatically.
 
-By default, Windows or StartAllBack handles right-clicks. To use the RightKit menu automatically when you sign in, turn on the first two options below in **Settings**. You can change each option independently.
+## Use your chosen menu at sign-in
 
-- **Use RightKit menu by default** turns on the menu immediately and whenever RightKit starts. **Enable for session** and **Use system menu** affect only the current session.
+By default, Windows or StartAllBack handles right-clicks. To use your chosen menu automatically when you sign in, turn on the first two options below in **Settings**. You can change each option independently.
+
+- **Use RightKit menu by default** enables the selected source immediately and whenever RightKit starts. **Enable for session** and **Use system menu** affect only the current session.
 - **Start at sign-in** launches RightKit in the system tray with the main window hidden when the current user signs in to Windows. Once enabled, choose **Restart in tray** to try the same startup command. This restarts only RightKit.
 - **Minimize to tray** keeps RightKit running in the background when you minimize or close the main window.
 
