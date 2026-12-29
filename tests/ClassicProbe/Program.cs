@@ -10,17 +10,19 @@ internal static class Program
     private sealed class ProbeFailure(string message) : Exception(message) { }
 
     [STAThread]
-    private static int Main()
+    private static int Main(string[] args)
     {
         try
         {
+            if (args.Any(arg => arg is not ("code" or "terminal" or "chatgpt" or "git" or "trae" or "idea" or "huorong")))
+                throw new ProbeFailure("Unknown requirement. See tests/ClassicProbe/README.md.");
             string? root = Path.GetPathRoot(Path.GetTempPath());
             Check(root is { Length: 3 } && char.IsAsciiLetter(root[0]) &&
                 new DriveInfo(root).DriveType is DriveType.Fixed or DriveType.Removable,
                 "A local temporary directory is required.");
             var sample = Directory.CreateTempSubdirectory("RK样本");
             bool found;
-            try { found = Inspect(sample); }
+            try { found = Inspect(sample, args); }
             finally { sample.Delete(recursive: false); }
             if (!found)
             {
@@ -42,7 +44,7 @@ internal static class Program
         return 1;
     }
 
-    private static bool Inspect(DirectoryInfo sample)
+    private static bool Inspect(DirectoryInfo sample, string[] required)
     {
         nint ownerHandle = 0, menuHandle = 0;
         bool found = false, inspected = false;
@@ -55,6 +57,25 @@ internal static class Program
             menuHandle = menu;
             int count = GetMenuItemCount(menu);
             Check(count is > 0 and <= ushort.MaxValue, "Missing or invalid root menu.");
+            // Check only explicitly requested apps. Do not dump third-party captions or file names.
+            var captions = Enumerable.Range(0, count).Select(i => Caption(menu, i)).ToArray();
+            bool Has(params string[] tokens) => captions.Any(label =>
+                tokens.Any(token => label.Contains(token, StringComparison.OrdinalIgnoreCase)));
+            bool Present(string app) => app switch
+            {
+                "code" => Has(" Code ", "with Code", "Visual Studio Code", "VS Code"),
+                "terminal" => Has("终端", "終端", "Terminal"),
+                "chatgpt" => Has("ChatGPT"),
+                "git" => Has("Git GUI", "Git Bash"),
+                "trae" => Has("TRAE"),
+                "idea" => Has("IntelliJ IDEA"),
+                "huorong" => Has("火绒", "火絨", "Huorong"),
+                _ => false
+            };
+            var absent = required.Where(app => !Present(app)).ToArray();
+            Check(absent.Length == 0, $"Missing required commands: {string.Join(", ", absent)}");
+            if (required.Length > 0) Console.WriteLine($"PASS command inventory: {string.Join(", ", required)}");
+
             for (int index = 0; index < count; index++)
             {
                 if (!Caption(menu, index).StartsWith("7-Zip", StringComparison.OrdinalIgnoreCase)) continue;

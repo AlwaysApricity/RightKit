@@ -15,3 +15,13 @@ dotnet run --project tests/ClassicProbe -c Release
 | 0 | 两种压缩文件名和取消、释放检查均通过。 |
 | 1 | 菜单构建、名称、取消、资源释放或目录清理检查失败。 |
 | 77 | 已构建并释放经典菜单，但找不到 7-Zip 级联子菜单。可能未安装、未启用或使用平铺模式。本次跳过动态内容检查。 |
+
+### 冷启动回归
+
+可将本机已在原菜单中确认存在的命令列为必需项。每次运行都使用新进程，检查 Windows 11 上首次打开菜单是否遗漏已安装的打包命令。以下命令适用于安装了这些软件的测试机。
+
+```powershell
+dotnet run --project tests/ClassicProbe -c Release -- code terminal chatgpt git trae idea huorong
+```
+
+检查按这些已知名称的简体中文、繁體中文或英文显示文本匹配，不枚举输出其他菜单项。缺少任一指定项将失败。仅用于已知基准下的回归，不能用作通用的命令识别或执行依据。

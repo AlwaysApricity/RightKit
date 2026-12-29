@@ -1,0 +1,83 @@
+using System.Runtime.InteropServices;
+using System.Text;
+using Windows.Graphics;
+
+namespace RightKit;
+
+internal enum ExplorerMenuKind { Unknown, Classic, Modern }
+
+/// <summary>
+/// A short-lived observation of one unmodified Explorer gesture. An installed
+/// theme manager, a registry key or a Shift menu is not evidence of what an
+/// ordinary right click actually opened. Never store captions or paths.
+/// </summary>
+internal sealed record ExplorerMenuObservation(nint Root, nint View, uint ProcessId,
+    ExplorerMenuKind Kind, long At)
+{
+    internal bool MatchesClassic(nint root, nint view, uint pid, long now) =>
+        Kind == ExplorerMenuKind.Classic && pid != 0 && root == Root && view == View &&
+        pid == ProcessId && now - At is >= 0 and < 60000;
+
+    internal static ExplorerMenuKind Classify(string className, bool sameProcess, bool sameOwner,
+        bool menuMode, bool nearClick)
+    {
+        if (!sameProcess || !sameOwner || !nearClick) return ExplorerMenuKind.Unknown;
+        return className switch
+        {
+            "#32768" when menuMode => ExplorerMenuKind.Classic,
+            "Microsoft.UI.Content.PopupWindowSiteBridge" or "Xaml_WindowedPopupClass" => ExplorerMenuKind.Modern,
+            _ => ExplorerMenuKind.Unknown
+        };
+    }
+
+    internal static ExplorerMenuKind Inspect(nint root, uint pid, PointInt32 anchor)
+    {
+        if (pid == 0 || GetWindowThreadProcessId(root, out uint current) == 0 || current != pid)
+            return ExplorerMenuKind.Unknown;
+        var result = ExplorerMenuKind.Unknown;
+        // A popup must be local to this click. Examine window identity only,
+        // off the low-level callback. Do not read UI names or load handlers.
+        bool Visit(nint window, nint unused)
+        {
+            uint thread = GetWindowThreadProcessId(window, out uint owner);
+            if (owner != pid || thread == 0 || !IsWindowVisible(window) || !GetWindowRect(window, out var r) ||
+                r.Right <= r.Left || r.Bottom <= r.Top ||
+                anchor.X < r.Left - 48 || anchor.X > r.Right + 48 ||
+                anchor.Y < r.Top - 100 || anchor.Y > r.Bottom + 100) return true;
+            var text = new StringBuilder(96);
+            if (GetClassNameW(window, text, text.Capacity) == 0) return true;
+            string name = text.ToString();
+            if (name is not ("#32768" or "Microsoft.UI.Content.PopupWindowSiteBridge" or "Xaml_WindowedPopupClass"))
+                return true;
+            var info = new GuiThread { Size = (uint)Marshal.SizeOf<GuiThread>() };
+            bool menuMode = name == "#32768" && GetGUIThreadInfo(thread, ref info) &&
+                (info.Flags & 0x14) != 0 && info.MenuOwner != 0;
+            bool sameOwner = menuMode ? GetAncestor(info.MenuOwner, 2) == root :
+                GetAncestor(window, 3) == root || GetAncestor(GetWindow(window, 4), 2) == root;
+            result = Classify(name, owner == pid, sameOwner, menuMode, true);
+            return result == ExplorerMenuKind.Unknown;
+        }
+        EnumWindows(Visit, 0);
+        return result;
+    }
+
+    [StructLayout(LayoutKind.Sequential)] private struct Rect { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct GuiThread
+    {
+        public uint Size, Flags;
+        public nint Active, Focus, Capture, MenuOwner, MoveSize, Caret;
+        public Rect CaretRect;
+    }
+
+    private delegate bool Visitor(nint window, nint unused);
+    [DllImport("user32.dll")] private static extern bool EnumWindows(Visitor visitor, nint value);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint window);
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(nint window, out Rect rect);
+    [DllImport("user32.dll")] private static extern bool GetGUIThreadInfo(uint thread, ref GuiThread info);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint window, out uint pid);
+    [DllImport("user32.dll")] private static extern nint GetAncestor(nint window, uint flag);
+    [DllImport("user32.dll")] private static extern nint GetWindow(nint window, uint command);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int GetClassNameW(nint window, StringBuilder name, int capacity);
+}

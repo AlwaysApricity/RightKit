@@ -10,6 +10,7 @@ internal static class LoginTests
         PreferencesRoundTrip();
         ManagerRouting();
         TrayCallbacks();
+        NativeObservation();
         // All paths, including StartupApproved, are relative to an isolated
         // registry subtree. The test never registers an actual startup entry.
         string path = @"Software\RightKit.LoginTests." + Guid.NewGuid().ToString("N");
@@ -20,6 +21,27 @@ internal static class LoginTests
         finally { Registry.CurrentUser.DeleteSubKeyTree(path); }
         using var remaining = Registry.CurrentUser.OpenSubKey(path);
         Check(remaining == null, "temporary registry subtree removed");
+    }
+
+    private static void NativeObservation()
+    {
+        var classic = new ExplorerMenuObservation(8, 12, 21, ExplorerMenuKind.Classic, 100);
+        Check(classic.MatchesClassic(8, 12, 21, 60099), "reuse the same Explorer view only");
+        Check(!classic.MatchesClassic(8, 12, 21, 60100) && !classic.MatchesClassic(8, 12, 21, 99),
+            "discard stale observations");
+        Check(!classic.MatchesClassic(9, 12, 21, 200) && !classic.MatchesClassic(8, 13, 21, 200) &&
+            !classic.MatchesClassic(8, 12, 22, 200), "do not share across windows, tabs or processes");
+        Check(!(classic with { Kind = ExplorerMenuKind.Modern }).MatchesClassic(8, 12, 21, 200),
+            "modern observation cannot substitute for classic");
+        var classify = ExplorerMenuObservation.Classify;
+        Check(classify("#32768", true, true, true, true) == ExplorerMenuKind.Classic, "classic tracking");
+        Check(classify("Microsoft.UI.Content.PopupWindowSiteBridge", true, true, false, true) ==
+            ExplorerMenuKind.Modern, "modern popup");
+        Check(classify("#32768", true, true, false, true) == ExplorerMenuKind.Unknown &&
+            classify("Xaml_WindowedPopupClass", false, true, false, true) == ExplorerMenuKind.Unknown &&
+            classify("Xaml_WindowedPopupClass", true, false, false, true) == ExplorerMenuKind.Unknown &&
+            classify("Xaml_WindowedPopupClass", true, true, false, false) == ExplorerMenuKind.Unknown &&
+            classify("NotAMenu", true, true, true, true) == ExplorerMenuKind.Unknown, "reject unrelated popups");
     }
 
     private static void TrayCallbacks()

@@ -64,6 +64,32 @@ internal sealed class DirectMenuSession : IDisposable
         Interlocked.Exchange(ref _shellPopup, null)?.CancelUnlessInside(0);
     }
     private Click? _press;
+    private Click? _nativePress;
+    private ExplorerMenuObservation? _lastOriginal;
+    internal ExplorerMenuKind LastOriginal => Volatile.Read(ref _lastOriginal)?.Kind ?? ExplorerMenuKind.Unknown;
+
+    private async Task ObserveOriginal(Click click)
+    {
+        try
+        {
+            GetWindowThreadProcessId(click.Root, out uint pid);
+            // Keep the first layer only. Selecting a command or opening a
+            // submenu cannot overwrite it after a subsequent mouse press.
+            for (int i = 0; i < 18; i++)
+            {
+                await Task.Delay(i < 5 ? 48 : 96).ConfigureAwait(false);
+                if (_stopping || click.Id != Interlocked.Read(ref _sequence) ||
+                    GetAncestor(click.View, 2) != click.Root) return;
+                var kind = ExplorerMenuObservation.Inspect(click.Root, pid, click.Point);
+                if (kind == ExplorerMenuKind.Unknown && i != 17) continue;
+                if (!_stopping && click.Id == Interlocked.Read(ref _sequence))
+                    Volatile.Write(ref _lastOriginal, new(click.Root, click.View, pid, kind, Environment.TickCount64));
+                return;
+            }
+        }
+        catch (Exception) { /* Observation never interrupts native input. */ }
+    }
+
     private Click? _pending;
     private int _resolving;
     private long _sequence;
@@ -132,24 +158,43 @@ internal sealed class DirectMenuSession : IDisposable
     }
 
     private static bool Modified() => GetAsyncKeyState(0x10) < 0 || GetAsyncKeyState(0x11) < 0 ||
-        GetAsyncKeyState(0x12) < 0 || GetAsyncKeyState(1) < 0;
+        GetAsyncKeyState(0x12) < 0 || GetAsyncKeyState(1) < 0 ||
+        GetAsyncKeyState(0x5b) < 0 || GetAsyncKeyState(0x5c) < 0; // Preserve shell hotkeys with either Windows key.
 
     private bool Handle(uint message, PointInt32 point)
     {
         if (message == Down)
         {
-            _press = null;
+            _nativePress = _press = null;
             var sequence = Interlocked.Read(ref _sequence);
             // Explorer mode passes through the complete original gesture. Do not
             // reconstruct the selection, menus, handlers or modifier state.
-            if (Provider == MenuProvider.Explorer || Modified() || Volatile.Read(ref _resolving) != 0) return false;
+            if (Modified() || Volatile.Read(ref _resolving) != 0) return false;
             var view = WindowFromPoint(point);
             var root = GetAncestor(view, 2);
             if (!FileView(view, root)) return false;
+            var observed = Volatile.Read(ref _lastOriginal);
+            GetWindowThreadProcessId(root, out uint pid);
+            if (Provider == MenuProvider.Explorer || Provider == MenuProvider.Classic &&
+                observed?.MatchesClassic(root, view, pid, Environment.TickCount64) == true)
+            {
+                // Preserve the complete menu supplied by Explorer/StartAllBack,
+                // including actions that require an actual Explorer view.
+                _nativePress = new(view, root, point, sequence);
+                return false;
+            }
             // Explorer can enter a modal menu loop on the press alone (also
             // with StartAllBack). Never deliver half of an owned click.
             _press = new(view, root, point, sequence);
             return true;
+        }
+        if (message == Up && _nativePress is { } original)
+        {
+            _nativePress = null;
+            if (!Modified() && Math.Abs(original.Point.X - point.X) < GetSystemMetrics(68) &&
+                Math.Abs(original.Point.Y - point.Y) < GetSystemMetrics(69))
+                _ = ObserveOriginal(original);
+            return false;
         }
         if (_press is not { } start) return false;
         if (Math.Abs(start.Point.X - point.X) >= GetSystemMetrics(68) ||

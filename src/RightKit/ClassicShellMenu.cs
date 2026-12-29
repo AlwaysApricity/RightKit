@@ -33,8 +33,14 @@ internal static class ClassicShellMenu
             for (int i = 0; i < paths.Length; i++)
                 if (SHParseDisplayName(paths[i], 0, out pidls[i], 0, out _) < 0 || pidls[i] == 0) return false;
 
-            if (SHCreateShellItemArrayFromIDLists((uint)pidls.Length, pidls, out items) < 0 || items == null ||
-                items.BindToHandler(0, ShellUiObject, typeof(IContextMenu).GUID, out context) < 0 || context == null)
+            if (SHCreateShellItemArrayFromIDLists((uint)pidls.Length, pidls, out items) < 0 || items == null)
+                return false;
+
+            // A fresh Shell host can omit packaged verbs from its first query.
+            // Enumerate verbs once on this selection, then acquire the final
+            // IContextMenu independently. Never reuse IDs from the first pass.
+            if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)) PrimeVerbs(items);
+            if (items.BindToHandler(0, ShellUiObject, typeof(IContextMenu).GUID, out context) < 0 || context == null)
                 return false;
             return Track(context, folder, point, ready);
         }
@@ -49,6 +55,26 @@ internal static class ClassicShellMenu
             if (items != null) Marshal.ReleaseComObject(items);
             foreach (var pidl in pidls) Marshal.FreeCoTaskMem(pidl);
             OleUninitialize();
+        }
+    }
+
+    private static void PrimeVerbs(IShellItemArray items)
+    {
+        IContextMenu? probe = null;
+        nint scratch = 0;
+        try
+        {
+            if (items.BindToHandler(0, ShellUiObject, typeof(IContextMenu).GUID, out probe) < 0 || probe == null)
+                return;
+            scratch = CreatePopupMenu();
+            const uint verbsOnly = 0x2; // CMF_VERBSONLY. Do not display or invoke any item.
+            if (scratch != 0) probe.QueryContextMenu(scratch, 0, First, Last, verbsOnly);
+        }
+        catch (COMException) { /* Let the full Shell query run even if an optional handler failed. */ }
+        finally
+        {
+            if (scratch != 0) DestroyMenu(scratch);
+            if (probe != null) Marshal.ReleaseComObject(probe);
         }
     }
 

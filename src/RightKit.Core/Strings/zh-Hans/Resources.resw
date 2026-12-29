@@ -170,8 +170,13 @@
   <data name="ProviderExplorer" xml:space="preserve"><value>资源管理器原菜单</value></data>
   <data name="ProviderClassic" xml:space="preserve"><value>Windows 经典菜单</value></data>
   <data name="ProviderLayoutHint" xml:space="preserve"><value>右键时显示已应用的 RightKit 独立布局。来源选择会立即保存。</value></data>
-  <data name="ProviderExplorerHint" xml:space="preserve"><value>资源管理器显示原菜单和动态子菜单。是否显示 Windows 11 首层菜单取决于系统和 StartAllBack 设置。来源选择会立即保存。</value></data>
-  <data name="ProviderClassicHint" xml:space="preserve"><value>实验性功能。通过 Windows Shell 显示经典菜单和动态子菜单，无法处理时回到原菜单。来源选择会立即保存。</value></data>
+  <data name="ProviderExplorerHint" xml:space="preserve"><value>右键单击文件夹，确认是否显示 Windows 11 首层菜单。若 StartAllBack 已启用经典菜单，则显示经典菜单。来源选择会立即保存。</value></data>
+  <data name="ProviderClassicHint" xml:space="preserve"><value>实验性功能。若最近已确认此窗口的原菜单为经典菜单，RightKit 会优先沿用。否则由独立进程向 Windows Shell 查询，部分命令可能缺失。来源选择会立即保存。</value></data>
+  <data name="NativeObservedModern" xml:space="preserve"><value>上次检测到 Windows 11 首层菜单</value></data>
+  <data name="NativeObservedClassic" xml:space="preserve"><value>上次检测到经典菜单</value></data>
+  <data name="NativeUnconfirmed" xml:space="preserve"><value>尚未确认菜单类型</value></data>
+  <data name="SabOpen" xml:space="preserve"><value>打开 StartAllBack</value></data>
+  <data name="SabHelp" xml:space="preserve"><value>如需 Windows 11 原生首层菜单，请在 StartAllBack 的「资源管理器」中取消勾选「使用经典上下文菜单」。此更改会影响系统右键菜单。</value></data>
   <data name="ProviderOff" xml:space="preserve"><value>请先启用「直接右键弹出」，选定的来源才会生效。</value></data>
   <data name="DirectOn" xml:space="preserve"><value>RightKit 直接右键已开启</value></data>
   <data name="DirectHint" xml:space="preserve"><value>只切换本次运行的菜单。下次启动仍使用上方的默认设置。</value></data>

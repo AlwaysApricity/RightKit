@@ -170,8 +170,13 @@
   <data name="ProviderExplorer" xml:space="preserve"><value>File Explorer menu</value></data>
   <data name="ProviderClassic" xml:space="preserve"><value>Classic Windows menu</value></data>
   <data name="ProviderLayoutHint" xml:space="preserve"><value>Right-click to open your applied RightKit layout. Your source choice is saved immediately.</value></data>
-  <data name="ProviderExplorerHint" xml:space="preserve"><value>File Explorer shows its own menu and dynamic submenus. Windows and StartAllBack settings determine whether the Windows 11 top-level menu appears. Your source choice is saved immediately.</value></data>
-  <data name="ProviderClassicHint" xml:space="preserve"><value>Experimental. Windows Shell shows the classic menu and dynamic submenus. If unavailable, the original menu opens. Your source choice is saved immediately.</value></data>
+  <data name="ProviderExplorerHint" xml:space="preserve"><value>Right-click a folder to check for the Windows 11 top-level menu. If classic menus are enabled in StartAllBack, the classic menu appears. Your source choice is saved immediately.</value></data>
+  <data name="ProviderClassicHint" xml:space="preserve"><value>Experimental. If RightKit recently confirmed that this window’s original menu is classic, it uses that menu first. Otherwise, a separate process queries Windows Shell. Some commands may be missing. Your source choice is saved immediately.</value></data>
+  <data name="NativeObservedModern" xml:space="preserve"><value>Last detected menu was the Windows 11 top-level menu</value></data>
+  <data name="NativeObservedClassic" xml:space="preserve"><value>Last detected menu was the classic menu</value></data>
+  <data name="NativeUnconfirmed" xml:space="preserve"><value>Menu type not yet confirmed</value></data>
+  <data name="SabOpen" xml:space="preserve"><value>Open StartAllBack</value></data>
+  <data name="SabHelp" xml:space="preserve"><value>To use the native Windows 11 top-level menu, open Explorer in StartAllBack and clear “Classic context menus”. This changes the system context menu.</value></data>
   <data name="ProviderOff" xml:space="preserve"><value>Enable “Open on right-click” to use the selected source.</value></data>
   <data name="DirectOn" xml:space="preserve"><value>Direct menu active</value></data>
   <data name="DirectHint" xml:space="preserve"><value>Switch menus for this session only. The default above applies on the next launch.</value></data>

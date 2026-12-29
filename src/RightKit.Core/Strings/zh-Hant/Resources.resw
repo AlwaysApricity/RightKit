@@ -170,8 +170,13 @@
   <data name="ProviderExplorer" xml:space="preserve"><value>檔案總管原始選單</value></data>
   <data name="ProviderClassic" xml:space="preserve"><value>Windows 傳統選單</value></data>
   <data name="ProviderLayoutHint" xml:space="preserve"><value>按右鍵時顯示已套用的 RightKit 獨立配置。選取的來源會立即儲存。</value></data>
-  <data name="ProviderExplorerHint" xml:space="preserve"><value>檔案總管顯示原始選單與動態子選單。是否顯示 Windows 11 第一層選單取決於系統與 StartAllBack 設定。選取的來源會立即儲存。</value></data>
-  <data name="ProviderClassicHint" xml:space="preserve"><value>實驗性功能。透過 Windows Shell 顯示傳統選單與動態子選單，無法處理時會回到原始選單。選取的來源會立即儲存。</value></data>
+  <data name="ProviderExplorerHint" xml:space="preserve"><value>在資料夾上按右鍵，確認是否顯示 Windows 11 第一層選單。若 StartAllBack 已啟用傳統選單，則會顯示傳統選單。選取的來源會立即儲存。</value></data>
+  <data name="ProviderClassicHint" xml:space="preserve"><value>實驗性功能。若最近已確認此視窗的原始選單為傳統選單，RightKit 會優先沿用。否則由獨立處理程序向 Windows Shell 查詢，部分命令可能無法顯示。選取的來源會立即儲存。</value></data>
+  <data name="NativeObservedModern" xml:space="preserve"><value>上次偵測到 Windows 11 第一層選單</value></data>
+  <data name="NativeObservedClassic" xml:space="preserve"><value>上次偵測到傳統選單</value></data>
+  <data name="NativeUnconfirmed" xml:space="preserve"><value>尚未確認選單類型</value></data>
+  <data name="SabOpen" xml:space="preserve"><value>開啟 StartAllBack</value></data>
+  <data name="SabHelp" xml:space="preserve"><value>如需 Windows 11 原生第一層選單，請在 StartAllBack 的「檔案總管」中取消勾選「使用傳統快顯功能表」。此變更會影響系統右鍵選單。</value></data>
   <data name="ProviderOff" xml:space="preserve"><value>請先啟用「直接按右鍵開啟」，選取的來源才會生效。</value></data>
   <data name="DirectOn" xml:space="preserve"><value>RightKit 直接開啟已啟用</value></data>
   <data name="DirectHint" xml:space="preserve"><value>只切換這次執行的選單。下次啟動仍會使用上方的預設值。</value></data>
