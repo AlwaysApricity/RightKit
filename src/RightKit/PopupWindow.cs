@@ -80,6 +80,7 @@ internal sealed class PopupWindow : Window
         _scroll.HorizontalScrollMode = ScrollMode.Disabled;
         _scroll.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
         _scroll.Content = _list;
+        MenuSkin.ReserveScrollBar(_scroll);
         _frame.Child = _scroll;
         _frame.PreviewKeyDown += OnKey;
         _frame.Loaded += (_, _) => { FitWindow(); FocusRow(0, initial: true); };
@@ -199,7 +200,6 @@ internal sealed class PopupWindow : Window
             Content = content
         };
         AutomationProperties.SetName(button, name);
-        if (name.Length > 30) ToolTipService.SetToolTip(button, name);
         if (!_highContrast)
         {
             var active = _skin.Highlight();
@@ -287,11 +287,12 @@ internal sealed class PopupWindow : Window
         double scale = placement.Scale;
         double chrome = 2 * (_skin.Padding + 1);
         _list.Measure(new Windows.Foundation.Size(_skin.MaxWidth - chrome, double.PositiveInfinity));
-        double desired = Math.Clamp(_list.DesiredSize.Width + chrome, _skin.MinWidth, _skin.MaxWidth);
-        int width = placement.Extent(desired, _workArea.Width);
+        double naturalWidth = _list.DesiredSize.Width + chrome;
+        int width = placement.Extent(Math.Clamp(naturalWidth, _skin.MinWidth, _skin.MaxWidth), _workArea.Width);
         _list.Measure(new Windows.Foundation.Size(Math.Max(1, width / scale - chrome), double.PositiveInfinity));
-        var bounds = placement.Fit(_anchor, _workArea, desired, _list.DesiredSize.Height + chrome,
-            _frame.CornerRadius.TopLeft);
+        double height = _list.DesiredSize.Height + chrome;
+        double desired = placement.MenuWidth(naturalWidth, height, _workArea.Height, _skin.MinWidth, _skin.MaxWidth);
+        var bounds = placement.Fit(_anchor, _workArea, desired, height, _frame.CornerRadius.TopLeft);
         AppWindow.MoveAndResize(bounds);
         int diameter = (int)Math.Round(_frame.CornerRadius.TopLeft * 2 * scale);
         if (diameter == 0) return;

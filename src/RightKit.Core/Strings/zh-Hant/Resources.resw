@@ -30,6 +30,7 @@
   <data name="Undo" xml:space="preserve"><value>復原</value></data>
   <data name="Redo" xml:space="preserve"><value>重做</value></data>
   <data name="Search" xml:space="preserve"><value>搜尋選單項目</value></data>
+  <data name="SearchShort" xml:space="preserve"><value>搜尋</value></data>
   <data name="Preview" xml:space="preserve"><value>僅預覽結構</value></data>
   <data name="ApplyMode" xml:space="preserve"><value>套用方式</value></data>
   <data name="Staged" xml:space="preserve"><value>預覽後套用</value></data>

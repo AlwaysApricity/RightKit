@@ -107,7 +107,7 @@ public sealed partial class MainWindow
         Footer();
     }
 
-    private double SettingsPickerWidth => narrow ? 224 : 264;
+    private const double SettingsPickerWidth = 264;
 
     private Grid ProviderRow()
     {
@@ -273,8 +273,6 @@ public sealed partial class MainWindow
                 }
                 Navigate(screen);
             });
-        combo.HorizontalAlignment = HorizontalAlignment.Stretch;
-        combo.MinWidth = narrow ? 190 : 220;
         AutomationProperties.SetName(combo, T("MenuProvider"));
         return combo;
     }
@@ -297,12 +295,13 @@ public sealed partial class MainWindow
         var preview = new Grid { CornerRadius = PanelCorners };
         preview.Children.Add(new Landscape { Night = dark });
         var menu = StyleSample(style, dark, out var menuRows, out var caption);
-        var sample = Scroll(menu);
+        // Let a full-width grid center the constrained sample. A ScrollViewer
+        // can otherwise offset the stretched border by its intrinsic text width.
+        var sample = Scroll(new Grid { Children = { menu } });
         sample.Margin = new(12, 16, 12, 56);
         menu.VerticalAlignment = VerticalAlignment.Center;
         menu.Shadow = new Microsoft.UI.Xaml.Media.ThemeShadow();
         menu.Translation = new(0, 0, 22);
-        sample.VerticalContentAlignment = VerticalAlignment.Center;
         preview.Children.Add(sample);
         var captionBox = PreviewCaption(Text(caption, 13, false, "F5FEFF"));
         captionBox.Margin = new(20, 16, 20, 16);
@@ -387,7 +386,7 @@ public sealed partial class MainWindow
             options.Children.Add(Btn("Reset", () => CommitEdit(() => editor.SetStyle(new())), "\uE72C"));
         }
         Preview();
-        var panel = Card(OptionsScroll(options), narrow ? 16 : 20);
+        var panel = ScrollCard(OptionsScroll(options), narrow ? 16 : 20);
         Grid.SetRow(panel, 1);
         Grid.SetColumn(panel, 1);
         grid.Children.Add(panel);

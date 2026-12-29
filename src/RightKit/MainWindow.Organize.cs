@@ -97,7 +97,6 @@ public sealed partial class MainWindow
                     destination = index == 0 ? Surface.Classic : Surface.RightKit;
                     RefreshList();
                 });
-                choice.HorizontalAlignment = HorizontalAlignment.Stretch;
                 AutomationProperties.SetName(choice, T("ChooseTarget"));
                 panel.Children.Add(choice);
             }

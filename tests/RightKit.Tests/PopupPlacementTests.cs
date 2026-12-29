@@ -20,6 +20,12 @@ internal static class PopupPlacementTests
 
         var secondary = new RectInt32(-1920, -1080, 1920, 1040);
         var scaled = new PopupPlacement(120, true);
+        if (scaled.MenuWidth(300, 832, secondary.Height, 260, 448) != 300 ||
+            scaled.MenuWidth(300, 832.1, secondary.Height, 260, 448) != 313 ||
+            scaled.MenuWidth(220, 900, secondary.Height, 260, 448) != 260 ||
+            scaled.MenuWidth(440, 900, secondary.Height, 260, 448) != 448)
+            throw new Exception("Only overflowing menus should reserve scrollbar space within the skin width limits.");
+
         Check(scaled.Fit(new(-900, -760), secondary, 259.5, 121, 8),
             new(-1212, -765, 325, 152), "125% DPI and negative origin");
         Check(new PopupPlacement(144, false).Fit(new(-80, -60), secondary, 201, 141, 5),

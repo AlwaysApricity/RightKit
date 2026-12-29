@@ -68,6 +68,28 @@ internal sealed class MenuSkin(Appearance style, bool dark)
         Margin = Native ? Classic ? new(6, 3, 6, 3) : new(-4, 4, -4, 4) : new(9, 6, 9, 6)
     };
 
+    // The native scrollbar overlays the viewport. Keep its whole hit target
+    // clear of menu rows, even while the thumb is collapsed or fading out.
+    public static void ReserveScrollBar(ScrollViewer view)
+    {
+        static void Update(ScrollViewer viewer)
+        {
+            bool overflow = viewer.ComputedVerticalScrollBarVisibility == Visibility.Visible;
+            viewer.Padding = new(0, 0, overflow ? PopupPlacement.ScrollBarWidth : 0, 0);
+            // Reuse part of the frame inset, leaving space at the rounded edge.
+            viewer.Margin = new(0, 0, overflow ? -PopupPlacement.ScrollBarOverhang : 0, 0);
+        }
+        Update(view);
+        view.RegisterPropertyChangedCallback(ScrollViewer.ComputedVerticalScrollBarVisibilityProperty,
+            static (sender, _) => Update((ScrollViewer)sender));
+    }
+
+    public static void ShowFullTitleWhenTrimmed(TextBlock label)
+    {
+        label.IsTextTrimmedChanged += static (text, _) =>
+            ToolTipService.SetToolTip(text, text.IsTextTrimmed ? text.Text : null);
+    }
+
     public Grid Row(string name, FrameworkElement icon, bool group)
     {
         var row = new Grid { ColumnSpacing = ColumnSpacing };
@@ -81,6 +103,7 @@ internal sealed class MenuSkin(Appearance style, bool dark)
             TextTrimming = TextTrimming.CharacterEllipsis
         };
         if (Classic) title.FontFamily = new FontFamily("Segoe UI");
+        ShowFullTitleWhenTrimmed(title);
         Grid.SetColumn(title, 1);
         row.Children.Add(title);
         if (group)

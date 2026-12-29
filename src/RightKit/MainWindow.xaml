@@ -3,7 +3,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:RightKit"
     Title="RightKit">
-    <Grid x:Name="Root" RequestedTheme="Light">
+    <!-- Global shortcuts should not show a Ctrl+Z tooltip over unrelated content. -->
+    <Grid x:Name="Root" RequestedTheme="Light" KeyboardAcceleratorPlacementMode="Hidden">
         <Grid.Resources>
             <DataTemplate x:Key="SearchResult" x:DataType="local:MenuResultRow">
                 <Grid Margin="4,8" RowSpacing="4" AutomationProperties.Name="{x:Bind Description}">

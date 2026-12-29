@@ -47,6 +47,16 @@ public sealed partial class MainWindow
         CornerRadius = PanelCorners, Padding = new(pad), Child = child
     };
 
+    private static Border ScrollCard(ScrollViewer viewer, double pad)
+    {
+        // Put the native scrollbar in the card inset. The controls keep
+        // their positions when the bar fades or expands under the pointer.
+        var card = Card(viewer, pad);
+        card.Padding = new(pad, pad, Math.Max(4, pad - PopupPlacement.ScrollBarWidth), pad);
+        viewer.Padding = new(0, 0, PopupPlacement.ScrollBarWidth, 0);
+        return card;
+    }
+
     private static Border SegmentBar(UIElement child) => new()
     {
         Child = child, Padding = new(4), CornerRadius = PanelCorners, Background = Brush("E7EDEF")
@@ -61,7 +71,7 @@ public sealed partial class MainWindow
             BorderThickness = new(0), CornerRadius = ControlCorners, MinHeight = 32,
             HorizontalAlignment = HorizontalAlignment.Stretch, Padding = new(inset, 4, inset, 4)
         };
-        Describe(button, label);
+        AutomationProperties.SetName(button, label);
         return button;
     }
 
@@ -105,10 +115,35 @@ public sealed partial class MainWindow
         return button;
     }
 
+    private static ComboBox ToolbarCombo(string label, string[] items, int index, Action<int> changed)
+    {
+        var combo = Combo(items, index, changed);
+        AutomationProperties.SetName(combo, label);
+        // WinUI can move the selection into the popup. Keep the toolbar stable
+        // while it is open, including when a longer translation is selected.
+        var sample = new TextBlock { FontFamily = combo.FontFamily, FontSize = combo.FontSize };
+        double longest = 0;
+        foreach (var item in items)
+        {
+            sample.Text = item;
+            sample.Measure(new(double.PositiveInfinity, double.PositiveInfinity));
+            longest = Math.Max(longest, sample.DesiredSize.Width);
+        }
+        // Allow for the native glyph column, borders and a small text gutter.
+        combo.Width = Math.Max(120, Math.Ceiling((longest + combo.Padding.Left + 44) / 4) * 4);
+        return combo;
+    }
+
     private static ComboBox Combo(string[] items, int index, Action<int> changed)
     {
-        var combo = new ComboBox { ItemsSource = items, SelectedIndex = index, MinWidth = 108,
-            CornerRadius = ControlCorners, VerticalAlignment = VerticalAlignment.Center };
+        var combo = new ComboBox
+        {
+            ItemsSource = items, SelectedIndex = index, MinHeight = 32, FontSize = 14,
+            // Align with the item text inside the flyout border and selection inset.
+            Padding = new(16, 5, 0, 7), CornerRadius = ControlCorners,
+            ItemContainerStyle = (Style)Application.Current.Resources["PickerItemStyle"],
+            VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Stretch
+        };
         combo.SelectionChanged += (_, _) => { if (combo.SelectedIndex >= 0) changed(combo.SelectedIndex); };
         return combo;
     }

@@ -15,7 +15,7 @@ public sealed partial class MainWindow
         Bottom.Visibility = Visibility.Visible;
         var left = Stack(true, 12);
         if (!narrow) left.Children.Add(Text(T("ApplyMode"), 14, false, Muted));
-        left.Children.Add(Combo([T("Staged"), T("Instant")], prefs.Instant ? 1 : 0, async index =>
+        left.Children.Add(ToolbarCombo(T("ApplyMode"), [T("Staged"), T("Instant")], prefs.Instant ? 1 : 0, async index =>
         {
             if (index == 1 && !await ResolveDraft()) { Footer(); return; }
             prefs.Instant = index == 1;
@@ -179,7 +179,6 @@ public sealed partial class MainWindow
                     CommitEdit(() => editor.Move(item, opened));
                 });
                 picker.Header = T("Parent");
-                picker.HorizontalAlignment = HorizontalAlignment.Stretch;
                 panel.Children.Add(picker);
             }
         }
@@ -207,7 +206,7 @@ public sealed partial class MainWindow
         Info("Arguments", item.Arguments);
         Info("Source", item.Source);
         Info("CLSID", item.Clsid);
-        return Card(Scroll(panel), compact ? 16 : 20);
+        return ScrollCard(Scroll(panel), compact ? 16 : 20);
     }
 
     private void AddItem(EntryKind kind)
@@ -281,7 +280,6 @@ public sealed partial class MainWindow
             {
                 parent = Combo([T("TopLevel"), .. groups.Select(x => x.Name)], groups.FindIndex(g => g.Id == item.ParentId) + 1, _ => { });
                 parent.Header = T("Parent");
-                parent.HorizontalAlignment = HorizontalAlignment.Stretch;
                 panel.Children.Add(parent);
             }
             var hideOriginal = new CheckBox { Content = T("HideOriginal") };

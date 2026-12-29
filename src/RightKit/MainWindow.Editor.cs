@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -83,12 +84,14 @@ public sealed partial class MainWindow
 
     private FrameworkElement Toolbar()
     {
-        var left = Stack(true, 8);
-        var right = Stack(true, 8);
+        // The extension editor adds a text box and reload button to this row.
+        var tight = narrow && scene == Scene.Extension;
+        var left = Stack(true, tight ? 4 : 8);
+        var right = Stack(true, tight ? 4 : 8);
         if (FileScene)
         {
             Scene[] scenes = [Scene.File, Scene.Extension, Scene.Multi, Scene.Mixed];
-            left.Children.Add(Combo(scenes.Select(s => T(s.ToString())).ToArray(), Array.IndexOf(scenes, scene), i =>
+            left.Children.Add(ToolbarCombo(T("Files"), scenes.Select(s => T(s.ToString())).ToArray(), Array.IndexOf(scenes, scene), i =>
             {
                 scene = scenes[i];
                 ResetSelection();
@@ -97,7 +100,8 @@ public sealed partial class MainWindow
         }
         if (scene is Scene.Extension or Scene.OpenWith)
         {
-            var type = new TextBox { Width = 78, MaxLength = 42, Text = extension, PlaceholderText = ".md" };
+            var type = new TextBox { Width = 78, MaxLength = 42, Text = extension, PlaceholderText = ".md",
+                VerticalAlignment = VerticalAlignment.Center };
             Describe(type, T("FileType"));
             void Accept()
             {
@@ -114,14 +118,20 @@ public sealed partial class MainWindow
         }
         if (CustomSupported)
         {
-            bool mini = compact || FileScene || lang.Code == "en" && Root.ActualWidth < 1420;
+            bool mini = compact || FileScene;
             left.Children.Add(Btn("Software", AddSoftware, "\uE710", small: mini));
             if (CanOrganize) left.Children.Add(Btn("ManageApps", () => Organize(parentId: opened ?? ""), "\uE8CB", small: mini));
             left.Children.Add(Btn("NewGroup", () => AddItem(EntryKind.Group), "\uE8F4", small: mini));
             left.Children.Add(Btn("Separator", () => AddItem(EntryKind.Separator), "\uE738", small: true));
             left.Children.Add(Btn("AddCommand", () => AddItem(EntryKind.Custom), "\uE756", small: true));
         }
-        var search = new TextBox { Text = filter, PlaceholderText = T("Search"), Width = narrow ? 98 : compact || FileScene ? 120 : 154, MaxLength = 120 };
+        var shortSearch = compact || FileScene;
+        var search = new TextBox
+        {
+            Text = filter, PlaceholderText = shortSearch ? T("SearchShort") : T("Search"),
+            Width = tight ? 82 : narrow ? 98 : shortSearch ? 120 : 154,
+            MaxLength = 120, VerticalAlignment = VerticalAlignment.Center
+        };
         Describe(search, T("Search"));
         search.TextChanged += (_, _) => { filter = search.Text.Trim(); verticalOffset = 0; DrawMenu(); };
         right.Children.Add(search);
@@ -129,14 +139,16 @@ public sealed partial class MainWindow
         var hidden = new ToggleSwitch
         {
             IsOn = showHidden, Header = null, OnContent = "", OffContent = "", MinWidth = 45, Width = 46,
-            VerticalAlignment = VerticalAlignment.Center
+            VerticalAlignment = VerticalAlignment.Center, MinHeight = 32
         };
         Describe(hidden, T("ShowHidden"));
         if (compact || FileScene || lang.Code == "en") right.Children.Add(Icon("\uE890"));
         else right.Children.Add(Text(T("ShowHidden"), 14, false, Muted));
         hidden.Toggled += (_, _) => { showHidden = hidden.IsOn; DrawMenu(); };
         right.Children.Add(hidden);
-        return Row(left, right);
+        var toolbar = Row(left, right);
+        if (tight) toolbar.ColumnSpacing = 8;
+        return toolbar;
     }
 
     private void DrawMenu()
@@ -264,6 +276,7 @@ public sealed partial class MainWindow
             {
                 content.Children.Add(ShellIcon.Create(row, preset ? skin.IconSize : 18));
                 var label = Text(title, fontSize, focused, focused && !preset ? dark ? "FFFFFF" : Teal : tone);
+                MenuSkin.ShowFullTitleWhenTrimmed(label);
                 Grid.SetColumn(label, 1);
                 content.Children.Add(label);
             }
@@ -301,7 +314,7 @@ public sealed partial class MainWindow
                 button.Background = Brush(focused ? dark ? "305A75" : "D4EDE9" : row.Id == opened ? "E5EBEE" : "000000",
                     focused || opened == row.Id ? (byte)255 : (byte)0);
             }
-            Describe(button, title + (row.Hidden ? " · " + T("Hidden") : ""));
+            AutomationProperties.SetName(button, title + (row.Hidden ? " · " + T("Hidden") : ""));
             button.Click += (_, _) =>
             {
                 if (dragging) return;
@@ -337,6 +350,7 @@ public sealed partial class MainWindow
             panel.Children.Add(drop);
         }
         var scroll = Scroll(panel);
+        MenuSkin.ReserveScrollBar(scroll);
         if (parent == null)
         {
             mainScroll = scroll;

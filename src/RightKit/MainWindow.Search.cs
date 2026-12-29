@@ -46,13 +46,11 @@ public sealed partial class MainWindow
         var details = new Grid();
         var options = Stack(true, 8);
         var surfaces = Enum.GetValues<Surface>();
-        var source = Combo([T("AllSurfaces"), .. surfaces.Select(s => T(s.ToString()))],
+        var source = ToolbarCombo(T("AllSurfaces"), [T("AllSurfaces"), .. surfaces.Select(s => T(s.ToString()))],
             findSurface, index => { findSurface = index; ShowResults(); });
-        Describe(source, T("AllSurfaces"));
         options.Children.Add(source);
-        var state = Combo([T("AllStates"), T("Visible"), T("Hidden"), T("CanEdit"), T("ViewOnly")],
+        var state = ToolbarCombo(T("AllStates"), [T("AllStates"), T("Visible"), T("Hidden"), T("CanEdit"), T("ViewOnly")],
             (int)findFilter, index => { findFilter = (MenuFilter)index; ShowResults(); });
-        Describe(state, T("AllStates"));
         options.Children.Add(state);
         options.Children.Add(Btn("Refresh", Refresh, "\uE72C", small: true));
         page.Children.Add(Row(query, options));
@@ -193,7 +191,6 @@ public sealed partial class MainWindow
             }
             panel.Children.Add(DialogText(T("BatchHint"), color: Muted));
             var mode = Combo([T("BatchHide"), T("BatchReveal")], hide ? 0 : 1, i => { hide = i == 0; ShowChoices(); });
-            mode.HorizontalAlignment = HorizontalAlignment.Stretch;
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(mode, T("FindBatch"));
             mode.IsEnabled = candidates.Any(e => e.Hidden) && candidates.Any(e => !e.Hidden);
             panel.Children.Add(mode);

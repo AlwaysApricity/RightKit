@@ -16,6 +16,17 @@ internal readonly record struct PopupPlacement(uint Dpi, bool AlignRight)
     internal double Scale => Math.Max(1, Dpi / 96d);
     internal uint TrackAlignment => AlignRight ? 0x8u : 0u; // TPM_RIGHTALIGN / TPM_LEFTALIGN
 
+    internal const double ScrollBarWidth = 16;
+    internal const double ScrollBarOverhang = 3;
+
+    // The native scrollbar borrows part of the frame inset. Let any spare
+    // width at the skin's minimum absorb the rest before growing the popup.
+    internal double MenuWidth(double naturalWidth, double heightDip, int workHeight, double minWidth, double maxWidth)
+    {
+        if (heightDip * Scale > workHeight) naturalWidth += ScrollBarWidth - ScrollBarOverhang;
+        return Math.Clamp(naturalWidth, minWidth, maxWidth);
+    }
+
     // Round the complete measured extent once. The work area and pointer
     // already use signed physical pixels, including on secondary monitors.
     internal int Extent(double dips, int available) =>
