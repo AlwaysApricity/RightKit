@@ -82,7 +82,12 @@ public sealed partial class MainWindow
     }
 
     private void UpdateTray() => tray?.Update(
-        "RightKit · " + T(direct == null ? "TraySystem" : "TrayDirect"),
+        "RightKit · " + T(direct == null ? "TraySystem" : prefs.Provider switch
+        {
+            MenuProvider.Explorer => "ProviderExplorer",
+            MenuProvider.Classic => "ProviderClassic",
+            _ => "TrayDirect"
+        }),
         T("TrayOpen"), T(direct == null ? "StartDirect" : "StopDirect"), T("TrayExit"));
 
     private void TrayUnavailable()

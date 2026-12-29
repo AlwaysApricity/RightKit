@@ -28,9 +28,16 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        var cli = Environment.GetCommandLineArgs();
+        if (cli is [_, "--classic-host"])
+        {
+            try { ClassicHost.Run(); }
+            catch (Exception) { /* A closed pipe signals fallback to Explorer. */ }
+            Exit();
+            return;
+        }
         var prefs = Preferences.Load(DataPath, Log);
         var store = new TransactionStore(DataPath);
-        var cli = Environment.GetCommandLineArgs();
         try
         {
             if (cli.Length == 4 && cli[1] == "--menu" && Enum.TryParse<Scene>(cli[2], out var scene)

@@ -19,12 +19,50 @@ internal sealed class DirectMenuSession : IDisposable
     internal sealed record Popup(nint Handle);
     private Popup? _popup;
     internal void SetPopup(Popup? popup) => Interlocked.Exchange(ref _popup, popup);
+    internal sealed record ShellPopup(nint Handle, uint ProcessId)
+    {
+        public bool Owns(nint window) => window != 0 &&
+            GetWindowThreadProcessId(window, out var target) != 0 && target == ProcessId;
+        public void CancelUnlessInside(nint hit)
+        {
+            if (Owns(hit)) return;
+            // Do not send cancellation to a recycled handle or an Explorer menu.
+            if (Owns(Handle))
+                PostMessageW(Handle, 0x1f /* WM_CANCELMODE */, 0, 0);
+        }
+    }
+
+    private ShellPopup? _shellPopup;
+    internal void SetShellPopup(ShellPopup popup)
+    {
+        if (_stopping || Provider != MenuProvider.Classic) return;
+        Interlocked.Exchange(ref _shellPopup, popup)?.CancelUnlessInside(0);
+        if (_stopping || Provider != MenuProvider.Classic) ClearShellPopup(popup);
+    }
+    internal void ClearShellPopup(ShellPopup popup) => Interlocked.CompareExchange(ref _shellPopup, null, popup);
+
     private readonly EventWaitHandle _lease;
     private readonly MouseProc _callback;
     private readonly Thread _thread;
     private readonly TaskCompletionSource<int> _startup = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private volatile uint _threadId;
     private volatile bool _stopping;
+    private volatile MenuProvider _provider;
+    internal MenuProvider Provider
+    {
+        get => _provider;
+        set
+        {
+            if (_provider == value) return;
+            _provider = value;
+            Invalidate();
+        }
+    }
+    private void Invalidate()
+    {
+        Interlocked.Increment(ref _sequence);
+        Interlocked.Exchange(ref _shellPopup, null)?.CancelUnlessInside(0);
+    }
     private Click? _press;
     private Click? _pending;
     private int _resolving;
@@ -82,6 +120,7 @@ internal sealed class DirectMenuSession : IDisposable
                     // in the foreground. Never consume an outside left click.
                     // Invalidate pending activation before looking up the popup.
                     Interlocked.Increment(ref _sequence);
+                    Volatile.Read(ref _shellPopup)?.CancelUnlessInside(WindowFromPoint(point));
                     var popup = Volatile.Read(ref _popup);
                     if (popup != null && GetAncestor(WindowFromPoint(point), 2) != popup.Handle) _dismiss(popup);
                 }
@@ -101,7 +140,9 @@ internal sealed class DirectMenuSession : IDisposable
         {
             _press = null;
             var sequence = Interlocked.Read(ref _sequence);
-            if (Modified() || Volatile.Read(ref _resolving) != 0) return false;
+            // Explorer mode passes through the complete original gesture. Do not
+            // reconstruct the selection, menus, handlers or modifier state.
+            if (Provider == MenuProvider.Explorer || Modified() || Volatile.Read(ref _resolving) != 0) return false;
             var view = WindowFromPoint(point);
             var root = GetAncestor(view, 2);
             if (!FileView(view, root)) return false;
@@ -177,7 +218,7 @@ internal sealed class DirectMenuSession : IDisposable
 
     private async Task Deadline(Click click)
     {
-        await Task.Delay(650).ConfigureAwait(false);
+        await Task.Delay(Provider == MenuProvider.Classic ? 2200 : 650).ConfigureAwait(false);
         Complete(click, null);
     }
 
@@ -196,7 +237,7 @@ internal sealed class DirectMenuSession : IDisposable
 
     private bool Complete(Click click, Presentation? menu)
     {
-        bool Current() => GetAncestor(click.View, 2) == click.Root && WindowFromPoint(click.Point) == click.View &&
+        bool Current() => !_stopping && GetAncestor(click.View, 2) == click.Root && WindowFromPoint(click.Point) == click.View &&
             click.Id == Interlocked.Read(ref _sequence);
         void Restore()
         {
@@ -225,6 +266,7 @@ internal sealed class DirectMenuSession : IDisposable
     {
         if (_stopping) return;
         _stopping = true;
+        Invalidate();
         if (_threadId != 0) PostThreadMessageW(_threadId, 0x12, 0, 0);
         _thread.Join(300);
         if (Volatile.Read(ref _pending) is { } click) Complete(click, null);

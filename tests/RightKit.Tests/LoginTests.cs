@@ -51,7 +51,17 @@ internal static class LoginTests
             prefs = Read();
             Check(!prefs.DefaultDirect && !prefs.MinimizeToTray && prefs.Instant && prefs.Language == "zh-Hant",
                 "upgrade respects old settings");
+            Check(prefs.Provider == MenuProvider.Layout, "upgrade keeps independent layout");
             prefs.MinimizeToTray = prefs.DefaultDirect = true;
+            foreach (var provider in Enum.GetValues<MenuProvider>())
+            {
+                prefs.Provider = provider;
+                prefs.Save();
+                Check(Read().Provider == provider, "remember right-click provider");
+            }
+            File.WriteAllText(file, """{"DefaultDirect":true,"Provider":99}""");
+            Check(Read() is { DefaultDirect: true, Provider: MenuProvider.Explorer },
+                "unknown provider keeps the original Explorer menu");
             prefs.Save();
             var loaded = Read();
             Check(loaded.DefaultDirect && loaded.MinimizeToTray && loaded.Instant && loaded.Language == "zh-Hant",

@@ -34,7 +34,7 @@ public sealed partial class MainWindow
                 {
                     // HWND values can be recycled while a dismissal is queued.
                     if (ReferenceEquals(popup, registration)) activePopup?.Dismiss();
-                }));
+                })) { Provider = prefs.Provider };
             return true;
         }
         catch (Exception error)
@@ -57,6 +57,12 @@ public sealed partial class MainWindow
     private void OpenDirect(ExplorerTarget target, PointInt32 point, Func<DirectMenuRequest.Presentation?, bool> ready)
     {
         if (busy || direct is not { } session) { ready(null); return; }
+        if (prefs.Provider == MenuProvider.Explorer) { ready(null); return; }
+        if (prefs.Provider == MenuProvider.Classic)
+        {
+            _ = ClassicHost.Request(session, target, point, ready);
+            return;
+        }
         PopupWindow? pending = null;
         try
         {

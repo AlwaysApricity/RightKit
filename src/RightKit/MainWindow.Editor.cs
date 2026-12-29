@@ -358,7 +358,7 @@ public sealed partial class MainWindow
         if (preset)
         {
             frame.CornerRadius = new(skin.Radius);
-            frame.Background = Brush(skin.Fill, skin.FillAlpha);
+            frame.Background = Brush(skin.Fill, 235);
             frame.BorderBrush = Brush(skin.Stroke);
             frame.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
         }

@@ -165,6 +165,14 @@
   <data name="FollowTheme" xml:space="preserve"><value>跟隨系統</value></data>
   <data name="CopyCheck" xml:space="preserve"><value>請確認程式、參數和影響範圍。預設保留原始項目。</value></data>
   <data name="Direct" xml:space="preserve"><value>直接按右鍵開啟</value></data>
+  <data name="MenuProvider" xml:space="preserve"><value>右鍵選單來源</value></data>
+  <data name="ProviderLayout" xml:space="preserve"><value>RightKit 獨立配置</value></data>
+  <data name="ProviderExplorer" xml:space="preserve"><value>檔案總管原始選單</value></data>
+  <data name="ProviderClassic" xml:space="preserve"><value>Windows 傳統選單</value></data>
+  <data name="ProviderLayoutHint" xml:space="preserve"><value>按右鍵時顯示已套用的 RightKit 獨立配置。選取的來源會立即儲存。</value></data>
+  <data name="ProviderExplorerHint" xml:space="preserve"><value>檔案總管顯示原始選單與動態子選單。是否顯示 Windows 11 第一層選單取決於系統與 StartAllBack 設定。選取的來源會立即儲存。</value></data>
+  <data name="ProviderClassicHint" xml:space="preserve"><value>實驗性功能。透過 Windows Shell 顯示傳統選單與動態子選單，無法處理時會回到原始選單。選取的來源會立即儲存。</value></data>
+  <data name="ProviderOff" xml:space="preserve"><value>請先啟用「直接按右鍵開啟」，選取的來源才會生效。</value></data>
   <data name="DirectOn" xml:space="preserve"><value>RightKit 直接開啟已啟用</value></data>
   <data name="DirectHint" xml:space="preserve"><value>只切換這次執行的選單。下次啟動仍會使用上方的預設值。</value></data>
   <data name="Bypass" xml:space="preserve"><value>按住 Shift 再按右鍵可開啟原選單。無法確認選取範圍時保留原選單。</value></data>
@@ -200,7 +208,7 @@
   <data name="CLSID" xml:space="preserve"><value>類別識別碼 (CLSID)</value></data>
   <data name="Resident" xml:space="preserve"><value>啟動與系統匣</value></data>
   <data name="DefaultDirect" xml:space="preserve"><value>預設使用 RightKit 選單</value></data>
-  <data name="DefaultDirectHint" xml:space="preserve"><value>立即生效，每次啟動會自動使用已套用的配置。按住 Shift 再按右鍵可使用原選單。</value></data>
+  <data name="DefaultDirectHint" xml:space="preserve"><value>立即使用選取的選單來源，之後每次啟動都會自動啟用。按住 Shift 再按右鍵可開啟原始選單。</value></data>
   <data name="Login" xml:space="preserve"><value>登入時啟動</value></data>
   <data name="LoginHint" xml:space="preserve"><value>登入 Windows 後在系統匣執行。移動可攜版資料夾前請先關閉此選項。</value></data>
   <data name="LoginError" xml:space="preserve"><value>無法存取目前使用者的啟動項目。請檢查可攜版資料夾及寫入權限。</value></data>

@@ -15,13 +15,13 @@ internal sealed class MenuSkin(Appearance style, bool dark)
     public bool Native => style.ActiveLook != MenuLook.Custom;
     public double Radius => Native ? Classic ? 5 : 8 : Math.Clamp(style.Radius, 0, 32);
     public double RowRadius => Native ? Classic ? 2 : 4 : Math.Clamp(Radius / 2, 0, 8);
-    public double RowHeight => Native ? Classic ? 31 : 32 : 34 + Math.Clamp(style.Gap, 0, 24);
-    public double FontSize => Native ? Classic ? 16 : 14 : 15;
-    public double IconSize => Native ? Classic ? 18 : 16 : 18;
+    public double RowHeight => Native ? Classic ? 23 : 32 : 34 + Math.Clamp(style.Gap, 0, 24);
+    public double FontSize => Native ? Classic ? 12 : 14 : 15;
+    public double IconSize => Native ? 16 : 18;
     public double Padding => Native ? 4 : 7;
-    public double ColumnSpacing => Native ? Classic ? 10 : 12 : 11;
+    public double ColumnSpacing => Native ? Classic ? 8 : 12 : 11;
     public double RowInset => Native ? Classic ? 6 : 8 : 10;
-    public double MinWidth => Native ? Classic ? 276 : 260 : 342;
+    public double MinWidth => Native ? Classic ? 216 : 260 : 342;
     public double MaxWidth => Native ? 448 : 342;
     public string Foreground => Native ? dark ? "FFFFFF" : Classic ? "000000" : "1A1A1A" : dark ? "F4F7FB" : "172631";
     public string Fill => Native ? dark ? "282828" : "F9F9F9" : dark ? "172437" : "FBFDFE";

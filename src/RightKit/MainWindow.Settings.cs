@@ -81,6 +81,8 @@ public sealed partial class MainWindow
         details.Children.Add(SettingRow("\uE962", T("Direct"), T("DirectHint"),
             Btn(direct == null ? "StartDirect" : "StopDirect", SwitchDirect, "\uE7E8", direct == null)));
         details.Children.Add(Rule());
+        details.Children.Add(SettingRow("\uE8FD", T("MenuProvider"), ProviderHint(), ProviderPicker()));
+        details.Children.Add(Rule());
         var installed = tools.Count == 0 ? T("NoTools") :
             string.Join("   ·   ", tools.Select(tool => $"{tool.Name}  {tool.Version}".TrimEnd()));
         details.Children.Add(SettingRow("\uE770", installed, tools.Count == 0 ? "" : T("Detected"),
@@ -138,6 +140,40 @@ public sealed partial class MainWindow
         return Row(left, control);
     }
 
+    private string ProviderHint()
+    {
+        var key = prefs.Provider switch
+        {
+            MenuProvider.Explorer => "ProviderExplorerHint",
+            MenuProvider.Classic => "ProviderClassicHint",
+            _ => "ProviderLayoutHint"
+        };
+        return direct == null ? T("ProviderOff") + " " + T(key) : T(key);
+    }
+
+    private ComboBox ProviderPicker()
+    {
+        var combo = Combo([T("ProviderLayout"), T("ProviderExplorer"), T("ProviderClassic")],
+            (int)prefs.Provider, index =>
+            {
+                var previous = prefs.Provider;
+                if (index == (int)previous) return;
+                prefs.Provider = (MenuProvider)index;
+                if (!Attempt(prefs.Save)) prefs.Provider = previous;
+                if (direct != null)
+                {
+                    activePopup?.Dismiss();
+                    direct.Provider = prefs.Provider;
+                    UpdateTray();
+                }
+                Navigate(screen);
+            });
+        combo.HorizontalAlignment = HorizontalAlignment.Stretch;
+        combo.MinWidth = narrow ? 190 : 220;
+        AutomationProperties.SetName(combo, T("MenuProvider"));
+        return combo;
+    }
+
     private void AppearancePage()
     {
         var style = editor.Current.Layout.Style;
@@ -157,6 +193,9 @@ public sealed partial class MainWindow
         var menu = StyleSample(style, dark, out var menuRows, out var caption);
         var sample = Scroll(menu);
         sample.Margin = new(12, 15, 12, 56);
+        menu.VerticalAlignment = VerticalAlignment.Center;
+        menu.Shadow = new Microsoft.UI.Xaml.Media.ThemeShadow();
+        menu.Translation = new(0, 0, 22);
         sample.VerticalContentAlignment = VerticalAlignment.Center;
         preview.Children.Add(sample);
         preview.Children.Add(new Border
@@ -169,7 +208,11 @@ public sealed partial class MainWindow
         grid.Children.Add(preview);
 
         var options = Stack(spacing: compact ? 11 : 17);
-        options.Children.Add(Text(T("MenuLook"), 20, true));
+        options.Children.Add(Text(T("MenuProvider"), 16, true));
+        options.Children.Add(ProviderPicker());
+        options.Children.Add(Text(ProviderHint(), 13, false, Muted, true));
+        options.Children.Add(Rule());
+        options.Children.Add(Text(T("MenuLook"), 18, true));
         options.Children.Add(LookOptions(style, dark));
         options.Children.Add(Text(T("Theme"), 14, false, Muted));
         options.Children.Add(ThemeButtons(style));
@@ -183,7 +226,10 @@ public sealed partial class MainWindow
         void Preview()
         {
             var skin = new MenuSkin(style, dark);
-            skin.ApplyFrame(menu, true, new AccessibilitySettings().HighContrast);
+            bool contrast = new AccessibilitySettings().HighContrast;
+            skin.ApplyFrame(menu, true, contrast);
+            if (!contrast && skin.Native)
+                menu.Background = Brush(skin.Fill, 235); // Landscape preview has no desktop blur.
             foreach (var row in menuRows)
             {
                 row.MinHeight = skin.RowHeight;

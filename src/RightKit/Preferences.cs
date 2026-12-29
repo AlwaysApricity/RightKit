@@ -2,12 +2,15 @@ using System.Text.Json;
 
 namespace RightKit;
 
+internal enum MenuProvider { Layout, Explorer, Classic }
+
 internal sealed class Preferences
 {
     public string Language { get; set; } = "";
     public bool Instant { get; set; }
     public bool DefaultDirect { get; set; }
     public bool MinimizeToTray { get; set; }
+    public MenuProvider Provider { get; set; }
 
     private string _directory = "";
 
@@ -24,6 +27,7 @@ internal sealed class Preferences
             log(error);
         }
         result ??= new();
+        if (!Enum.IsDefined(result.Provider)) result.Provider = MenuProvider.Explorer;
         result._directory = directory;
         return result;
     }

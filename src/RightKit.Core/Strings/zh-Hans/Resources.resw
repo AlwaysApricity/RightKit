@@ -165,6 +165,14 @@
   <data name="FollowTheme" xml:space="preserve"><value>跟随系统</value></data>
   <data name="CopyCheck" xml:space="preserve"><value>请确认程序、参数和影响范围。原入口默认保留。</value></data>
   <data name="Direct" xml:space="preserve"><value>直接右键弹出</value></data>
+  <data name="MenuProvider" xml:space="preserve"><value>右键菜单来源</value></data>
+  <data name="ProviderLayout" xml:space="preserve"><value>RightKit 独立布局</value></data>
+  <data name="ProviderExplorer" xml:space="preserve"><value>资源管理器原菜单</value></data>
+  <data name="ProviderClassic" xml:space="preserve"><value>Windows 经典菜单</value></data>
+  <data name="ProviderLayoutHint" xml:space="preserve"><value>右键时显示已应用的 RightKit 独立布局。来源选择会立即保存。</value></data>
+  <data name="ProviderExplorerHint" xml:space="preserve"><value>资源管理器显示原菜单和动态子菜单。是否显示 Windows 11 首层菜单取决于系统和 StartAllBack 设置。来源选择会立即保存。</value></data>
+  <data name="ProviderClassicHint" xml:space="preserve"><value>实验性功能。通过 Windows Shell 显示经典菜单和动态子菜单，无法处理时回到原菜单。来源选择会立即保存。</value></data>
+  <data name="ProviderOff" xml:space="preserve"><value>请先启用「直接右键弹出」，选定的来源才会生效。</value></data>
   <data name="DirectOn" xml:space="preserve"><value>RightKit 直接右键已开启</value></data>
   <data name="DirectHint" xml:space="preserve"><value>只切换本次运行的菜单。下次启动仍使用上方的默认设置。</value></data>
   <data name="Bypass" xml:space="preserve"><value>按住 Shift 再右键使用原菜单。无法确认选区时保留原菜单。</value></data>
@@ -200,7 +208,7 @@
   <data name="CLSID" xml:space="preserve"><value>类标识符 (CLSID)</value></data>
   <data name="Resident" xml:space="preserve"><value>启动与托盘</value></data>
   <data name="DefaultDirect" xml:space="preserve"><value>默认使用 RightKit 菜单</value></data>
-  <data name="DefaultDirectHint" xml:space="preserve"><value>立即生效，每次启动自动使用已应用的布局。按住 Shift 再右键使用原菜单。</value></data>
+  <data name="DefaultDirectHint" xml:space="preserve"><value>立即使用选定的菜单来源，以后每次启动自动启用。按住 Shift 再右键可打开原菜单。</value></data>
   <data name="Login" xml:space="preserve"><value>登录时启动</value></data>
   <data name="LoginHint" xml:space="preserve"><value>登录 Windows 后在托盘运行。移动便携目录前请先关闭此选项。</value></data>
   <data name="LoginError" xml:space="preserve"><value>无法访问当前用户的启动项。请检查便携目录和写入权限。</value></data>
