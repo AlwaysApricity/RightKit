@@ -15,7 +15,7 @@ public static class MenuSearch
         {
             var type = scene is Scene.OpenWith or Scene.Extension ? ext : "";
             yield return new(scene, Surface.Classic, type);
-            if (scene is not (Scene.New or Scene.OpenWith or Scene.SendTo or Scene.Computer or Scene.RecycleBin))
+            if (ModernMenus.Supports(scene))
                 yield return new(scene, Surface.Modern, type);
         }
     }

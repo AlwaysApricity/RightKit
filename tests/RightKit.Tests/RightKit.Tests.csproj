@@ -8,6 +8,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/RightKit.Core/RightKit.Core.csproj" />
     <Compile Include="../../src/RightKit/DirectMenuRequest.cs" Link="DirectMenuRequest.cs" />
+    <Compile Include="../../src/RightKit/EditorNavigation.cs" Link="EditorNavigation.cs" />
     <Compile Include="../../src/RightKit/ExplorerMenuObservation.cs" Link="ExplorerMenuObservation.cs" />
     <Compile Include="../../src/RightKit/NativeMenuTransition.cs" Link="NativeMenuTransition.cs" />
     <Compile Include="../../src/RightKit/PopupPlacement.cs" Link="PopupPlacement.cs" />

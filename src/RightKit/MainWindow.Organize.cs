@@ -12,10 +12,9 @@ public sealed partial class MainWindow
 
     private void Locate(MenuEntry row)
     {
-        scene = row.Scene;
+        navigation.Open(row.Scene, row.Surface);
         if (scene is Scene.Extension or Scene.OpenWith) extension = row.Extension;
         selected = row.Id;
-        surface = row.Surface;
         opened = row.ParentId;
         filter = "";
         if (row.Hidden) showHidden = true;
@@ -26,8 +25,8 @@ public sealed partial class MainWindow
             opened = null;
             filter = row.Name;
         }
+        navigation.RememberOffset(ReadScope, 0);
         verticalOffset = 0;
-        lastScope = null;
         Navigate("Editor");
     }
 

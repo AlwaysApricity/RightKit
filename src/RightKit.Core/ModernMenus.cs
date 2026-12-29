@@ -35,10 +35,12 @@ public static class ModernMenus
         }
     }
 
+    public static bool Supports(Scene scene) =>
+        scene is not (Scene.New or Scene.SendTo or Scene.OpenWith or Scene.Computer or Scene.RecycleBin);
+
     public static IReadOnlyList<MenuEntry> Scan(Scene scene, string extension)
     {
-        if (scene is Scene.New or Scene.SendTo or Scene.OpenWith or Scene.Computer or Scene.RecycleBin)
-            return [];
+        if (!Supports(scene)) return [];
 
         var matches = Catalog().Where(command => command.Matches(scene, extension)).ToArray();
         var states = ReadBlocks(matches.Select(command => command.Clsid));

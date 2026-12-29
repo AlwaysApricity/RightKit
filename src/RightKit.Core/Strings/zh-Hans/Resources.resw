@@ -21,6 +21,8 @@
   <data name="Settings" xml:space="preserve"><value>设置</value></data>
   <data name="Classic" xml:space="preserve"><value>经典菜单</value></data>
   <data name="Modern" xml:space="preserve"><value>Win 11 首层</value></data>
+  <data name="ModernUnsupported" xml:space="preserve"><value>此位置暂不支持编辑 Windows 11 首层菜单。</value></data>
+  <data name="Selected" xml:space="preserve"><value>已选中</value></data>
   <data name="RightKit" xml:space="preserve"><value>RightKit 菜单</value></data>
   <data name="AddCommand" xml:space="preserve"><value>添加命令</value></data>
   <data name="NewGroup" xml:space="preserve"><value>新建分组</value></data>

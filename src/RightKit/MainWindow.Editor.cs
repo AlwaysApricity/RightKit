@@ -15,7 +15,7 @@ public sealed partial class MainWindow
     private Grid? menuHost;
     private ScrollViewer? mainScroll;
     private double verticalOffset;
-    private Scope? lastScope;
+    private Scope ReadScope => scene == Scene.OpenWith ? CurrentScope with { Extension = extension } : CurrentScope;
     private bool CustomSupported => surface == Surface.RightKit ||
         (surface == Surface.Classic && ClassicMenus.SupportsCustom(scene));
     private bool ShadowMenu => surface == Surface.RightKit;
@@ -27,21 +27,28 @@ public sealed partial class MainWindow
     {
         int id = generation;
         var target = CurrentScope;
-        var readScope = scene == Scene.OpenWith ? target with { Extension = extension } : target;
+        var readScope = ReadScope;
         var cancellation = BeginRead();
-        if (target != lastScope) verticalOffset = 0;
-        lastScope = target;
+        if (filter.Length == 0) verticalOffset = navigation.Offset(readScope);
         rows = [];
-        if (!Special)
+        if (!navigation.Submenu)
         {
             var tabs = Stack(true, 4);
             foreach (Surface kind in Enum.GetValues<Surface>())
             {
                 bool active = surface == kind;
                 var b = Segment(T(kind.ToString()), active, narrow ? 8 : 16);
+                if (kind == Surface.Modern && !ModernMenus.Supports(scene))
+                {
+                    b.IsEnabled = false;
+                    b.Opacity = .5;
+                    AutomationProperties.SetHelpText(b, T("ModernUnsupported"));
+                    ToolTipService.SetToolTip(b, T("ModernUnsupported"));
+                }
                 b.Click += (_, _) =>
                 {
-                    surface = kind;
+                    if (active || id != generation) return;
+                    navigation.Open(scene, kind);
                     Notice.IsOpen = false;
                     ResetSelection();
                     Navigate("Editor");
@@ -84,6 +91,7 @@ public sealed partial class MainWindow
 
     private FrameworkElement Toolbar()
     {
+        int id = generation;
         // The extension editor adds a text box and reload button to this row.
         var tight = narrow && scene == Scene.Extension;
         var left = Stack(true, tight ? 4 : 8);
@@ -93,7 +101,8 @@ public sealed partial class MainWindow
             Scene[] scenes = [Scene.File, Scene.Extension, Scene.Multi, Scene.Mixed];
             left.Children.Add(ToolbarCombo(T("Files"), scenes.Select(s => T(s.ToString())).ToArray(), Array.IndexOf(scenes, scene), i =>
             {
-                scene = scenes[i];
+                if (id != generation || scene == scenes[i]) return;
+                navigation.Open(scenes[i]);
                 ResetSelection();
                 Navigate("Editor");
             }));
@@ -133,7 +142,14 @@ public sealed partial class MainWindow
             MaxLength = 120, VerticalAlignment = VerticalAlignment.Center
         };
         Describe(search, T("Search"));
-        search.TextChanged += (_, _) => { filter = search.Text.Trim(); verticalOffset = 0; DrawMenu(); };
+        search.TextChanged += (_, _) =>
+        {
+            var query = search.Text.Trim();
+            if (id != generation || query == filter) return;
+            filter = query;
+            verticalOffset = filter.Length == 0 ? navigation.Offset(ReadScope) : 0;
+            DrawMenu();
+        };
         right.Children.Add(search);
         right.Children.Add(Btn("Refresh", Refresh, "\uE72C", small: true));
         var hidden = new ToggleSwitch
@@ -154,6 +170,7 @@ public sealed partial class MainWindow
     private void DrawMenu()
     {
         if (menuHost == null) return;
+        mainScroll = null;
         ResetDrag();
         dropTargets.Clear();
         menuHost.Children.Clear();
@@ -354,9 +371,19 @@ public sealed partial class MainWindow
         if (parent == null)
         {
             mainScroll = scroll;
+            var scope = ReadScope;
             double offset = verticalOffset;
-            scroll.Loaded += (_, _) => { if (offset > 0) scroll.ChangeView(null, offset, null, true); };
-            scroll.ViewChanged += (_, _) => { if (mainScroll == scroll) verticalOffset = scroll.VerticalOffset; };
+            scroll.Loaded += (_, _) =>
+            {
+                if (offset > 0 && mainScroll == scroll)
+                    scroll.ChangeView(null, Math.Min(offset, scroll.ScrollableHeight), null, true);
+            };
+            scroll.ViewChanged += (_, _) =>
+            {
+                if (mainScroll != scroll) return;
+                verticalOffset = scroll.VerticalOffset;
+                if (filter.Length == 0) navigation.RememberOffset(scope, verticalOffset);
+            };
         }
         var frame = Card(scroll, preset ? skin.Padding : 7);
         frame.VerticalAlignment = VerticalAlignment.Center;

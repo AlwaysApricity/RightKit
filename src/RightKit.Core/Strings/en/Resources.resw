@@ -21,6 +21,8 @@
   <data name="Settings" xml:space="preserve"><value>Settings</value></data>
   <data name="Classic" xml:space="preserve"><value>Classic</value></data>
   <data name="Modern" xml:space="preserve"><value>Win 11 top level</value></data>
+  <data name="ModernUnsupported" xml:space="preserve"><value>Editing the Windows 11 top-level menu is unavailable for this location.</value></data>
+  <data name="Selected" xml:space="preserve"><value>Selected</value></data>
   <data name="RightKit" xml:space="preserve"><value>RightKit menu</value></data>
   <data name="AddCommand" xml:space="preserve"><value>Add command</value></data>
   <data name="NewGroup" xml:space="preserve"><value>New group</value></data>

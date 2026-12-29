@@ -35,7 +35,7 @@ public sealed partial class MainWindow
         new() { Glyph = glyph, FontSize = size, Foreground = Brush(color) };
     private static StackPanel Stack(bool horizontal = false, double spacing = 8) =>
         new() { Orientation = horizontal ? Orientation.Horizontal : Orientation.Vertical, Spacing = spacing };
-    private static Border Rule() => new() { Height = 1, Background = Brush(Hairline), Margin = new(0, 4, 0, 4) };
+    private static Border Rule(double inset = 4) => new() { Height = 1, Background = Brush(Hairline), Margin = new(0, inset, 0, inset) };
     private static ScrollViewer Scroll(UIElement child) => new()
     {
         Content = child, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollMode = ScrollMode.Disabled,

@@ -73,8 +73,7 @@ public sealed partial class MainWindow
         {
             void EditTarget()
             {
-                scene = target.Scene;
-                surface = Surface.RightKit;
+                navigation.Open(target.Scene, Surface.RightKit);
                 ResetSelection();
                 screen = "Editor";
                 ShowManager();

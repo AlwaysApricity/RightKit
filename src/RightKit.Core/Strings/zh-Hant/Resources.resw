@@ -21,6 +21,8 @@
   <data name="Settings" xml:space="preserve"><value>設定</value></data>
   <data name="Classic" xml:space="preserve"><value>傳統選單</value></data>
   <data name="Modern" xml:space="preserve"><value>Win 11 第一層</value></data>
+  <data name="ModernUnsupported" xml:space="preserve"><value>此位置暫不支援編輯 Windows 11 第一層選單。</value></data>
+  <data name="Selected" xml:space="preserve"><value>已選取</value></data>
   <data name="RightKit" xml:space="preserve"><value>RightKit 選單</value></data>
   <data name="AddCommand" xml:space="preserve"><value>新增命令</value></data>
   <data name="NewGroup" xml:space="preserve"><value>新增群組</value></data>

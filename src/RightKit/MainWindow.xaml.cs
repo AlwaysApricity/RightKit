@@ -1,7 +1,9 @@
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using RightKit.Core;
@@ -21,8 +23,9 @@ public sealed partial class MainWindow : Window
     private Language lang;
     private string T(string key) => lang[key];
     private string screen = "Editor";
-    private Scene scene = Scene.Folder;
-    private Surface surface = Surface.Classic;
+    private readonly EditorNavigation navigation = new();
+    private Scene scene => navigation.Current;
+    private Surface surface => navigation.Source;
     private string extension = ".md";
     private string? selected, opened;
     private string filter = "";
@@ -31,8 +34,8 @@ public sealed partial class MainWindow : Window
     private IReadOnlyList<MenuEntry> rows = [];
     private IReadOnlyList<DetectedTool> tools = [];
     private Scope CurrentScope => new(scene, surface, scene == Scene.Extension ? extension : "");
-    private bool Special => scene is Scene.New or Scene.OpenWith or Scene.SendTo;
-    private bool FileScene => scene is Scene.File or Scene.Extension or Scene.Multi or Scene.Mixed;
+    private bool FileScene => navigation.FileScene;
+    private string SceneTitle => FileScene ? "Files" : scene.ToString();
     private static string[] Palette => MenuSkin.Palette;
 
     internal MainWindow(TransactionStore store, Preferences prefs)
@@ -127,6 +130,9 @@ public sealed partial class MainWindow : Window
         compact = Root.ActualWidth < 1130 || Root.ActualHeight < 675;
         narrow = Root.ActualWidth < 1030;
         NavWidth.Width = new(compact ? 65 : lang.Code == "en" ? 227 : 202);
+        // Fit all locations above the pinned tools at the minimum window
+        // height. Keep each button's hit area and the scroll fallback intact.
+        Nav.Spacing = Utilities.Spacing = Root.ActualHeight < (compact ? 600 : 730) ? 2 : 4;
         return was != compact || old != narrow;
     }
 
@@ -167,6 +173,10 @@ public sealed partial class MainWindow : Window
     private void Navigate(string next)
     {
         CancelRead();
+        ResetDrag();
+        dropTargets.Clear();
+        dragHint = null;
+        mainScroll = null;
         optionsOffset = next == screen ? optionsViewer?.VerticalOffset ?? 0 : 0;
         optionsViewer = null;
         screen = next;
@@ -179,7 +189,7 @@ public sealed partial class MainWindow : Window
         Body.Children.Clear();
         Bottom.Children.Clear();
         Bottom.Visibility = Visibility.Collapsed;
-        var name = screen == "Editor" ? FileScene ? "Files" : scene.ToString() : next;
+        var name = screen == "Editor" ? SceneTitle : next;
         bool settingsPage = screen == "Settings" || screen == "Appearance" && prefs.Provider != MenuProvider.Layout;
         PageTitle.MaxWidth = Body.MaxWidth = Notice.MaxWidth = settingsPage ? SettingsMaxWidth : double.PositiveInfinity;
         PageTitle.Children.Add(Text(T(name), narrow ? 24 : 28, true));
@@ -194,8 +204,43 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private readonly Dictionary<string, Action<bool>> sidebarSelection = [];
+    private (bool Compact, string Language)? sidebarLayout;
+    private string? activeLink;
+
     private void Sidebar()
     {
+        // Keep the focused button and the ScrollViewer's content alive while
+        // changing pages. Only the compact layout and translated labels vary.
+        if (sidebarLayout != (compact, lang.Code))
+        {
+            BuildSidebar();
+            sidebarLayout = (compact, lang.Code);
+            activeLink = null;
+        }
+        var key = screen is "Editor" or "Review" ? SceneTitle : screen;
+        if (activeLink == key) return;
+        if (activeLink != null) sidebarSelection[activeLink](false);
+        sidebarSelection[key](true);
+        activeLink = key;
+    }
+
+    private void OpenSidebarItem(string name, Scene? target)
+    {
+        if (target is Scene requested)
+        {
+            if (navigation.SelectSidebar(requested)) ResetSelection();
+            else if (screen == "Editor") return;
+        }
+        else if (screen == name) return;
+
+        Notice.IsOpen = false;
+        Navigate(target.HasValue ? "Editor" : name);
+    }
+
+    private void BuildSidebar()
+    {
+        sidebarSelection.Clear();
         Nav.Children.Clear();
         Utilities.Children.Clear();
         void Label(string key)
@@ -207,38 +252,46 @@ public sealed partial class MainWindow : Window
         }
         void Link(string name, string glyph, Scene? target = null)
         {
-            bool active = target.HasValue
-                ? (screen is "Editor" or "Review") && (target == scene || target == Scene.File && FileScene)
-                : screen == name;
+            var icon = Icon(glyph, 16);
+            var label = compact ? null : Text(T(name));
             var content = Stack(true, 12);
-            content.Children.Add(Icon(glyph, 16, active ? Teal : Ink));
-            if (!compact) content.Children.Add(Text(T(name), 14, active, active ? Teal : Ink));
+            content.Children.Add(icon);
+            if (label != null) content.Children.Add(label);
             var btn = new Button
             {
-                Content = content, Background = Brush(active ? "D0E6E5" : "000000", active ? (byte)255 : (byte)0),
+                Content = content, Style = (Style)Application.Current.Resources["SubtleButtonStyle"],
                 BorderThickness = new(0), HorizontalAlignment = HorizontalAlignment.Stretch, CornerRadius = ControlCorners,
                 HorizontalContentAlignment = compact ? Center : Left, MinHeight = compact ? 32 : 36,
                 Padding = compact ? new(4) : new(12, 4, 4, 4)
             };
-            btn.Click += (_, _) =>
+            btn.Click += (_, _) => OpenSidebarItem(name, target);
+            AutomationProperties.SetAutomationId(btn, "Sidebar." + name);
+            AutomationProperties.SetName(btn, T(name));
+            if (compact)
             {
-                Notice.IsOpen = false;
-                if (target.HasValue)
-                {
-                    scene = target.Value;
-                    if (Special) surface = Surface.Classic;
-                    ResetSelection();
-                    Navigate("Editor");
-                }
-                else Navigate(name);
-            };
-            Describe(btn, T(name));
-            var holder = new Grid();
-            holder.Children.Add(btn);
-            if (active) holder.Children.Add(new Border
+                ToolTipService.SetPlacement(btn, PlacementMode.Right);
+                ToolTipService.SetToolTip(btn, T(name));
+            }
+
+            // The selection is behind the native, translucent hover/press layer.
+            var marker = new Border
             {
                 Background = Brush(Teal), Width = 3, Height = 20, CornerRadius = new(2),
-                HorizontalAlignment = Left, IsHitTestVisible = false
+                HorizontalAlignment = Left, IsHitTestVisible = false, Visibility = Visibility.Collapsed
+            };
+            var holder = new Grid { CornerRadius = ControlCorners, Children = { btn, marker } };
+            sidebarSelection.Add(name, active =>
+            {
+                holder.Background = active ? Brush("D0E6E5") : null;
+                marker.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
+                icon.Foreground = Brush(active ? Teal : Ink);
+                if (label != null)
+                {
+                    label.Foreground = icon.Foreground;
+                    label.FontWeight = active ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal;
+                }
+                AutomationProperties.SetItemStatus(btn, active ? T("Selected") : "");
+                if (active && btn.IsLoaded) btn.StartBringIntoView();
             });
             (target.HasValue || name == "FindMenus" ? Nav : Utilities).Children.Add(holder);
         }
@@ -251,12 +304,12 @@ public sealed partial class MainWindow : Window
         Link("Drive", "\uEDA2", Scene.Drive);
         Link("Computer", "\uE770", Scene.Computer);
         Link("RecycleBin", "\uE74D", Scene.RecycleBin);
-        Nav.Children.Add(Rule());
+        Nav.Children.Add(Rule(2));
         Label("Submenus");
         Link("New", "\uE710", Scene.New);
         Link("SendTo", "\uE724", Scene.SendTo);
         Link("OpenWith", "\uE8A7", Scene.OpenWith);
-        Utilities.Children.Add(Rule());
+        Utilities.Children.Add(Rule(2));
         Link("Appearance", "\uE790");
         Link("History", "\uE81C");
         Link("Settings", "\uE713");

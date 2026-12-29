@@ -336,7 +336,7 @@ public sealed partial class MainWindow
             if (result != null)
             {
                 filter = "";
-                surface = result.Surface;
+                navigation.Open(scene, result.Surface);
                 selected = result.Id;
                 opened = result.Kind == EntryKind.Group ? result.Id : result.ParentId;
                 CommitEdit(() => { });
