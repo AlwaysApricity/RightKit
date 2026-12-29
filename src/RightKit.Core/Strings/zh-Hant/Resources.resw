@@ -237,4 +237,6 @@
   <data name="ClassicShortcut" xml:space="preserve"><value>傳統選單中的 RightKit 項目</value></data>
   <data name="TrayReady" xml:space="preserve"><value>系統匣圖示已就緒，可在通知區域或隱藏的圖示中找到。</value></data>
   <data name="TrayRestore" xml:space="preserve"><value>若未看到圖示，再次執行 RightKit 即可還原視窗。</value></data>
+  <data name="NativeDimensions" xml:space="preserve"><value>{0} × {1} 像素，{2} DPI（{3}%）</value></data>
+  <data name="NativeFollowsClassic" xml:space="preserve"><value>這個視窗目前使用傳統選單。RightKit 無法在此強制開啟 Windows 11 第一層。變更系統或 StartAllBack 設定後，建議另開檔案總管視窗再次測試。</value></data>
 </root>

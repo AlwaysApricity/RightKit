@@ -11,8 +11,9 @@
 | 菜单显示方式 | 選單顯示方式 | Menu display mode |
 | 右键菜单来源 | 右鍵選單來源 | Right-click menu source |
 | RightKit 独立布局 | RightKit 獨立配置 | RightKit layout |
-| 资源管理器原菜单 | 檔案總管原始選單 | File Explorer menu |
-| Windows 经典菜单 | Windows 傳統選單 | Classic Windows menu |
+| Windows 11 · 跟随系统 | Windows 11 · 跟隨系統 | Windows 11 · System default |
+| 经典菜单 · 资源管理器 | 傳統選單 · 檔案總管 | Classic · File Explorer |
+| 经典菜单 · 独立宿主 | 傳統選單 · 獨立主機 | Classic · Separate host |
 | 启动与托盘 | 啟動與系統匣 | Startup and tray |
 | 默认使用 RightKit 菜单 | 預設使用 RightKit 選單 | Use RightKit menu by default |
 | 登录时启动 | 登入時啟動 | Start at sign-in |
@@ -44,7 +45,7 @@
 
 - RightKit 提供导航、操作、对话框、错误提示、读屏名称和历史记录的三语资源。历史记录保存操作类型和原始参数，查看时按当前语言显示。语言设置中的「跟随系统」与外观设置分别翻译。
 - Windows 和第三方提供的名称按来源显示。用户自定义名称、路径、图标位置、程序参数及命令标识保持原值。切换语言不改写系统菜单、StartAllBack 设置、草稿或已应用配置。
-- 「右键菜单来源」决定由谁提供菜单内容，「菜单样式」只调整 RightKit 独立布局的外观。切换来源立即保存，启用「直接右键弹出」后生效。三种语言均须说明资源管理器的首层菜单受 Windows 与 StartAllBack 设置影响，并标明 Windows 经典菜单仍为实验性功能，无法处理时回到原菜单。
+- 「右键菜单来源」决定由谁提供菜单内容，「菜单样式」只调整 RightKit 独立布局的外观。切换来源立即保存，启用「直接右键弹出」后生效。三种语言均区分系统首层、资源管理器自动展开和实验性独立宿主。显示的尺寸是上次检测到的菜单窗口物理宽高，不含额外的采样留白。
 - 每条提示使用完整句子。译者可以调整具名占位符的位置，不把数量与翻译片段拼接。下例中的 `{count}` 表示待应用的更改数。英文在数量为 1 时使用第一句，其余使用第二句。
 
 | 简体中文 | 繁體中文 | English |

@@ -237,4 +237,6 @@
   <data name="ClassicShortcut" xml:space="preserve"><value>RightKit shortcut in the Classic menu</value></data>
   <data name="TrayReady" xml:space="preserve"><value>The tray icon is available in the notification area or under hidden icons.</value></data>
   <data name="TrayRestore" xml:space="preserve"><value>If you cannot find the icon, launch RightKit again to restore the window.</value></data>
+  <data name="NativeDimensions" xml:space="preserve"><value>{0} × {1} px at {2} DPI ({3}%)</value></data>
+  <data name="NativeFollowsClassic" xml:space="preserve"><value>This window uses the classic menu. RightKit cannot force the Windows 11 menu here. After changing Windows or StartAllBack settings, test again in a new File Explorer window.</value></data>
 </root>

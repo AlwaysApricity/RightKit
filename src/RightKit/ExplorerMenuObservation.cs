@@ -1,3 +1,4 @@
+using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Text;
 using Windows.Graphics;
@@ -30,7 +31,26 @@ internal sealed record ExplorerMenuObservation(nint Root, nint View, uint Proces
         };
     }
 
-    internal readonly record struct Popup(ExplorerMenuKind Kind, nint Window);
+    internal sealed record Measurement(ExplorerMenuKind Kind, int Width, int Height, uint Dpi);
+    internal readonly record struct Popup(ExplorerMenuKind Kind, nint Window, Rectangle Bounds, uint Dpi)
+    {
+        internal Measurement? Measure() => Kind != ExplorerMenuKind.Unknown && Dpi > 0
+            ? new(Kind, Bounds.Width, Bounds.Height, Dpi) : null;
+
+        // WinUI can put the command strip above OR below the list. Count
+        // their shared edge once. Never treat a cascading submenu as a strip.
+        internal Popup Combine(Popup other)
+        {
+            var a = Bounds;
+            var b = other.Bounds;
+            if (Kind != ExplorerMenuKind.Modern || other.Kind != Kind || Dpi != other.Dpi ||
+                Window == other.Window || a.Left != b.Left || a.Width != b.Width || !a.IntersectsWith(b) ||
+                !(a.Top < b.Top && a.Bottom < b.Bottom || b.Top < a.Top && b.Bottom < a.Bottom) ||
+                Math.Min(a.Height, b.Height) * 2 > Math.Max(a.Height, b.Height)) return default;
+            var list = a.Height > b.Height ? this : other;
+            return list with { Bounds = Rectangle.Union(a, b) };
+        }
+    }
 
     internal static bool IsExpandCommand(uint pid, object? owner, object? type, object? automationId,
         object? enabled, object? offscreen) =>
@@ -42,7 +62,7 @@ internal sealed record ExplorerMenuObservation(nint Root, nint View, uint Proces
         uint rootThread = GetWindowThreadProcessId(root, out uint current);
         if (pid == 0 || rootThread == 0 || current != pid) return default;
         Popup result = default;
-        int tallest = 0;
+        int modernParts = 0;
         int dpi = (int)Math.Clamp(GetDpiForWindow(root), 96u, 480u);
         // A popup must be local to this click. Examine window identity only,
         // off the low-level callback. Do not read UI names or load handlers.
@@ -68,15 +88,21 @@ internal sealed record ExplorerMenuObservation(nint Root, nint View, uint Proces
             // The toolbar can be a separate, shorter bridge. Only query the
             // command pane in this Explorer UI thread. A tracked HMENU wins
             // while XAML is fading away after "Show more options".
+            var candidate = new Popup(kind, window, Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom),
+                GetDpiForWindow(window));
             if (kind == ExplorerMenuKind.Classic)
             {
-                result = new(kind, window);
+                result = candidate;
                 return false;
             }
-            if (kind == ExplorerMenuKind.Modern && thread == rootThread && r.Bottom - r.Top > tallest)
+            if (kind == ExplorerMenuKind.Modern && thread == rootThread)
             {
-                tallest = r.Bottom - r.Top;
-                result = new(kind, window);
+                result = ++modernParts switch
+                {
+                    1 => candidate,
+                    2 => result.Combine(candidate),
+                    _ => default
+                };
             }
             return true;
         }

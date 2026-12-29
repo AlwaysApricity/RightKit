@@ -56,7 +56,7 @@ internal sealed class DirectMenuSession : IDisposable
             if (_provider == value) return;
             _provider = value;
             Invalidate();
-            _lastShown = ExplorerMenuKind.Unknown;
+            _lastShown = null;
         }
     }
     private void Invalidate()
@@ -68,72 +68,99 @@ internal sealed class DirectMenuSession : IDisposable
     private Click? _nativePress;
     private ExplorerMenuObservation? _lastOriginal;
     private int _expanding;
-    private volatile ExplorerMenuKind _lastShown;
-    internal ExplorerMenuKind LastShown => _lastShown;
+    private volatile ExplorerMenuObservation.Measurement? _lastShown;
+    internal ExplorerMenuObservation.Measurement? LastShown => _lastShown;
     internal event Action? MenuObserved;
 
-    private void Publish(ExplorerMenuKind kind)
+    private void Publish(ExplorerMenuObservation.Popup popup)
     {
-        if (_lastShown == kind) return;
-        _lastShown = kind;
+        var value = popup.Measure();
+        if (_lastShown == value) return;
+        _lastShown = value;
         MenuObserved?.Invoke();
     }
 
     private async Task ObserveOriginal(Click click, bool expand)
     {
+        var start = Environment.TickCount64;
+        var transition = new NativeMenuTransition(expand, start);
+        bool Current() => !_stopping && click.Id == Interlocked.Read(ref _sequence) &&
+            GetAncestor(click.View, 2) == click.Root;
         try
         {
             // No process inspection, UIA or window enumeration in the hook.
-            var start = Environment.TickCount64;
             await Task.Delay(32).ConfigureAwait(false);
+            if (!Current()) return;
             GetWindowThreadProcessId(click.Root, out uint pid);
-            bool Current() => !_stopping && click.Id == Interlocked.Read(ref _sequence) &&
-                GetAncestor(click.View, 2) == click.Root && Environment.TickCount64 - start < 1600;
-            bool attempted = false;
-            while (Current())
+            ExplorerMenuObservation.Popup settled = default;
+            var input = new LastInput { Size = (uint)Marshal.SizeOf<LastInput>() };
+            if (expand && !GetLastInputInfo(ref input)) transition.Cancel();
+
+            while (Current() && Environment.TickCount64 - start < 1600)
             {
                 var popup = ExplorerMenuObservation.Inspect(click.Root, pid, click.Point);
                 if (!Current()) return;
+                long now = Environment.TickCount64;
+                bool stable = transition.IsStable(popup, now);
                 if (popup.Kind != ExplorerMenuKind.Unknown)
                 {
-                    if (!attempted)
-                        Volatile.Write(ref _lastOriginal, new(click.Root, click.View, pid, popup.Kind, Environment.TickCount64));
-                    if (!expand || popup.Kind == ExplorerMenuKind.Classic)
+                    // Never learn an expanded classic menu as the original.
+                    if (!transition.Invoked && (stable || popup.Kind == ExplorerMenuKind.Modern))
+                        Volatile.Write(ref _lastOriginal, new(click.Root, click.View, pid, popup.Kind, now));
+
+                    bool classic = popup.Kind == ExplorerMenuKind.Classic;
+                    if (classic || !transition.CanProbe(now))
                     {
-                        Publish(popup.Kind);
-                        return;
-                    }
-                    if (!attempted)
-                    {
-                        attempted = true;
-                        bool Safe() => Current() && Provider == MenuProvider.ExplorerClassic &&
-                            Environment.TickCount64 - start < 650 && GetForegroundWindow() == click.Root &&
-                            !Modified() && GetCursorPos(out var cursor) &&
-                            Math.Abs(cursor.X - click.Point.X) < GetSystemMetrics(68) &&
-                            Math.Abs(cursor.Y - click.Point.Y) < GetSystemMetrics(69) &&
-                            ExplorerMenuObservation.Inspect(click.Root, pid, click.Point) == popup;
-                        if (Interlocked.CompareExchange(ref _expanding, 1, 0) != 0) { Publish(popup.Kind); return; }
-                        try
+                        if (stable)
                         {
-                            // Never retry Invoke. An error could mean that the menu
-                            // has already been replaced. Only the new HWND confirms it.
-                            if (!Safe() || !ExplorerTarget.TryExpandClassic(popup.Window, pid, Safe))
-                            {
-                                if (Current()) Publish(popup.Kind);
-                                return;
-                            }
+                            if (classic || !transition.Invoked) Publish(popup);
+                            if (classic) return;
+                            settled = popup;
                         }
-                        finally { Volatile.Write(ref _expanding, 0); }
+                    }
+                    else if (Interlocked.CompareExchange(ref _expanding, 1, 0) == 0)
+                    {
+                        // Invoke can block until menu dismissal. Observe the shell
+                        // independently and only report what is actually displayed.
+                        _ = Task.Run(() =>
+                        {
+                            bool Safe()
+                            {
+                                if (!transition.CanProbe(Environment.TickCount64) || !Current() ||
+                                    Provider != MenuProvider.ExplorerClassic ||
+                                    ExplorerMenuObservation.Inspect(click.Root, pid, click.Point) != popup) return false;
+                                var latest = new LastInput { Size = input.Size };
+                                if (GetForegroundWindow() != click.Root || Modified() ||
+                                    !GetLastInputInfo(ref latest) || latest.Time != input.Time ||
+                                    !GetCursorPos(out var cursor) ||
+                                    Math.Abs(cursor.X - click.Point.X) >= GetSystemMetrics(68) ||
+                                    Math.Abs(cursor.Y - click.Point.Y) >= GetSystemMetrics(69))
+                                {
+                                    transition.Cancel();
+                                    return false;
+                                }
+                                return Current();
+                            }
+                            try
+                            {
+                                if (Safe()) ExplorerTarget.TryExpandClassic(popup.Window, pid, Safe, transition);
+                            }
+                            catch (COMException) { /* The popup may still be materializing. */ }
+                            catch (Exception) { transition.Cancel(); }
+                            finally { Volatile.Write(ref _expanding, 0); }
+                        });
                     }
                 }
-                await Task.Delay(Environment.TickCount64 - start < 300 ? 32 : 88).ConfigureAwait(false);
+                else if (settled != default && !transition.Invoked) return;
+                await Task.Delay(now - start < 300 ? 32 : 70).ConfigureAwait(false);
             }
-            if (!_stopping && click.Id == Interlocked.Read(ref _sequence)) Publish(ExplorerMenuKind.Unknown);
+            if (Current()) Publish(settled);
         }
         catch (Exception)
         {
-            if (!_stopping && click.Id == Interlocked.Read(ref _sequence)) Publish(ExplorerMenuKind.Unknown);
+            if (!_stopping && click.Id == Interlocked.Read(ref _sequence)) Publish(default);
         }
+        finally { transition.Cancel(); }
     }
 
     private Click? _pending;
@@ -181,7 +208,8 @@ internal sealed class DirectMenuSession : IDisposable
 
     private nint OnMouse(int code, nuint message, nint data)
     {
-        if (code == 0 && !_stopping && (message is Down or Up or 0x201 or 0x207 || message == Move && _press != null))
+        if (code == 0 && !_stopping && (message is Down or Up or 0x201 or 0x207 ||
+            message == Move && (_press != null || _nativePress != null)))
         {
             try
             {
@@ -198,7 +226,7 @@ internal sealed class DirectMenuSession : IDisposable
                 }
                 if (message is Down or Up or Move && Handle((uint)message, point)) return 1;
             }
-            catch { _press = null; } // Always pass through on a failed hit test.
+            catch { _nativePress = _press = null; } // Always pass through on a failed hit test.
         }
         return CallNextHookEx(0, code, message, data);
     }
@@ -234,11 +262,13 @@ internal sealed class DirectMenuSession : IDisposable
             _press = new(view, root, point, sequence);
             return true;
         }
-        if (message == Up && _nativePress is { } original)
+        if (_nativePress is { } original)
         {
+            bool dragged = Math.Abs(original.Point.X - point.X) >= GetSystemMetrics(68) ||
+                Math.Abs(original.Point.Y - point.Y) >= GetSystemMetrics(69);
+            if (!dragged && message == Move) return false;
             _nativePress = null;
-            if (!Modified() && Math.Abs(original.Point.X - point.X) < GetSystemMetrics(68) &&
-                Math.Abs(original.Point.Y - point.Y) < GetSystemMetrics(69))
+            if (!dragged && !Modified())
                 _ = ObserveOriginal(original, Provider == MenuProvider.ExplorerClassic);
             return false;
         }
@@ -393,6 +423,8 @@ internal sealed class DirectMenuSession : IDisposable
     [DllImport("user32.dll")] private static extern nint GetShellWindow();
     [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out PointInt32 point);
+    [StructLayout(LayoutKind.Sequential)] private struct LastInput { public uint Size, Time; }
+    [DllImport("user32.dll")] private static extern bool GetLastInputInfo(ref LastInput input);
     [DllImport("user32.dll")] private static extern nint WindowFromPoint(PointInt32 point);
     [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
     [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);

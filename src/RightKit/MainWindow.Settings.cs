@@ -157,17 +157,24 @@ public sealed partial class MainWindow
     private void RefreshNativeStatus()
     {
         if (observationLabel == null) return;
-        var shown = direct?.LastShown ?? ExplorerMenuKind.Unknown;
-        observationLabel.Text = T(direct == null ? "ProviderOff" : shown switch
+        var measure = direct?.LastShown;
+        var shown = measure?.Kind ?? ExplorerMenuKind.Unknown;
+        var caption = T(direct == null ? "ProviderOff" : shown switch
         {
             ExplorerMenuKind.Classic => "NativeObservedClassic",
             ExplorerMenuKind.Modern => "NativeObservedModern",
             _ => "NativeUnconfirmed"
         });
-        bool fallback = prefs.Provider == MenuProvider.ExplorerClassic && shown == ExplorerMenuKind.Modern;
-        observationLabel.Foreground = Brush(fallback ? "945400" : Teal);
+        bool needsManualExpand = prefs.Provider == MenuProvider.ExplorerClassic && shown == ExplorerMenuKind.Modern;
+        bool followsClassic = prefs.Provider == MenuProvider.Explorer && shown == ExplorerMenuKind.Classic;
+        if (measure != null)
+            caption += "   ·   " + string.Format(T("NativeDimensions"), measure.Width,
+                measure.Height, measure.Dpi, Math.Round(measure.Dpi * 100d / 96));
+        observationLabel.Text = caption;
+        observationLabel.Foreground = Brush(needsManualExpand || followsClassic ? "945400" : Teal);
         if (observationAdvice != null)
-            observationAdvice.Text = T(fallback ? "NativeManualExpand" : "NativeTestHint");
+            observationAdvice.Text = T(needsManualExpand ? "NativeManualExpand" :
+                followsClassic ? "NativeFollowsClassic" : "NativeTestHint");
     }
 
     private void NativePage()

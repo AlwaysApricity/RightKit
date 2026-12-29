@@ -6,7 +6,7 @@ internal sealed partial record ExplorerTarget
 {
     // Called on a worker MTA after Explorer received the original mouse pair.
     // Never search the desktop, match localized labels or send synthetic keys.
-    internal static bool TryExpandClassic(nint popup, uint pid, Func<bool> stillCurrent)
+    internal static bool TryExpandClassic(nint popup, uint pid, Func<bool> stillCurrent, NativeMenuTransition transition)
     {
         using var process = Process.GetProcessById(checked((int)pid));
         if (!string.Equals(process.MainModule?.FileName,
@@ -41,8 +41,7 @@ internal sealed partial record ExplorerTarget
                 command.Property(enabled, 1), command.Property(offscreen, 1))) return false;
             invoke = command.GetCurrentPatternAs(10000 /* UIA_InvokePatternId */, typeof(IAutomationInvoke).GUID);
             if (invoke == null || command.Property(id, 1) is not "expandtoclassic" || !stillCurrent()) return false;
-            invoke.Invoke();
-            return true;
+            return transition.TryInvoke(Environment.TickCount64, invoke.Invoke);
         }
         finally
         {

@@ -126,7 +126,7 @@ internal static class EditorTests
             keys.Add($"Provider{provider}");
             keys.Add($"Provider{provider}Hint");
         }
-        keys.UnionWith(["NativeObservedClassic", "NativeObservedModern", "NativeUnconfirmed"]);
+        keys.UnionWith(["NativeObservedClassic", "NativeObservedModern", "NativeUnconfirmed", "NativeDimensions"]);
 
         // Published test binaries can run without the checkout. Only inspect the two
         // source trees beside the project files, excluding build output.
