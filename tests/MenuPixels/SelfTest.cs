@@ -58,6 +58,12 @@ internal static class SelfTest
             throw new InvalidOperationException("FAIL invalid crop");
         }
         Console.WriteLine("PASS invalid crops rejected");
+        var single = Png(4, 3, (1, 2, 11, 72, 6, 51));
+        Check(CaptureVerification.Analyze(blank, blank, blank).Identical &&
+            CaptureVerification.Analyze(blank, single, changed) == new CaptureVerification.Counts(1, 2, 1) &&
+            CaptureVerification.Analyze(blank, single, blank) is { CandidateDifferences: 0, Identical: false } &&
+            CaptureVerification.Analyze(blank, blank, single) is { CandidateChangesOnStablePixels: 1, Identical: false },
+            "baseline variation never exempts a pixel or changes the pass criterion");
         return 0;
     }
 }

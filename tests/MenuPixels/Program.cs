@@ -21,6 +21,9 @@ internal static class Program
         try
         {
             if (args is ["--self-test"]) return SelfTest.Run();
+            if (args is ["--verify-captures", _, _, _, _]) return CaptureVerification.Run(args[1..]);
+            if (args is ["--repeatability", "modern" or "classic", _, _, _])
+                return CaptureVerification.Repeatability(args[1] == "modern", args[2..]);
             if (args.Length != 2 && !(args.Length == 9 && args[2] == "--crop"))
                 throw new ArgumentException("Usage: MenuPixels A.png B.png [--crop AX AY BX BY WIDTH HEIGHT]");
             Area? area = null;
