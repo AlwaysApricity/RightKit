@@ -15,6 +15,8 @@ public sealed partial class MainWindow : Window
 {
     private readonly TransactionStore store;
     private readonly Editor editor;
+    private readonly MenuInventory inventory = new();
+    private CancellationTokenSource? pageRead;
     private readonly Preferences prefs;
     private Language lang;
     private string T(string key) => lang[key];
@@ -60,6 +62,7 @@ public sealed partial class MainWindow : Window
         Closed += (_, _) =>
         {
             closing = true;
+            CancelRead();
             StopDirect();
             tray?.Dispose();
             tray = null;
@@ -83,6 +86,7 @@ public sealed partial class MainWindow : Window
         Shortcut(VirtualKey.Z, true, () => { if (editor.Dirty) { editor.Undo(); Navigate("Editor"); } });
         Shortcut(VirtualKey.Y, true, () => { editor.Redo(); Navigate("Editor"); });
         Shortcut(VirtualKey.F5, false, Refresh);
+        Shortcut(VirtualKey.F, true, () => Navigate("FindMenus"));
         Shortcut(VirtualKey.Delete, false, () =>
         {
             if (screen == "Editor" && FindSelected() is { } entry &&
@@ -108,7 +112,8 @@ public sealed partial class MainWindow : Window
         var k = new KeyboardAccelerator { Key = key, Modifiers = ctrl ? VirtualKeyModifiers.Control : VirtualKeyModifiers.None };
         k.Invoked += (_, args) =>
         {
-            if (busy || FocusManager.GetFocusedElement(Root.XamlRoot) is TextBox) return;
+            if (busy || key is not (VirtualKey.F or VirtualKey.F5) &&
+                FocusManager.GetFocusedElement(Root.XamlRoot) is TextBox) return;
             args.Handled = true;
             action();
         };
@@ -130,22 +135,37 @@ public sealed partial class MainWindow : Window
         {
             tools = await Task.Run(Compatibility.Detect);
             if (screen is "Settings" or "Appearance") Navigate(screen);
-            else if (screen == "Editor") Footer();
+            else if (screen is "Editor" or "FindMenus") Footer();
         }
         catch (Exception e) { Fail(e); }
     }
 
     private void Refresh()
     {
-        ModernMenus.Invalidate();
+        inventory.Invalidate();
         Notice.IsOpen = false;
         if (!editor.Dirty) Attempt(editor.Reload);
         Navigate(screen);
         Detect();
     }
 
+    private CancellationToken BeginRead()
+    {
+        CancelRead();
+        pageRead = new();
+        return pageRead.Token;
+    }
+
+    private void CancelRead()
+    {
+        pageRead?.Cancel();
+        pageRead?.Dispose();
+        pageRead = null;
+    }
+
     private void Navigate(string next)
     {
+        CancelRead();
         screen = next;
         generation++;
         observationLabel = observationAdvice = null;
@@ -161,6 +181,7 @@ public sealed partial class MainWindow : Window
         switch (next)
         {
             case "Editor": LoadEditor(); break;
+            case "FindMenus": FindMenus(); break;
             case "Settings": Settings(); break;
             case "Appearance": AppearancePage(); break;
             case "Review": Review(); break;
@@ -213,8 +234,9 @@ public sealed partial class MainWindow : Window
                 Background = Brush(Teal), Width = 3, Height = 20, CornerRadius = new(2),
                 HorizontalAlignment = Left, IsHitTestVisible = false
             });
-            (target.HasValue ? Nav : Utilities).Children.Add(holder);
+            (target.HasValue || name == "FindMenus" ? Nav : Utilities).Children.Add(holder);
         }
+        Link("FindMenus", "\uE721");
         Label("Scenes");
         Link("Desktop", "\uE7F4", Scene.Desktop);
         Link("Background", "\uE838", Scene.Background);

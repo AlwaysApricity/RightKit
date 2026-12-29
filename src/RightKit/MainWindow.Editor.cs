@@ -26,7 +26,8 @@ public sealed partial class MainWindow
     {
         int id = generation;
         var target = CurrentScope;
-        var ext = extension;
+        var readScope = scene == Scene.OpenWith ? target with { Extension = extension } : target;
+        var cancellation = BeginRead();
         if (target != lastScope) verticalOffset = 0;
         lastScope = target;
         rows = [];
@@ -71,13 +72,8 @@ public sealed partial class MainWindow
 
         try
         {
-            var found = await Task.Run<IReadOnlyList<MenuEntry>>(() => target.Surface switch
-            {
-                Surface.Classic => ClassicMenus.Scan(target.Scene, ext),
-                Surface.Modern => ModernMenus.Scan(target.Scene, target.Extension),
-                _ => []
-            });
-            if (generation != id) return;
+            var found = await inventory.ReadAsync(readScope, cancellation);
+            if (generation != id || cancellation.IsCancellationRequested) return;
             rows = [.. editor.Current.Layout.Entries(target), .. found.Select(editor.Preview)];
             // Undo, discard or refresh may have removed the destination for the next new item.
             if (opened is { Length: > 0 } && !rows.Any(i => i.Id == opened && i.Kind == EntryKind.Group && !i.Hidden))
@@ -85,7 +81,8 @@ public sealed partial class MainWindow
             if (selected != null && FindSelected() == null) selected = null;
             DrawMenu();
         }
-        catch (Exception ex) { if (generation == id) { DrawMenu(); Fail(ex); } }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+        catch (Exception ex) { if (generation == id && !closing) { DrawMenu(); Fail(ex); } }
     }
 
     private FrameworkElement Toolbar()
@@ -108,8 +105,8 @@ public sealed partial class MainWindow
             Describe(type, T("FileType"));
             void Accept()
             {
-                var value = "." + type.Text.Trim().TrimStart('.').ToLowerInvariant();
-                if (!System.Text.RegularExpressions.Regex.IsMatch(value, @"^\.[\p{L}\d_+-]+(\.[\p{L}\d_+-]+)*$"))
+                var value = ClassicMenus.FileType(type.Text);
+                if (value.Length == 0)
                 { Alert(T("BadExtension"), true); return; }
                 extension = value;
                 ResetSelection();
@@ -158,9 +155,8 @@ public sealed partial class MainWindow
         left.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) });
         left.RowDefinitions.Add(new() { Height = GridLength.Auto });
         var group = rows.FirstOrDefault(r => r.Id == opened && !r.Hidden);
-        var visible = rows.Where(x => showHidden || !x.Hidden).Where(x =>
-            filter.Length == 0 || x.Name.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
-            || x.Source.Contains(filter, StringComparison.CurrentCultureIgnoreCase)).ToList();
+        var matches = MenuSearch.Match(filter);
+        var visible = rows.Where(x => (showHidden || !x.Hidden) && matches(x)).ToList();
         var roots = visible.Where(x => x.ParentId == "" || filter.Length > 0).ToList();
         var area = new Grid { ColumnSpacing = 5, HorizontalAlignment = Center, VerticalAlignment = VerticalAlignment.Center,
                               MaxWidth = group != null ? 750 : 480 };

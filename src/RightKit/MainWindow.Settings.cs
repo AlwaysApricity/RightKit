@@ -63,6 +63,7 @@ public sealed partial class MainWindow
             trayHint += "\n" + T(tray?.HasShellIcon == true ? "TrayReady" : "TrayRestore");
         resident.Children.Add(SettingRow("\uE896", T("Tray"), trayHint, trayControls));
         stack.Children.Add(Card(resident, compact ? 15 : 20));
+        stack.Children.Add(PortablePanel());
 
         var title = Text(T("Compatibility"), 19, true);
         title.Margin = new(0, 7, 0, 0);

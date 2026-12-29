@@ -239,4 +239,29 @@
   <data name="TrayRestore" xml:space="preserve"><value>If you cannot find the icon, launch RightKit again to restore the window.</value></data>
   <data name="NativeDimensions" xml:space="preserve"><value>{0} × {1} px at {2} DPI ({3}%)</value></data>
   <data name="NativeFollowsClassic" xml:space="preserve"><value>This window uses the classic menu. RightKit cannot force the Windows 11 menu here. After changing Windows or StartAllBack settings, test again in a new File Explorer window.</value></data>
+  <data name="FindMenus" xml:space="preserve"><value>Find menus</value></data>
+  <data name="FindHint" xml:space="preserve"><value>Search names, paths, commands, sources or CLSIDs</value></data>
+  <data name="FindType" xml:space="preserve"><value>File type and Open with</value></data>
+  <data name="AllSurfaces" xml:space="preserve"><value>All menus</value></data>
+  <data name="AllStates" xml:space="preserve"><value>All states</value></data>
+  <data name="CanEdit" xml:space="preserve"><value>Editable</value></data>
+  <data name="ViewOnly" xml:space="preserve"><value>Read-only</value></data>
+  <data name="FindCount" xml:space="preserve"><value>Groups ({0})  ·  Entries ({1})  ·  Includes draft changes. Explorer and extensions determine which entries appear.</value></data>
+  <data name="FindPlaces" xml:space="preserve"><value>{0} entries</value></data>
+  <data name="FindEmpty" xml:space="preserve"><value>No matches. Try an app name, an executable name or clear the filters.</value></data>
+  <data name="FindPartial" xml:space="preserve"><value>Some locations could not be read. Press F5 to retry. {0}</value></data>
+  <data name="FindOpen" xml:space="preserve"><value>Select an entry to inspect or edit it in context.</value></data>
+  <data name="PortableTitle" xml:space="preserve"><value>RightKit menu backup</value></data>
+  <data name="PortableHint" xml:space="preserve"><value>Save the current draft’s RightKit menu and appearance as JSON. Check local paths and arguments before sharing.</value></data>
+  <data name="PortableExport" xml:space="preserve"><value>Export JSON</value></data>
+  <data name="PortableImport" xml:space="preserve"><value>Import RightKit menu</value></data>
+  <data name="PortableWarn" xml:space="preserve"><value>This replaces the RightKit menu at every location and its appearance. System menus and settings stay unchanged. Only import trusted backups. Inspect each program and its arguments. Import runs no commands and takes effect only after review and Apply.</value></data>
+  <data name="PortableInvalid" xml:space="preserve"><value>Cannot process this backup. Check the file, version, menu structure, local program paths and arguments.</value></data>
+  <data name="PortableSaved" xml:space="preserve"><value>RightKit menu backup saved.</value></data>
+  <data name="PortableEmpty" xml:space="preserve"><value>This backup contains no items and will clear the RightKit menu.</value></data>
+  <data name="PortableFolder" xml:space="preserve"><value>Working directory</value></data>
+  <data name="FindBatch" xml:space="preserve"><value>Hide or restore in bulk</value></data>
+  <data name="BatchHint" xml:space="preserve"><value>Choose reversible static commands from the classic menu. Changes affect all locations listed for each command. Inspect extensions and system submenus individually.</value></data>
+  <data name="BatchHide" xml:space="preserve"><value>Hide selected commands</value></data>
+  <data name="BatchReveal" xml:space="preserve"><value>Show selected commands</value></data>
 </root>

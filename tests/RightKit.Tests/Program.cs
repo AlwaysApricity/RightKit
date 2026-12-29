@@ -23,6 +23,9 @@ internal static class Program
             Run(nameof(TransactionTests), TransactionTests.Run);
             Run(nameof(SendToTests), SendToTests.Run);
             Run(nameof(ModernTests), ModernTests.Run);
+            Run(nameof(InventoryTests), InventoryTests.Run);
+            Run(nameof(MenuSearchTests), MenuSearchTests.Run);
+            Run(nameof(PortableTests), PortableTests.Run);
             Run(nameof(ClassicTests), ClassicTests.Run);
             Run(nameof(EditorTests), EditorTests.Run);
             Run(nameof(OrderingTests), OrderingTests.Run);
@@ -60,13 +63,27 @@ internal static class Program
         var tools = Compatibility.Detect();
         Console.WriteLine($"Detected shell tools: {tools.Count}, StartAllBack present: {tools.Any(t => t.Name == "StartAllBack")}");
         Console.WriteLine("Read-only inventory (.md for file type queries). Counts are registrations, not visible rows.");
+        var inventory = new MenuInventory();
+        var timer = Stopwatch.StartNew();
+        var first = MenuSearch.ReadAsync(inventory, ".md", default).GetAwaiter().GetResult();
+        double initial = timer.Elapsed.TotalMilliseconds;
+        timer.Restart();
+        var second = MenuSearch.ReadAsync(inventory, ".md", default).GetAwaiter().GetResult();
+        double repeat = timer.Elapsed.TotalMilliseconds;
+        if (first.Unavailable.Count != 0 || second.Unavailable.Count != 0)
+            throw new InvalidOperationException("Incomplete inventory");
+        timer.Restart();
+        var groups = MenuSearch.Find(second.Entries, "");
+        double grouping = timer.Elapsed.TotalMilliseconds;
+        Console.WriteLine($"Search: {second.Entries.Count} entries, {groups.Length} groups; initial {initial:F2} ms, " +
+            $"repeat {repeat:F2} ms, grouping {grouping:F2} ms.");
         Console.WriteLine("Scene        Classic  Modern  Editable");
         foreach (var scene in Enum.GetValues<Scene>())
         {
-            var classic = ClassicMenus.Scan(scene, ".md");
-            var modern = ModernMenus.Scan(scene, ".md");
-            int editable = classic.Concat(modern).Count(e => e.Caps != Capability.None);
-            Console.WriteLine($"{scene,-12} {classic.Count,7} {modern.Count,7} {editable,9}");
+            var rows = second.Entries.Where(e => e.Scene == scene).ToArray();
+            var classic = rows.Count(e => e.Surface == Surface.Classic);
+            int editable = rows.Count(e => e.Caps != Capability.None);
+            Console.WriteLine($"{scene,-12} {classic,7} {rows.Length - classic,7} {editable,9}");
         }
     }
 }

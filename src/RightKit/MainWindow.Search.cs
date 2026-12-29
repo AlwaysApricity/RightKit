@@ -1,0 +1,249 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using RightKit.Core;
+using Windows.System;
+
+namespace RightKit;
+
+// Only text goes in the virtualized list. No icon extraction or Shell lookups while typing.
+public sealed record MenuResultRow(MenuMatch Match, string Title, string Subtitle, string State)
+{
+    public string Description => $"{Title} · {Subtitle} · {State}";
+}
+
+public sealed partial class MainWindow
+{
+    private string findQuery = "";
+    private int findSurface;
+    private MenuFilter findFilter;
+    private string? findSelection;
+
+    private async void FindMenus()
+    {
+        var token = BeginRead();
+        var page = new Grid { RowSpacing = 11 };
+        page.RowDefinitions.Add(new() { Height = GridLength.Auto });
+        page.RowDefinitions.Add(new() { Height = GridLength.Auto });
+        page.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) });
+        var query = new TextBox { Text = findQuery, PlaceholderText = T("FindHint"), MaxLength = 180 };
+        Describe(query, T("FindHint"));
+        query.Loaded += (_, _) => { if (!token.IsCancellationRequested) { query.Focus(FocusState.Programmatic); query.SelectAll(); } };
+        MenuEntry[]? entries = null;
+        var status = Text(T("Working"), 13, false, Muted, true);
+        MenuEntry[] candidates = [];
+        var batch = Btn("FindBatch", () => ReviewVisibility(candidates), "\uE762");
+        batch.IsEnabled = false;
+        var summary = Row(status, batch);
+        Grid.SetRow(summary, 1);
+        page.Children.Add(summary);
+        var list = new ListView
+        {
+            ItemTemplate = (DataTemplate)Root.Resources["SearchResult"],
+            SelectionMode = ListViewSelectionMode.Single,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(list, T("FindMenus"));
+        var details = new Grid();
+        var options = Stack(true, 8);
+        var surfaces = Enum.GetValues<Surface>();
+        var source = Combo([T("AllSurfaces"), .. surfaces.Select(s => T(s.ToString()))],
+            findSurface, index => { findSurface = index; ShowResults(); });
+        Describe(source, T("AllSurfaces"));
+        options.Children.Add(source);
+        var state = Combo([T("AllStates"), T("Visible"), T("Hidden"), T("CanEdit"), T("ViewOnly")],
+            (int)findFilter, index => { findFilter = (MenuFilter)index; ShowResults(); });
+        Describe(state, T("AllStates"));
+        options.Children.Add(state);
+        options.Children.Add(Btn("Refresh", Refresh, "\uE72C", small: true));
+        page.Children.Add(Row(query, options));
+
+        var type = new TextBox { Text = extension, Width = 90, MaxLength = 64 };
+        Describe(type, T("FindType"));
+        void SetType()
+        {
+            var value = ClassicMenus.FileType(type.Text);
+            if (value.Length == 0) { Alert(T("BadExtension"), true); return; }
+            Notice.IsOpen = false;
+            extension = value;
+            Navigate("FindMenus");
+        }
+        type.KeyDown += (_, args) => { if (args.Key == VirtualKey.Enter) { args.Handled = true; SetType(); } };
+        var fileControls = Stack(true, 8);
+        fileControls.HorizontalAlignment = HorizontalAlignment.Right;
+        fileControls.Children.Add(Text(T("FindType"), 13, false, Muted));
+        fileControls.Children.Add(type);
+        fileControls.Children.Add(Btn("Reload", SetType, "\uE72A", small: true));
+        PageTitle.Children.Add(fileControls);
+
+        var content = HistoryColumns(Card(list, 6), Card(details, compact ? 13 : 18), .46);
+        Grid.SetRow(content, 2);
+        page.Children.Add(content);
+        var progress = new ProgressRing { IsActive = true, Width = 36, Height = 36 };
+        Grid.SetRow(progress, 2);
+        page.Children.Add(progress);
+        Body.Children.Add(page);
+        Footer();
+
+        void ShowResults()
+        {
+            if (entries == null || token.IsCancellationRequested) return;
+            var results = MenuSearch.Find(entries, findQuery, findSurface == 0 ? null : surfaces[findSurface - 1], findFilter);
+            candidates = results.SelectMany(hit => hit.Entries.Where(Editor.CanBatchVisibility).Take(1)).ToArray();
+            batch.IsEnabled = candidates.Length > 0;
+            var view = results.Select(SearchRow).ToArray();
+            status.Text = string.Format(T("FindCount"), view.Length, results.Sum(r => r.Entries.Count));
+            var index = Array.FindIndex(view, row => row.Match.Identity == findSelection);
+            details.Children.Clear();
+            list.ItemsSource = view;
+            if (view.Length == 0)
+            {
+                details.Children.Add(Text(T("FindEmpty"), 15, false, Muted, true));
+                return;
+            }
+            list.SelectedIndex = Math.Max(0, index);
+            list.ScrollIntoView(list.SelectedItem);
+        }
+        list.SelectionChanged += (_, _) =>
+        {
+            if (list.SelectedItem is not MenuResultRow row || token.IsCancellationRequested) return;
+            findSelection = row.Match.Identity;
+            details.Children.Clear();
+            details.Children.Add(SearchDetails(row.Match));
+        };
+        var timer = DispatcherQueue.CreateTimer();
+        timer.Interval = TimeSpan.FromMilliseconds(125);
+        timer.IsRepeating = false;
+        timer.Tick += (_, _) => ShowResults();
+        query.Unloaded += (_, _) => timer.Stop();
+        query.TextChanged += (_, _) =>
+        {
+            if (token.IsCancellationRequested) return;
+            findQuery = query.Text;
+            batch.IsEnabled = false;
+            timer.Stop();
+            timer.Start();
+        };
+        try
+        {
+            var snapshot = await MenuSearch.ReadAsync(inventory, extension, token);
+            if (token.IsCancellationRequested) return;
+            entries = [.. editor.Current.Layout.Items, .. snapshot.Entries.Select(editor.Preview)];
+            if (snapshot.Unavailable.Count > 0)
+                Alert(string.Format(T("FindPartial"), string.Join(", ", snapshot.Unavailable.Select(s =>
+                    T(s.Surface.ToString()) + " / " + T(s.Scene.ToString())))), true);
+            ShowResults();
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception error)
+        {
+            if (!token.IsCancellationRequested) { status.Text = T("Error"); Fail(error); }
+        }
+        finally
+        {
+            if (!token.IsCancellationRequested) { progress.IsActive = false; page.Children.Remove(progress); }
+        }
+    }
+
+    private MenuResultRow SearchRow(MenuMatch match)
+    {
+        var entry = match.Entries[0];
+        var labels = string.Join(" / ", match.Entries.Select(e => e.Surface).Distinct().Select(s => T(s.ToString())));
+        var where = match.Entries.Count == 1 ? T(entry.Scene.ToString()) : string.Format(T("FindPlaces"), match.Entries.Count);
+        var state = entry.Hidden ? T("Hidden") : !entry.IsCustom && entry.Caps == Capability.None ? T("ViewOnly") : "";
+        return new(match, entry.Name, $"{labels}  ·  {where}", state);
+    }
+
+    private async void ReviewVisibility(MenuEntry[] candidates)
+    {
+        if (busy || candidates.Length == 0) return;
+        busy = true;
+        try
+        {
+            var draft = editor.Current;
+            var panel = Stack();
+            var options = Stack(spacing: 5);
+            var choices = new List<(CheckBox Box, MenuEntry Entry)>();
+            var dialog = new ContentDialog
+            {
+                XamlRoot = Root.XamlRoot, Title = T("FindBatch"), CloseButtonText = T("Cancel"),
+                PrimaryButtonText = T("Review"), DefaultButton = ContentDialogButton.Close
+            };
+            bool hide = candidates.Any(e => !e.Hidden);
+            void ShowChoices()
+            {
+                choices.Clear();
+                options.Children.Clear();
+                dialog.IsPrimaryButtonEnabled = false;
+                foreach (var entry in candidates.Where(e => e.Hidden != hide))
+                {
+                    var info = Stack(spacing: 3);
+                    info.Children.Add(Text(entry.Name, 15, true, Ink, true));
+                    info.Children.Add(Text(string.Join(" / ", entry.Locations.Select(T)), 13, false, Teal, true));
+                    info.Children.Add(Text(entry.Source, 12, false, Muted, true));
+                    var box = new CheckBox { Content = info, HorizontalAlignment = HorizontalAlignment.Stretch };
+                    Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(box, entry.Name + " " + entry.Source);
+                    box.Click += (_, _) => dialog.IsPrimaryButtonEnabled = choices.Any(c => c.Box.IsChecked == true);
+                    options.Children.Add(box);
+                    choices.Add((box, entry));
+                }
+            }
+            panel.Children.Add(Text(T("BatchHint"), 14, false, Muted, true));
+            var mode = Combo([T("BatchHide"), T("BatchReveal")], hide ? 0 : 1, i => { hide = i == 0; ShowChoices(); });
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(mode, T("FindBatch"));
+            mode.IsEnabled = candidates.Any(e => e.Hidden) && candidates.Any(e => !e.Hidden);
+            panel.Children.Add(mode);
+            var scroll = Scroll(options);
+            scroll.MaxHeight = Math.Clamp(Root.ActualHeight - 390, 110, 380);
+            panel.Children.Add(scroll);
+            ShowChoices();
+            dialog.Content = panel;
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary || !ReferenceEquals(editor.Current, draft)) return;
+            var selectedRows = choices.Where(c => c.Box.IsChecked == true).Select(c => c.Entry).ToArray();
+            editor.SetVisibility(selectedRows, hide);
+            Navigate("Review");
+        }
+        catch (Exception ex) { Fail(ex); }
+        finally { busy = false; }
+    }
+
+    private FrameworkElement SearchDetails(MenuMatch match)
+    {
+        var panel = Stack(spacing: 11);
+        var first = match.Entries[0];
+        panel.Children.Add(Text(first.Name, 19, true, Ink, true));
+        if (first.Can(Capability.Block)) panel.Children.Add(HistoryNote(T("Shared"), true));
+        if (first.Kind == EntryKind.OpenWith && first.Can(Capability.Hide))
+            panel.Children.Add(HistoryNote(T("OpenWithWarning"), true));
+        panel.Children.Add(Text(T("FindOpen"), 13, false, Muted, true));
+        foreach (var entry in match.Entries)
+        {
+            var caption = $"{T(entry.Surface.ToString())}  /  {T(entry.Scene.ToString())}";
+            if (entry.Scene is Scene.Extension or Scene.OpenWith) caption += "  " + entry.Extension;
+            if (entry.Name != first.Name) caption += "  ·  " + entry.Name;
+            var button = Btn("OpenEditor", () => Locate(entry));
+            var label = Stack(spacing: 2);
+            label.Children.Add(Text(caption, 14, true, Teal, true));
+            var status = !entry.IsCustom && entry.Caps == Capability.None ? T("ViewOnly") : T("CanEdit");
+            label.Children.Add(Text($"{T(entry.Kind.ToString())}  ·  {T(entry.Hidden ? "Hidden" : "Visible")}  ·  {status}", 12, false, Muted));
+            button.Content = Row(label, Icon("\uE76C", 12, Teal));
+            button.HorizontalAlignment = button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+            Describe(button, $"{T("OpenEditor")} · {caption} · {status}");
+            panel.Children.Add(button);
+        }
+        panel.Children.Add(Rule());
+        void Field(string title, Func<MenuEntry, string> select)
+        {
+            var text = string.Join("\n", match.Entries.Select(select).Where(v => v.Length > 0).Distinct());
+            if (text.Length == 0) return;
+            var value = Text(text, 14, false, Ink, true);
+            value.IsTextSelectionEnabled = true;
+            panel.Children.Add(Text(title, 13, false, Muted));
+            panel.Children.Add(value);
+        }
+        Field(T("Program"), e => e.Command.Length != 0 ? e.Command : e.Program);
+        Field(T("Arguments"), e => e.Arguments);
+        Field(T("Source"), e => e.Source);
+        Field(T("CLSID"), e => e.Clsid);
+        return Scroll(panel);
+    }
+}

@@ -41,6 +41,7 @@ public sealed partial class MainWindow
             .Where(w => w.Before != w.After).ToArray();
         var summary = Stack(false, 13);
         summary.Children.Add(Text(T("Locations"), 18, true));
+        if (draft.Steps.Any(s => s.Action == "PortableImport")) summary.Children.Add(HistoryNote(T("PortableWarn"), true));
         var locations = draft.Steps.Where(s => s.Scene.HasValue).Select(s => T(s.Scene.ToString()!))
             .Concat(draft.Changes.Values.SelectMany(p => p.Before.Locations).Select(T))
             .Distinct().ToArray();
@@ -146,9 +147,9 @@ public sealed partial class MainWindow
             "Move" or "Up" or "Down" => "\uE8CB",
             "Add" or "Import" or "EnableLauncher" => "\uE710",
             "Appearance" => "\uE790",
-            "Hide" or "Block" => "\uED1A",
+            "Hide" or "Block" or "BatchHide" => "\uED1A",
             "Remove" or "DisableLauncher" => "\uE74D",
-            "Reveal" or "Unblock" => "\uE890",
+            "Reveal" or "Unblock" or "BatchReveal" => "\uE890",
             _ => "\uE8AC"
         };
         var image = new Border
@@ -371,9 +372,9 @@ public sealed partial class MainWindow
                 return;
             }
             // Even a partial multi-batch undo must refresh the live layout and history.
+            inventory.Invalidate();
             editor.Reload();
             historySelection = lastAttempt;
-            ModernMenus.Invalidate();
             ResetSelection();
             Navigate("History");
             if (problem != null) Fail(problem);

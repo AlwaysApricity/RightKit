@@ -239,4 +239,29 @@
   <data name="TrayRestore" xml:space="preserve"><value>若未看到图标，再次运行 RightKit 即可恢复窗口。</value></data>
   <data name="NativeDimensions" xml:space="preserve"><value>{0} × {1} 像素，{2} DPI（{3}%）</value></data>
   <data name="NativeFollowsClassic" xml:space="preserve"><value>这个窗口当前使用经典菜单。RightKit 无法在这里强制打开 Windows 11 首层。更改系统或 StartAllBack 设置后，建议新开一个资源管理器窗口再次测试。</value></data>
+  <data name="FindMenus" xml:space="preserve"><value>全局查找</value></data>
+  <data name="FindHint" xml:space="preserve"><value>搜索名称、路径、命令、来源或 CLSID</value></data>
+  <data name="FindType" xml:space="preserve"><value>文件类型和打开方式</value></data>
+  <data name="AllSurfaces" xml:space="preserve"><value>全部菜单</value></data>
+  <data name="AllStates" xml:space="preserve"><value>全部状态</value></data>
+  <data name="CanEdit" xml:space="preserve"><value>可编辑</value></data>
+  <data name="ViewOnly" xml:space="preserve"><value>只读</value></data>
+  <data name="FindCount" xml:space="preserve"><value>找到 {0} 组，共 {1} 个入口。结果包含草稿，实际显示由资源管理器和扩展决定。</value></data>
+  <data name="FindPlaces" xml:space="preserve"><value>{0} 个入口</value></data>
+  <data name="FindEmpty" xml:space="preserve"><value>没有匹配项。请试试软件名、程序文件名，或清除筛选条件。</value></data>
+  <data name="FindPartial" xml:space="preserve"><value>以下位置未能读取，请按 F5 重试。{0}</value></data>
+  <data name="FindOpen" xml:space="preserve"><value>选择一个入口，在编辑器中查看或修改。</value></data>
+  <data name="PortableTitle" xml:space="preserve"><value>独立菜单备份</value></data>
+  <data name="PortableHint" xml:space="preserve"><value>将当前草稿中的独立菜单和外观保存为 JSON。文件包含本机路径和命令参数，分享前请检查。</value></data>
+  <data name="PortableExport" xml:space="preserve"><value>导出 JSON</value></data>
+  <data name="PortableImport" xml:space="preserve"><value>导入独立菜单</value></data>
+  <data name="PortableWarn" xml:space="preserve"><value>导入将替换所有位置的独立菜单和外观，保留系统菜单和设置。仅导入可信的备份，请核查程序和参数。导入不会运行命令，审核并应用后才生效。</value></data>
+  <data name="PortableInvalid" xml:space="preserve"><value>无法处理备份，请检查文件、版本、菜单结构、本机程序路径与参数。</value></data>
+  <data name="PortableSaved" xml:space="preserve"><value>独立菜单备份已保存。</value></data>
+  <data name="PortableEmpty" xml:space="preserve"><value>此备份不含菜单项，将清空独立菜单。</value></data>
+  <data name="PortableFolder" xml:space="preserve"><value>工作目录</value></data>
+  <data name="FindBatch" xml:space="preserve"><value>批量隐藏或恢复</value></data>
+  <data name="BatchHint" xml:space="preserve"><value>仅列出可恢复的经典静态命令。选中的命令将在列出的所有位置一起更改。扩展和系统子菜单请逐项查看。</value></data>
+  <data name="BatchHide" xml:space="preserve"><value>批量隐藏</value></data>
+  <data name="BatchReveal" xml:space="preserve"><value>批量恢复显示</value></data>
 </root>

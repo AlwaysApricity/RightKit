@@ -12,11 +12,20 @@ public sealed partial class MainWindow
 
     private void Locate(MenuEntry row)
     {
+        scene = row.Scene;
+        if (scene is Scene.Extension or Scene.OpenWith) extension = row.Extension;
         selected = row.Id;
         surface = row.Surface;
         opened = row.ParentId;
         filter = "";
         if (row.Hidden) showHidden = true;
+        // A hidden group cannot be expanded. Use the editor's flat search view
+        // so the selected child remains visible and its parent can be changed.
+        if (row.ParentId.Length > 0 && editor.Current.Layout.Items.Any(x => x.Id == row.ParentId && x.Hidden))
+        {
+            opened = null;
+            filter = row.Name;
+        }
         verticalOffset = 0;
         lastScope = null;
         Navigate("Editor");
@@ -28,12 +37,13 @@ public sealed partial class MainWindow
         if (busy || !CanOrganize) return;
         busy = true;
         var scope = CurrentScope;
+        var cancellation = pageRead?.Token ?? CancellationToken.None;
         try
         {
             var raw = ordered ?? (ShadowMenu
-                ? await Task.Run(() => ClassicMenus.Scan(scope.Scene, scope.Extension))
+                ? await inventory.ReadAsync(scope with { Surface = Surface.Classic }, cancellation)
                 : rows);
-            if (scope != CurrentScope || screen != "Editor") return;
+            if (scope != CurrentScope || screen != "Editor" || cancellation.IsCancellationRequested) return;
             var candidates = raw.Select(editor.Preview)
                 .Where(i => i.Kind == EntryKind.Static && ClassicMenus.TryCopyCommand(i, out _)).ToArray();
             var groups = editor.Current.Layout.Items.Where(i => i.Kind == EntryKind.Group && !i.Hidden &&
@@ -105,9 +115,10 @@ public sealed partial class MainWindow
                 groups.Any(g => g.Id == parentId && g.Surface == destination) ? parentId : "",
                 destination == scope.Surface ? target : null, below);
             if (result.Count == 0) return;
-            if (prefs.Instant) ApplyChanges();
+            if (prefs.Instant && !editor.RequiresReview) ApplyChanges();
             Locate(result[0]);
         }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
         catch (Exception e) { Fail(e); }
         finally { busy = false; }
     }

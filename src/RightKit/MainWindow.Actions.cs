@@ -40,7 +40,7 @@ public sealed partial class MainWindow
             var redoButton = Btn("Redo", () =>
             {
                 editor.Redo();
-                if (prefs.Instant) ApplyChanges();
+                if (prefs.Instant && !editor.RequiresReview) ApplyChanges();
                 Navigate(screen);
             }, "\uE7A6", small: true);
             redoButton.IsEnabled = editor.CanRedo;
@@ -62,11 +62,8 @@ public sealed partial class MainWindow
     private bool ApplyChanges()
     {
         bool ok = Attempt(editor.Apply);
-        if (ok)
-        {
-            ModernMenus.Invalidate();
-            Alert(T("Applied"));
-        }
+        inventory.Invalidate();
+        if (ok) Alert(T("Applied"));
         return ok;
     }
 
@@ -74,7 +71,7 @@ public sealed partial class MainWindow
     {
         Notice.IsOpen = false;
         if (!Attempt(operation)) return;
-        if (prefs.Instant) ApplyChanges();
+        if (prefs.Instant && !editor.RequiresReview) ApplyChanges();
         Navigate(screen);
     }
 

@@ -71,6 +71,7 @@ public sealed class Editor
     private string originalJson;
     public Draft Current { get; private set; }
     public bool Dirty => Current.Steps.Count > 0;
+    public bool RequiresReview => Current.Steps.Any(step => step.Action is "PortableImport" or "BatchHide" or "BatchReveal");
     public bool CanRedo => redo.Count > 0;
     public Layout Applied => applied;
 
@@ -139,19 +140,55 @@ public sealed class Editor
             return;
         }
         var changes = new Dictionary<string, EditPair>(Current.Changes, StringComparer.OrdinalIgnoreCase);
+        MergeUpdate(changes, before, after);
+        Stage(Current with { Changes = changes }, new(action, before.Name, before.Scene));
+    }
+
+    private static void MergeUpdate(Dictionary<string, EditPair> changes, MenuEntry before, MenuEntry after)
+    {
         var key = Identity(before);
         var source = changes.TryGetValue(key, out var pending) ? pending.Before : before;
         var target = source with { Hidden = after.Hidden, Name = after.Name, Icon = after.Icon };
         if (source.Can(Capability.Block)) target = source with { Hidden = after.Hidden };
         if (target == source) changes.Remove(key);
         else changes[key] = new(source, target);
-        Stage(Current with { Changes = changes }, new(action, before.Name, before.Scene));
+    }
+
+    public static bool CanBatchVisibility(MenuEntry item) =>
+        item is { Surface: Surface.Classic, Kind: EntryKind.Static, Clsid.Length: 0 } &&
+        item.Can(Capability.Hide) && !item.Can(Capability.Block);
+
+    // Only selected, reversible classic verbs. A shared path is one write and
+    // the whole operation is one undo step, including pending names and icons.
+    public void SetVisibility(IReadOnlyList<MenuEntry> selected, bool hidden)
+    {
+        if (selected.Count == 0 || selected.Any(e => !CanBatchVisibility(e))) throw new ArgumentException(nameof(selected));
+        var changes = new Dictionary<string, EditPair>(Current.Changes, StringComparer.OrdinalIgnoreCase);
+        var names = new List<string>();
+        foreach (var row in selected.DistinctBy(Identity, StringComparer.OrdinalIgnoreCase))
+        {
+            var item = Preview(row);
+            if (item.Hidden == hidden) continue;
+            MergeUpdate(changes, item, item with { Hidden = hidden });
+            names.Add(item.Name);
+        }
+        if (names.Count == 0) return;
+        var summary = names.GroupBy(name => name).Select(g => g.Count() == 1 ? g.Key : $"{g.Key} × {g.Count()}");
+        Stage(Current with { Changes = changes }, new(hidden ? "BatchHide" : "BatchReveal", string.Join(" / ", summary), null));
     }
 
     public void SetStyle(Appearance style)
     {
         if (style == Current.Layout.Style) return;
         Stage(Current with { Layout = Current.Layout with { Style = style } }, new("Appearance", "", null));
+    }
+
+    public void ImportPortable(PortableLayout backup)
+    {
+        var layout = backup.Merge(Current.Layout);
+        // Independent rows cannot affect registry plans. Keep pending edits and
+        // their captured originals exactly as they were before the import.
+        Push(Current with { Layout = layout }, new("PortableImport", "", null));
     }
 
     public void SetLauncher(string program)
@@ -308,9 +345,14 @@ public sealed class Editor
                 ? captured with { Value = edit.Value, Expand = edit.Expand, DWord = edit.DWord } : TransactionStore.Capture(edit);
         }).ToArray();
 
+        Push(next with { Writes = writes }, step);
+    }
+
+    private void Push(Draft next, Change step)
+    {
         undo.Push(Current);
         redo.Clear();
-        Current = next with { Steps = [.. Current.Steps, step], Writes = writes };
+        Current = next with { Steps = [.. Current.Steps, step] };
     }
 
     private static string Key(RegistryEdit edit) => edit.Path + "\0" + edit.Name;
@@ -321,7 +363,13 @@ public sealed class Editor
         string updated = Current.Layout == applied ? originalJson : JsonSerializer.Serialize(Current.Layout);
         if (updated != originalJson || Current.Writes.Count > 0)
         {
-            foreach (var pair in Current.Changes.Values) ClassicMenus.Verify(pair, false);
+            foreach (var pair in Current.Changes.Values)
+            {
+                // A packaged class may have been upgraded or removed while the
+                // draft was open. Recheck ownership just before the transaction.
+                if (pair.Before.Kind == EntryKind.Packaged) ModernMenus.PlanBlock(pair.Before, pair.After.Hidden);
+                else ClassicMenus.Verify(pair, false);
+            }
             store.Apply(JsonSerializer.Serialize(Current.Steps), originalJson, updated, Current.Writes, () =>
             {
                 foreach (var pair in Current.Changes.Values) ClassicMenus.Verify(pair, true);

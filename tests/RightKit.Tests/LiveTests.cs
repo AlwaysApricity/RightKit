@@ -223,7 +223,45 @@ internal static class LiveTests
         Require(store.ReadLayout() == "" && Snapshot(root) == initial && Scan().Name == original,
             "Undo left layout or registry changes.");
         Expect($"rollback of {store.History().Count} batches", original);
-        installer.Undo(installer.History().Single().Id);
+
+        // Run the same search and batch workflow as the manager. Only the two verbs
+        // under our reserved extension can enter the draft, even on a busy machine.
+        string second = source + "Second";
+        const string another = "RK 第二个示例";
+        installer.Apply("second fixture", "", "", [
+            new(second, "MUIVerb", another) { Expected = new(null) },
+            new(second + @"\command", "", $"\"{runner}\" --never-run-2 \"%1\"") { Expected = new(null) }
+        ]);
+        var inventory = new MenuInventory();
+        MenuEntry[] FindTestVerbs(bool hidden)
+        {
+            inventory.Invalidate();
+            var snapshot = MenuSearch.ReadAsync(inventory, ext, cancel).GetAwaiter().GetResult();
+            var hits = MenuSearch.Find(snapshot.Entries, verb, Surface.Classic, hidden ? MenuFilter.Hidden : MenuFilter.Visible)
+                .SelectMany(m => m.Entries).Where(e => e.Scene == Scene.Extension && e.Extension == ext &&
+                    (e.Source == @"HKCU\" + source || e.Source == @"HKCU\" + second)).ToArray();
+            Require(hits.Length == 2 && hits.All(Editor.CanBatchVisibility), "Search missed a test command.");
+            return hits;
+        }
+        var baseline = Snapshot(root);
+        var captions = QueryShell(root, file).Select(item => item.Text).ToArray();
+        Require(captions.Length == 2 && captions.Contains(original) && captions.Contains(another), "Missing fixture.");
+        editor.SetVisibility(FindTestVerbs(false), true);
+        Require(editor.RequiresReview && editor.Current.Writes.Count == 2 && Snapshot(root) == baseline,
+            "Batch preview changed the Shell.");
+        Apply();
+        Expect("batch hide");
+        editor.SetVisibility(FindTestVerbs(true), false);
+        Apply();
+        Expect("batch reveal", captions);
+        UndoLatest();
+        Expect("undo batch reveal");
+        UndoLatest();
+        Require(Snapshot(root) == baseline, "Undo did not restore both original registrations.");
+        Expect("undo batch hide", captions);
+        installer.Undo(installer.History().First(h => !h.Undone).Id);
+        Require(Snapshot(root) == initial, "Second fixture left entries.");
+        installer.Undo(installer.History().Single(h => !h.Undone).Id);
         using var key = Registry.CurrentUser.OpenSubKey(root);
         Require(key is { SubKeyCount: 0, ValueCount: 0 }, "Fixture uninstall left entries.");
         Console.WriteLine("PASS source registration restored and fixture uninstalled");

@@ -15,6 +15,7 @@ public static class OrderingTests
             var store = new TransactionStore(directory.FullName, registry);
             CopyArguments(directory.FullName);
             ApplicationShortcuts(directory.FullName);
+            BatchVisibility(store);
             ClassicBatch(store, registry);
             DestinationChecks(store);
             Independent(store, registry);
@@ -61,6 +62,39 @@ public static class OrderingTests
         }
         Check(ApplicationCatalog.Shortcut("Code.exe", $"{code} %1", Scene.Folder, "", Surface.Modern) == null,
             "cannot write package registrations");
+    }
+
+    private static void BatchVisibility(TransactionStore store)
+    {
+        var editor = new Editor(store);
+        var folder = Verb("Edit project");
+        var renamed = folder with { Name = "Edited", Icon = Environment.ProcessPath! };
+        var shared = Verb("Edited", @"Directory\Background", Scene.Background);
+        var desktop = shared with { Scene = Scene.Desktop };
+        editor.Update(folder, renamed, "Rename");
+        var before = editor.Current;
+        editor.SetVisibility([folder, shared, desktop], true);
+        Check(editor.RequiresReview && editor.Current.Steps.Count == 2 &&
+              editor.Current.Writes.Count(w => w.Name == "LegacyDisable") == 2, "stage once per shared command");
+        Check(editor.Current.Steps.Last().Name == "Edited × 2", "distinguish repeated captions from shared commands");
+        Check(editor.Preview(folder) == renamed with { Hidden = true } && editor.Preview(desktop).Hidden,
+            "retain pending edits across locations");
+        editor.Undo();
+        Check(ReferenceEquals(editor.Current, before) && !editor.RequiresReview, "batch undo");
+        editor.Redo();
+        Check(editor.RequiresReview, "redo still requires preview");
+        editor.SetVisibility([editor.Preview(folder), editor.Preview(desktop)], false);
+        Check(editor.Current.Writes.All(w => w.Name != "LegacyDisable") && editor.Preview(folder) == renamed,
+            "restore visibility only");
+        var stable = editor.Current;
+        foreach (var bad in new[] { shared with { Caps = Capability.None }, shared with { Kind = EntryKind.OpenWith },
+                     shared with { Kind = EntryKind.Packaged }, shared with { Kind = EntryKind.Handler },
+                     shared with { Id = "classic:Invalid" }, shared with { Clsid = Guid.NewGuid().ToString() } })
+        {
+            try { editor.SetVisibility([folder, bad], true); throw new Exception("Unsafe bulk operation"); }
+            catch (ArgumentException) { }
+            Check(ReferenceEquals(editor.Current, stable), "reject entire invalid batch");
+        }
     }
 
     private static void Check(bool ok, string label)

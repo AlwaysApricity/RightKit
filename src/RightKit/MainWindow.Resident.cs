@@ -52,7 +52,7 @@ public sealed partial class MainWindow
         // must not replace its Apply/Cancel buttons with the editor footer.
         if (!Root.IsLoaded || busy || !AppWindow.IsVisible) return;
         if (screen is "Settings" or "Appearance") Navigate(screen);
-        else if (screen is "Editor" or "Appearance") Footer();
+        else if (screen is "Editor" or "FindMenus") Footer();
     }
 
     private bool EnsureTray()

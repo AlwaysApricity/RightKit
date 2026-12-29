@@ -239,4 +239,29 @@
   <data name="TrayRestore" xml:space="preserve"><value>若未看到圖示，再次執行 RightKit 即可還原視窗。</value></data>
   <data name="NativeDimensions" xml:space="preserve"><value>{0} × {1} 像素，{2} DPI（{3}%）</value></data>
   <data name="NativeFollowsClassic" xml:space="preserve"><value>這個視窗目前使用傳統選單。RightKit 無法在此強制開啟 Windows 11 第一層。變更系統或 StartAllBack 設定後，建議另開檔案總管視窗再次測試。</value></data>
+  <data name="FindMenus" xml:space="preserve"><value>全域搜尋</value></data>
+  <data name="FindHint" xml:space="preserve"><value>搜尋名稱、路徑、命令、來源或 CLSID</value></data>
+  <data name="FindType" xml:space="preserve"><value>檔案類型與開啟方式</value></data>
+  <data name="AllSurfaces" xml:space="preserve"><value>所有選單</value></data>
+  <data name="AllStates" xml:space="preserve"><value>所有狀態</value></data>
+  <data name="CanEdit" xml:space="preserve"><value>可編輯</value></data>
+  <data name="ViewOnly" xml:space="preserve"><value>唯讀</value></data>
+  <data name="FindCount" xml:space="preserve"><value>找到 {0} 組，共 {1} 個入口。結果包含草稿，實際顯示由檔案總管與擴充功能決定。</value></data>
+  <data name="FindPlaces" xml:space="preserve"><value>{0} 個入口</value></data>
+  <data name="FindEmpty" xml:space="preserve"><value>找不到符合項目。請試試軟體名稱、程式檔名，或清除篩選條件。</value></data>
+  <data name="FindPartial" xml:space="preserve"><value>無法讀取下列位置，請按 F5 重試。{0}</value></data>
+  <data name="FindOpen" xml:space="preserve"><value>選取一個入口，在編輯器中檢視或修改。</value></data>
+  <data name="PortableTitle" xml:space="preserve"><value>獨立選單備份</value></data>
+  <data name="PortableHint" xml:space="preserve"><value>將目前草稿中的獨立選單和外觀儲存為 JSON。檔案包含本機路徑和命令參數，分享前請檢查。</value></data>
+  <data name="PortableExport" xml:space="preserve"><value>匯出 JSON</value></data>
+  <data name="PortableImport" xml:space="preserve"><value>匯入獨立選單</value></data>
+  <data name="PortableWarn" xml:space="preserve"><value>匯入將取代所有位置的獨立選單和外觀，保留系統選單和設定。僅匯入可信的備份，請核對程式和參數。匯入不會執行命令，檢閱並套用後才生效。</value></data>
+  <data name="PortableInvalid" xml:space="preserve"><value>無法處理備份，請檢查檔案、版本、選單結構、本機程式路徑和參數。</value></data>
+  <data name="PortableSaved" xml:space="preserve"><value>獨立選單備份已儲存。</value></data>
+  <data name="PortableEmpty" xml:space="preserve"><value>此備份不含選單項目，將清空獨立選單。</value></data>
+  <data name="PortableFolder" xml:space="preserve"><value>工作目錄</value></data>
+  <data name="FindBatch" xml:space="preserve"><value>批次隱藏或還原</value></data>
+  <data name="BatchHint" xml:space="preserve"><value>僅列出可還原的傳統靜態命令。勾選的命令將在列出的所有位置一起變更。擴充功能和系統子選單請逐項檢視。</value></data>
+  <data name="BatchHide" xml:space="preserve"><value>批次隱藏</value></data>
+  <data name="BatchReveal" xml:space="preserve"><value>批次還原顯示</value></data>
 </root>

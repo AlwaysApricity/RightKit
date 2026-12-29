@@ -1,8 +1,27 @@
 <Window x:Class="RightKit.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:RightKit"
     Title="RightKit">
     <Grid x:Name="Root" RequestedTheme="Light">
+        <Grid.Resources>
+            <DataTemplate x:Key="SearchResult" x:DataType="local:MenuResultRow">
+                <Grid Margin="5,9" RowSpacing="3" AutomationProperties.Name="{x:Bind Description}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{x:Bind State}" Grid.Column="1" Margin="8,0,0,0" FontSize="12" Foreground="#006C68" />
+                    <TextBlock Text="{x:Bind Subtitle}" Grid.Row="1" Grid.ColumnSpan="2" FontSize="12"
+                               Foreground="#536675" TextTrimming="CharacterEllipsis" />
+                </Grid>
+            </DataTemplate>
+        </Grid.Resources>
         <Grid.Background>
             <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.7">
                 <GradientStop Offset="0" Color="#E7EFF3"/>
