@@ -1,0 +1,328 @@
+using Microsoft.Win32;
+using Microsoft.Win32.SafeHandles;
+using RightKit.Core;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.Json;
+
+namespace RightKit.Tests;
+
+/// <summary>
+/// Opt-in integration test. The only writable association is a fresh GUID extension
+/// reserved by this run. Never notify Explorer, display the menu or invoke a verb.
+/// </summary>
+internal static class LiveTests
+{
+    private const string Classes = @"Software\Classes\";
+    private const string Associations = Classes + "SystemFileAssociations";
+
+    public static void Run()
+    {
+        string token = Guid.NewGuid().ToString("N"), ext = ".rk" + token;
+        string root = Associations + "\\" + ext;
+        Console.WriteLine($"LIVE HKCU\\{root}");
+        AssertUnused(ext);
+        var tool = Compatibility.Detect().FirstOrDefault(t => t.Name == "StartAllBack");
+        Console.WriteLine("StartAllBack installation: " + (tool?.Version ?? "not detected"));
+        string before = Snapshot(@"Software\StartIsBack", @"Software\StartAllBack", UserMenuRegistry.Blocked);
+        string runner = Path.Combine(AppContext.BaseDirectory, "RightKit.Tests.exe");
+        Require(File.Exists(runner), "The Windows test apphost is required.");
+
+        var temp = Directory.CreateTempSubdirectory("RightKit-live-");
+        bool ownsRoot = false, ownsParent = false;
+        // Allow finally to run even if the operator presses Ctrl+C during a registry edit.
+        using var cancel = new CancellationTokenSource();
+        ConsoleCancelEventHandler handler = (_, e) => { e.Cancel = true; cancel.Cancel(); };
+        Console.CancelKeyPress += handler;
+        try
+        {
+            string file = Path.Combine(temp.FullName, "测试 item" + ext);
+            using (File.Open(file, FileMode.CreateNew, FileAccess.Write)) { }
+            ownsParent = Reserve(Associations);
+            ownsRoot = Reserve(root);
+            Require(ownsRoot, "Extension collision.");
+            Marshal.ThrowExceptionForHR(OleInitialize(0));
+            try { Exercise(temp.FullName, ext, root, "Fixture" + token, runner, file, cancel.Token); }
+            finally { OleUninitialize(); }
+        }
+        finally
+        {
+            try
+            {
+                // REG_CREATED_NEW_KEY is the ownership check. No other association is deleted.
+                if (ownsRoot) Registry.CurrentUser.DeleteSubKeyTree(root, throwOnMissingSubKey: false);
+                if (ownsParent)
+                {
+                    using var parent = Registry.CurrentUser.OpenSubKey(Associations);
+                    if (parent is { SubKeyCount: 0, ValueCount: 0 })
+                        Registry.CurrentUser.DeleteSubKey(Associations, throwOnMissingSubKey: false);
+                }
+            }
+            finally
+            {
+                Console.CancelKeyPress -= handler;
+                Require(temp.Parent?.FullName.Equals(Path.TrimEndingDirectorySeparator(Path.GetTempPath()),
+                    StringComparison.OrdinalIgnoreCase) == true && temp.Name.StartsWith("RightKit-live-", StringComparison.Ordinal),
+                    "Refusing to clean up an unexpected path.");
+                temp.Delete(recursive: true);
+            }
+            AssertUnused(ext);
+            Require(!Directory.Exists(temp.FullName), "Temporary directory remains.");
+            Console.WriteLine("PASS cleanup: temporary directory and extension registrations absent");
+            Require(tool == Compatibility.Detect().FirstOrDefault(t => t.Name == "StartAllBack") &&
+                before == Snapshot(@"Software\StartIsBack", @"Software\StartAllBack", UserMenuRegistry.Blocked),
+                "StartAllBack detection, settings or blocked handlers changed during the test.");
+            Console.WriteLine("PASS StartAllBack detection, settings and user block list unchanged");
+        }
+    }
+
+    private static void Exercise(string directory, string ext, string root, string verb, string runner,
+        string file, CancellationToken cancel)
+    {
+        string shell = root + @"\shell\", source = shell + verb;
+        var installer = new TransactionStore(Path.Combine(directory, "fixture"));
+        const string original = "RK Source";
+        installer.Apply("fixture", "", "", [
+            new(source, "MUIVerb", original) { Expected = new(null) },
+            new(source + @"\command", "", $"\"{runner}\" --never-run \"%1\"") { Expected = new(null) }
+        ]);
+        string initial = Snapshot(root);
+        var store = new TransactionStore(Path.Combine(directory, "manager"));
+        var editor = new Editor(store);
+
+        MenuEntry Scan() => ClassicMenus.Scan(Scene.Extension, ext).Single(x =>
+            x.Source.Equals(@"HKCU\" + source, StringComparison.OrdinalIgnoreCase));
+
+        void Apply()
+        {
+            cancel.ThrowIfCancellationRequested();
+            Require(editor.Current.Writes.Count != 0 && editor.Current.Writes.All(w =>
+                w.Path.StartsWith(shell, StringComparison.OrdinalIgnoreCase)), "Unexpected transaction scope.");
+            editor.Apply();
+            Require(!editor.Dirty, "Draft still pending.");
+        }
+
+        void UndoLatest()
+        {
+            var latest = store.History().First(h => !h.Undone);
+            Require(store.Describe(latest.Id).All(w => w.Path.StartsWith(shell, StringComparison.OrdinalIgnoreCase)
+                && w.Current == w.After), "History mismatch.");
+            store.Undo(latest.Id);
+            editor.Reload();
+        }
+
+        void Expect(string stage, params string[] expected)
+        {
+            var actual = QueryShell(root, file);
+            string detail = string.Join(" | ", actual);
+            Require(actual.SequenceEqual(expected), $"{stage}: Shell showed [{detail}], expected [{string.Join(" | ", expected)}]");
+            Console.WriteLine($"PASS Shell {stage}: [{detail}]");
+        }
+
+        var row = Scan();
+        Require(row.Name == original && !row.Hidden && row.Can(Capability.Rename | Capability.Hide),
+            "Scanner failed to recognize the static user verb.");
+        Expect("initial", original);
+        editor.Update(row, row with { Name = "RK Renamed" }, "Rename");
+        Require(Snapshot(root) == initial, "Preview changed registry.");
+        Apply();
+        row = Scan();
+        Require(row.Name == "RK Renamed", "Scanner did not see renamed verb.");
+        Expect("rename", row.Name);
+        editor.Update(row, row with { Hidden = true }, "Hide");
+        Apply();
+        Require(Scan().Hidden, "Scanner did not see hidden verb.");
+        Expect("hide");
+        UndoLatest();
+        Require(!Scan().Hidden, "Undo did not restore visibility.");
+        Expect("undo hide", row.Name);
+        UndoLatest();
+        Require(Snapshot(root) == initial, "Original registration was not restored.");
+        Require(ClassicMenus.TryCopyCommand(Scan(), out var copy), "Cannot copy test command.");
+        var a = copy with { Name = "RK Zeta" };
+        var b = copy with { Id = Guid.NewGuid().ToString("N"), OriginId = "", Name = "RK Alpha" };
+        var group = copy with { Id = Guid.NewGuid().ToString("N"), OriginId = "", Kind = EntryKind.Group,
+            Name = "RK Tools", Program = "", Arguments = "", Icon = "" };
+        editor.Add(group);
+        var imported = editor.ImportCommands([Scan()], Surface.Classic, true, group.Id).Single();
+        Require(imported.ParentId == group.Id && Snapshot(root) == initial, "Import preview mismatch.");
+        Apply();
+        Require(Scan().Hidden, "Import did not hide original.");
+        Expect("import into group", group.Name, "> " + original);
+        UndoLatest();
+        Require(Snapshot(root) == initial && !Scan().Hidden && store.ReadLayout() == "",
+            "Undo import did not restore original source and layout.");
+        Expect("undo import", original);
+        editor.Add(a);
+        editor.Add(b);
+        Apply();
+        Expect("create", original, a.Name, b.Name);
+        editor.Move(b, "", a.Id);
+        editor.Undo();
+        Require(editor.Current.Layout.Items.First().Id == a.Id, "Undo move failed.");
+        editor.Redo();
+        Apply();
+        Expect("reorder", original, b.Name, a.Name);
+        editor.Add(group);
+        editor.Move(b, group.Id);
+        editor.Move(a, group.Id);
+        Apply();
+        Expect("group", original, group.Name, "> " + b.Name, "> " + a.Name);
+        editor.Remove(a);
+        editor.Remove(b);
+        editor.Remove(group);
+        Apply();
+        Expect("remove", original);
+        UndoLatest();
+        Expect("undo remove", original, group.Name, "> " + b.Name, "> " + a.Name);
+        while (store.History().Any(h => !h.Undone)) UndoLatest();
+        Require(store.ReadLayout() == "" && Snapshot(root) == initial && Scan().Name == original,
+            "Undo left layout or registry changes.");
+        Expect($"rollback of {store.History().Count} batches", original);
+        installer.Undo(installer.History().Single().Id);
+        using var key = Registry.CurrentUser.OpenSubKey(root);
+        Require(key is { SubKeyCount: 0, ValueCount: 0 }, "Fixture uninstall left entries.");
+        Console.WriteLine("PASS source registration restored and fixture uninstalled");
+    }
+
+    private static void Require(bool ok, string error)
+    {
+        if (!ok) throw new InvalidOperationException(error);
+    }
+
+    private static bool Reserve(string path)
+    {
+        using var user = Registry.CurrentUser.Handle;
+        int result = RegCreateKeyExW(user, path, 0, 0, 0, 0x20019, 0, out var created, out uint disposition);
+        using (created)
+        {
+            if (result != 0) throw new Win32Exception(result);
+            return disposition == 1; // REG_CREATED_NEW_KEY
+        }
+    }
+
+    private static void AssertUnused(string ext)
+    {
+        foreach (var path in new[] { ext, @"SystemFileAssociations\" + ext })
+        {
+            using var merged = Registry.ClassesRoot.OpenSubKey(path);
+            using var user = Registry.CurrentUser.OpenSubKey(Classes + path);
+            using var machine = Registry.LocalMachine.OpenSubKey(Classes + path);
+            Require(merged == null && user == null && machine == null, "Extension already in use.");
+        }
+        using var choice = Registry.CurrentUser.OpenSubKey(
+            @"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\" + ext);
+        Require(choice == null, "Extension already has user settings.");
+    }
+
+    // Compare names, value types and unexpanded values without printing personal settings.
+    private static string Snapshot(params string[] paths)
+    {
+        var entries = new List<object>();
+        void Visit(string path)
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(path);
+            if (key == null) return;
+            entries.Add(path);
+            foreach (string name in key.GetValueNames().Order(StringComparer.Ordinal))
+                entries.Add(new { name, kind = key.GetValueKind(name),
+                    raw = key.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames) });
+            foreach (string child in key.GetSubKeyNames().Order(StringComparer.Ordinal)) Visit(path + "\\" + child);
+        }
+        foreach (string path in paths) Visit(path);
+        return JsonSerializer.Serialize(entries);
+    }
+
+    // SHCreateDefaultContextMenu gets exactly one association, not the global
+    // wildcard handlers. Query into an in-memory HMENU with synchronous cascades.
+    private static List<string> QueryShell(string root, string file)
+    {
+        using var association = Registry.CurrentUser.OpenSubKey(root) ?? throw new InvalidOperationException();
+        using var handle = association.Handle;
+        nint pidl = 0, parent = 0, menu = 0, pointers = Marshal.AllocHGlobal(2 * IntPtr.Size);
+        IContextMenu2? context = null;
+        try
+        {
+            Guid folderIid = new("000214E6-0000-0000-C000-000000000046"), menuIid = typeof(IContextMenu2).GUID;
+            Marshal.ThrowExceptionForHR(SHParseDisplayName(file, 0, out pidl, 0, out _));
+            Marshal.ThrowExceptionForHR(SHBindToParent(pidl, ref folderIid, out parent, out var child));
+            Marshal.WriteIntPtr(pointers, child);
+            Marshal.WriteIntPtr(pointers, IntPtr.Size, handle.DangerousGetHandle());
+            var parameters = new DefaultContextMenu { Folder = parent, ItemCount = 1, Items = pointers,
+                KeyCount = 1, Keys = pointers + IntPtr.Size };
+            Marshal.ThrowExceptionForHR(SHCreateDefaultContextMenu(ref parameters, ref menuIid, out context));
+            menu = CreatePopupMenu();
+            if (menu == 0) throw new Win32Exception();
+            Marshal.ThrowExceptionForHR(context.QueryContextMenu(menu, 0, 1, 0x7fff, 0x1000 | 0x2000));
+            var result = new List<string>();
+            void Read(nint current, string prefix)
+            {
+                int count = GetMenuItemCount(current);
+                if (count < 0) throw new Win32Exception();
+                for (int i = 0; i < count; i++)
+                {
+                    var text = new StringBuilder(512);
+                    GetMenuStringW(current, (uint)i, text, text.Capacity, 0x400);
+                    string label = text.ToString().Split('\t')[0].Replace("&", "");
+                    if (!label.StartsWith("RK ", StringComparison.Ordinal)) continue;
+                    result.Add(prefix + label);
+                    nint submenu = GetSubMenu(current, i);
+                    if (submenu != 0 && prefix == "")
+                    {
+                        // WM_INITMENUPOPUP populates lazy cascades, without opening a window.
+                        Marshal.ThrowExceptionForHR(context.HandleMenuMsg(0x117, submenu, i));
+                        Read(submenu, "> ");
+                    }
+                }
+            }
+            Read(menu, "");
+            return result;
+        }
+        finally
+        {
+            if (menu != 0) DestroyMenu(menu);
+            if (context != null) Marshal.FinalReleaseComObject(context);
+            if (parent != 0) Marshal.Release(parent);
+            Marshal.FreeCoTaskMem(pidl);
+            Marshal.FreeHGlobal(pointers);
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct DefaultContextMenu
+    {
+        public nint Window, Callback, FolderPidl, Folder;
+        public uint ItemCount;
+        public nint Items, Association;
+        public uint KeyCount;
+        public nint Keys;
+    }
+
+    [ComImport, Guid("000214F4-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IContextMenu2
+    {
+        [PreserveSig] int QueryContextMenu(nint menu, uint index, uint first, uint last, uint flags);
+        [Obsolete("Never invoke a command in this test.", true)]
+        [PreserveSig] int InvokeCommand(nint info);
+        [PreserveSig] int GetCommandString(nuint id, uint flags, nint reserved, nint name, uint capacity);
+        [PreserveSig] int HandleMenuMsg(uint message, nint wParam, nint lParam);
+    }
+
+    [DllImport("advapi32", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int RegCreateKeyExW(SafeRegistryHandle key, string name, uint reserved, nint cls,
+        uint options, uint access, nint security, out SafeRegistryHandle result, out uint disposition);
+    [DllImport("ole32")] private static extern int OleInitialize(nint reserved);
+    [DllImport("ole32")] private static extern void OleUninitialize();
+    [DllImport("shell32", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int SHParseDisplayName(string name, nint bind, out nint pidl, uint flags, out uint attrs);
+    [DllImport("shell32")] private static extern int SHBindToParent(nint pidl, ref Guid iid, out nint parent, out nint child);
+    [DllImport("shell32")] private static extern int SHCreateDefaultContextMenu(ref DefaultContextMenu parameters,
+        ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IContextMenu2 context);
+    [DllImport("user32", SetLastError = true)] private static extern nint CreatePopupMenu();
+    [DllImport("user32")] private static extern bool DestroyMenu(nint menu);
+    [DllImport("user32", SetLastError = true)] private static extern int GetMenuItemCount(nint menu);
+    [DllImport("user32")] private static extern nint GetSubMenu(nint menu, int position);
+    [DllImport("user32", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int GetMenuStringW(nint menu, uint item, StringBuilder text, int capacity, uint flags);
+}

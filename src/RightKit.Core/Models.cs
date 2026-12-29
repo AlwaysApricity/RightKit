@@ -9,6 +9,8 @@ public enum Capability { None = 0, Hide = 1, Rename = 2, Icon = 4, Block = 8, Mo
 public sealed record MenuEntry
 {
     public required string Id { get; init; }
+    // The source verb is only a deduplication key. Never use it as a registry write target.
+    public string OriginId { get; init; } = "";
     public required string Name { get; init; }
     public Scene Scene { get; init; }
     public Surface Surface { get; init; } = Surface.Classic;

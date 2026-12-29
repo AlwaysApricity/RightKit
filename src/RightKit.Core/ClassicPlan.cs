@@ -28,16 +28,7 @@ public static partial class ClassicMenus
         if (original.Kind is EntryKind.New or EntryKind.OpenWith or EntryKind.SendTo)
             return PlanSpecial(original, updated);
 
-        const string prefix = "classic:";
-        if (original.Kind != EntryKind.Static || !original.Id.StartsWith(prefix, StringComparison.Ordinal))
-            throw new ArgumentException(nameof(original));
-
-        // Never use an editable label, executable or unvalidated HKCR path to choose a write target.
-        string relative = original.Id[prefix.Length..];
-        var parts = relative.Split(@"\shell\", StringSplitOptions.None);
-        if (parts.Length != 2 || !EditableClass(parts[0]) || !IsEditableVerb(parts[1])
-            || !Locations(parts[0]).Contains(original.Scene.ToString())
-            || !SourceMatches(original.Source, relative))
+        if (!StaticRegistration(original, out var relative, out _))
             throw new ArgumentException(nameof(original));
 
         var path = Classes + relative;
@@ -51,12 +42,34 @@ public static partial class ClassicMenus
         return edits;
     }
 
+    // Neither an editable label nor a caller's list of locations determines the write scope.
+    private static bool StaticRegistration(MenuEntry source, out string relative, out string root)
+    {
+        const string prefix = "classic:";
+        relative = root = "";
+        if (source.Kind != EntryKind.Static || source.Surface != Surface.Classic ||
+            !source.Id.StartsWith(prefix, StringComparison.Ordinal)) return false;
+        relative = source.Id[prefix.Length..];
+        var parts = relative.Split(@"\shell\", StringSplitOptions.None);
+        root = parts[0];
+        return parts.Length == 2 && EditableClass(root) && IsEditableVerb(parts[1])
+            && Locations(root).Contains(source.Scene.ToString()) && SourceMatches(source.Source, relative)
+            && (!root.StartsWith(FileAssociations, StringComparison.Ordinal)
+                || root == FileAssociations + NormalizeExtension(source.Extension));
+    }
+
+    public static bool SingleLocation(MenuEntry source) =>
+        source.Locations is [var location] && location == source.Scene.ToString()
+        && StaticRegistration(source, out _, out var root) && Locations(root).Length == 1;
+
     private static bool SourceMatches(string source, string relative) =>
         IgnoreCase.Equals(source, @"HKCU\" + Classes + relative)
         || IgnoreCase.Equals(source, @"HKLM\" + Classes + relative);
 
     public static bool SupportsCustom(Scene scene) =>
         scene is Scene.Desktop or Scene.Background or Scene.Folder or Scene.File or Scene.Extension or Scene.Drive;
+
+    internal static string FileType(string extension) => NormalizeExtension(extension);
 
     /// <summary>
     /// Produce an editable, independent shortcut only when its single-object invocation
@@ -65,31 +78,38 @@ public static partial class ClassicMenus
     public static bool TryCopyCommand(MenuEntry source, out MenuEntry command)
     {
         command = null!;
-        if (source.Kind != EntryKind.Static || source.Surface != Surface.Classic || !SupportsCustom(source.Scene)
+        if (!StaticRegistration(source, out _, out _) || !SupportsCustom(source.Scene)
             || !source.Can(Capability.Hide) || source.Clsid.Length != 0 || source.Command.Length > 32000) return false;
         var match = Regex.Match(source.Command.Trim(), "^\\s*(?:\"([^\"]+)\"|(\\S+))\\s+(.+)$");
         if (!match.Success) return false;
         string program = Environment.ExpandEnvironmentVariables(
             match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value);
         if (!LocalPath(program) || !program.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
-            || IsSystemExecutable(program) || IsTool(program) || !File.Exists(program)) return false;
+            || !File.Exists(program)) return false;
+        program = Path.GetFullPath(program);
+        string executable = Path.GetFileName(program).ToLowerInvariant();
+        if (IsSystemExecutable(program) || IsTool(program) ||
+            executable is "cmd.exe" or "powershell.exe" or "pwsh.exe" or "cscript.exe" or "wscript.exe" or
+                "mshta.exe" or "rundll32.exe" or "regsvr32.exe") return false;
 
         // Only known file/directory placeholders are portable. Do not copy arbitrary
         // command interpreter scripts, expansions, implicit multi-selection or DDE verbs.
         string args = match.Groups[3].Value.Trim();
         if (args.Contains('{') || args.Contains('}')) return false;
-        bool git = Path.GetFileName(program).ToLowerInvariant() is "git-bash.exe" or "git-gui.exe";
+        bool git = executable is "git-bash.exe" or "git-gui.exe";
         if (git) args = Regex.Replace(args, "%[vV]\\.", "%V");
+        if (source.Scene is Scene.Desktop or Scene.Background or Scene.Drive or Scene.Folder)
+            args = Regex.Replace(args, @"%[1lLvV]\\\.(?=""| |$)", "%V");
         args = Regex.Replace(args, "%[1lLvV](?![0-9])", "{path}");
         if (!args.Contains("{path}")) return false;
         if (git && args == "\"--cd={path}\"") args = "--cd={path}";
         string icon = Environment.ExpandEnvironmentVariables(source.Icon).Replace("\"", "");
         var copy = new MenuEntry
         {
-            Id = Guid.NewGuid().ToString("N"), Name = source.Name, Scene = source.Scene,
+            Id = Guid.NewGuid().ToString("N"), OriginId = source.Id, Name = source.Name, Scene = source.Scene,
             Kind = EntryKind.Custom, Surface = Surface.Classic, Extension = source.Extension,
             Caps = Capability.Edit | Capability.Hide | Capability.Rename | Capability.Icon | Capability.Move,
-            Program = Path.GetFullPath(program), Arguments = args,
+            Program = program, Arguments = args,
             Icon = LocalPath(icon) ? icon : program, Locations = [source.Scene.ToString()]
         };
         try

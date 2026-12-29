@@ -5,20 +5,27 @@ namespace RightKit.Tests;
 
 internal static class Program
 {
+    [STAThread]
     private static int Main(string[] args)
     {
-        if (args.Length != 0 && args is not ["--scan"])
+        if (args.Length != 0 && args is not ["--scan"] and not ["--live-test"])
         {
-            Console.Error.WriteLine("Usage: RightKit.Tests [--scan]");
+            Console.Error.WriteLine("Usage: RightKit.Tests [--scan | --live-test]");
             return 2;
         }
         try
         {
+            if (args is ["--live-test"])
+            {
+                Run(nameof(LiveTests), LiveTests.Run);
+                return 0;
+            }
             Run(nameof(TransactionTests), TransactionTests.Run);
             Run(nameof(SendToTests), SendToTests.Run);
             Run(nameof(ModernTests), ModernTests.Run);
             Run(nameof(ClassicTests), ClassicTests.Run);
             Run(nameof(EditorTests), EditorTests.Run);
+            Run(nameof(OrderingTests), OrderingTests.Run);
             if (args.Length != 0)
             {
                 try { Scan(); }

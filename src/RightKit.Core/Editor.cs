@@ -137,21 +137,84 @@ public sealed class Editor
 
     public void Add(MenuEntry item) => Replace(Scope.Of(item), items => items.Add(item), new("Add", item.Name, item.Scene));
 
+    // A command may be present independently on each surface and file type, but
+    // moving or renaming it inside one layout must not make it importable twice.
+    public MenuEntry? Imported(MenuEntry source, Surface destination) =>
+        Current.Layout.Entries(new(source.Scene, destination, source.Extension)).FirstOrDefault(i =>
+            i.OriginId.Length != 0 && StringComparer.OrdinalIgnoreCase.Equals(i.OriginId, source.Id));
+
+    public bool CanImport(MenuEntry source, Surface destination, bool hideOriginals) =>
+        Imported(source, destination) == null &&
+        TryImport(Preview(source), destination, hideOriginals, out _);
+
+    private static bool TryImport(MenuEntry source, Surface destination, bool hideOriginals, out MenuEntry copy)
+    {
+        copy = null!;
+        if (destination is not (Surface.Classic or Surface.RightKit)) return false;
+        if (hideOriginals && (destination != Surface.Classic || source.Hidden ||
+            !ClassicMenus.SingleLocation(source))) return false;
+        return ClassicMenus.TryCopyCommand(source, out copy);
+    }
+
+    private static void HideSource(Dictionary<string, EditPair> changes, MenuEntry source)
+    {
+        var key = Identity(source);
+        var original = changes.TryGetValue(key, out var pending) ? pending.Before : source;
+        var hidden = original with { Hidden = true, Name = source.Name, Icon = source.Icon };
+        if (hidden == original) changes.Remove(key);
+        else changes[key] = new(original, hidden);
+    }
+
+    /// <summary>
+    /// Insert an ordered batch before/after a managed sibling, or append to the group.
+    /// No underlying registration changes until Apply. A failed conversion rejects
+    /// the whole batch; existing copies are kept in place and never hidden implicitly.
+    /// </summary>
+    public IReadOnlyList<MenuEntry> ImportCommands(IReadOnlyList<MenuEntry> sources, Surface destination,
+        bool hideOriginals, string parentId = "", string? targetId = null, bool below = false)
+    {
+        if (sources.Count == 0) return [];
+        var scope = Scope.Of(sources[0]);
+        var target = scope with { Surface = destination };
+        var changes = new Dictionary<string, EditPair>(Current.Changes, StringComparer.OrdinalIgnoreCase);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var copies = new List<MenuEntry>();
+        foreach (var row in sources)
+        {
+            if (Scope.Of(row) != scope) throw new InvalidOperationException("Mixed sources");
+            if (!seen.Add(row.Id) || Imported(row, destination) != null) continue;
+            var source = Preview(row);
+            if (!TryImport(source, destination, hideOriginals, out var copy))
+                throw new InvalidOperationException("Import is not available");
+            copies.Add(copy with { Surface = destination, ParentId = parentId });
+            if (hideOriginals) HideSource(changes, source);
+        }
+        if (copies.Count == 0) return [];
+
+        string action = hideOriginals ? "CopyAndHide" : destination == Surface.Classic ? "CopyClassic" : "Import";
+        Replace(target, items =>
+        {
+            if (parentId != "" && !items.Any(i => i.Id == parentId && i.Kind == EntryKind.Group && !i.Hidden))
+                throw new InvalidOperationException("Invalid group");
+            int index = targetId == null ? items.Count : items.FindIndex(i => i.Id == targetId && i.ParentId == parentId);
+            if (index < 0) throw new InvalidOperationException("Missing");
+            items.InsertRange(index + (below && index < items.Count ? 1 : 0), copies);
+        }, new(action, string.Join(", ", copies.Select(i => i.Name)), scope.Scene), changes);
+        return copies;
+    }
+
     public void CopyAndHide(MenuEntry source, MenuEntry copy)
     {
         // Only a verified, single-location static verb can be replaced. Never
         // implicitly block a whole handler or hide commands in other locations.
-        if (!ClassicMenus.TryCopyCommand(source, out _) || source.Hidden || source.Locations.Length != 1 ||
+        if (!CanImport(source, Surface.Classic, true) ||
             copy.Kind != EntryKind.Custom || copy.Surface != Surface.Classic || Scope.Of(copy) != Scope.Of(source) ||
             !Current.Layout.Items.Any(g => g.Id == copy.ParentId && g.Kind == EntryKind.Group && !g.Hidden &&
                 Scope.Of(g) == Scope.Of(copy))) throw new InvalidOperationException("Replacement is not available");
-        var key = Identity(source);
-        var original = Current.Changes.TryGetValue(key, out var pending) ? pending.Before : source;
-        var changes = new Dictionary<string, EditPair>(Current.Changes, StringComparer.OrdinalIgnoreCase)
-        {
-            [key] = new(original, original with { Hidden = true, Name = source.Name, Icon = source.Icon })
-        };
-        Replace(Scope.Of(copy), list => list.Add(copy), new("CopyAndHide", source.Name, source.Scene), changes);
+        var changes = new Dictionary<string, EditPair>(Current.Changes, StringComparer.OrdinalIgnoreCase);
+        HideSource(changes, Preview(source));
+        Replace(Scope.Of(copy), list => list.Add(copy with { OriginId = source.Id }),
+            new("CopyAndHide", source.Name, source.Scene), changes);
     }
 
     public void Remove(MenuEntry item) => Replace(Scope.Of(item), items =>
@@ -182,6 +245,8 @@ public sealed class Editor
         if (items.Any(i => !i.IsCustom || i.Id.Length == 0 || Scope.Of(i) != scope ||
             (i.ParentId != "" && (i.Kind == EntryKind.Group || !items.Any(p => p.Id == i.ParentId && p.Kind == EntryKind.Group)))))
             throw new InvalidOperationException("Invalid group");
+        if (items.Where(i => i.OriginId.Length != 0).GroupBy(i => i.OriginId, StringComparer.OrdinalIgnoreCase)
+            .Any(g => g.Count() > 1)) throw new InvalidOperationException("Duplicate source");
         var all = Current.Layout.Items.Where(i => Scope.Of(i) != scope).Concat(items).ToList();
         if (all.Select(x => x.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count() != all.Count)
             throw new InvalidOperationException("Duplicate ID");
