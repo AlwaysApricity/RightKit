@@ -58,7 +58,10 @@ public sealed partial class MainWindow
         if (prefs.MinimizeToTray)
             trayControls.Children.Add(Btn("TrayExit", () => ExitManager(), "\uE7E8"));
         trayControls.Children.Add(Toggle("Tray", prefs.MinimizeToTray, SetTrayMode));
-        resident.Children.Add(SettingRow("\uE896", T("Tray"), T("TrayHint"), trayControls));
+        var trayHint = T("TrayHint");
+        if (prefs.MinimizeToTray)
+            trayHint += "\n" + T(tray?.HasShellIcon == true ? "TrayReady" : "TrayRestore");
+        resident.Children.Add(SettingRow("\uE896", T("Tray"), trayHint, trayControls));
         stack.Children.Add(Card(resident, compact ? 15 : 20));
 
         var title = Text(T("Compatibility"), 19, true);

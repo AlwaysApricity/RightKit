@@ -148,14 +148,23 @@ internal sealed class TrayIcon : IDisposable
                 _show();
                 break;
             case TrayInput.Command.Menu:
-                // wParam is not defined for WM_CONTEXTMENU. Use the icon
-                // bounds so keyboard activation works on secondary monitors.
-                var icon = new Identifier { Size = (uint)Marshal.SizeOf<Identifier>(), Window = _hwnd, Id = IconId };
-                if (Shell_NotifyIconGetRect(ref icon, out var bounds) == 0)
+                // Use the icon bounds for keyboard activation on secondary monitors.
+                if (TryGetBounds(out var bounds))
                     ShowMenu(bounds.Right, bounds.Top);
                 else MenuAtCursor();
                 break;
         }
+    }
+
+    // An icon can be in overflow. Distinguish an actual Shell registration
+    // from the user's preference, without changing taskbar visibility.
+    public bool HasShellIcon => _registered && TryGetBounds(out _);
+
+    private bool TryGetBounds(out Rect bounds)
+    {
+        var icon = new Identifier { Size = (uint)Marshal.SizeOf<Identifier>(), Window = _hwnd, Id = IconId };
+        return Shell_NotifyIconGetRect(ref icon, out bounds) >= 0 &&
+            bounds.Right > bounds.Left && bounds.Bottom > bounds.Top;
     }
 
     private void MenuAtCursor()

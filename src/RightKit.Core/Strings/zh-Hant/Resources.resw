@@ -212,4 +212,6 @@
   <data name="TraySystem" xml:space="preserve"><value>系統選單</value></data>
   <data name="TrayDirect" xml:space="preserve"><value>獨立選單</value></data>
   <data name="ClassicShortcut" xml:space="preserve"><value>傳統選單中的 RightKit 項目</value></data>
+  <data name="TrayReady" xml:space="preserve"><value>系統匣圖示已就緒，可在通知區域或隱藏的圖示中找到。</value></data>
+  <data name="TrayRestore" xml:space="preserve"><value>若未看到圖示，再次執行 RightKit 即可還原視窗。</value></data>
 </root>

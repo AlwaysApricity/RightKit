@@ -212,4 +212,6 @@
   <data name="TraySystem" xml:space="preserve"><value>系统菜单</value></data>
   <data name="TrayDirect" xml:space="preserve"><value>独立菜单</value></data>
   <data name="ClassicShortcut" xml:space="preserve"><value>经典菜单中的 RightKit 入口</value></data>
+  <data name="TrayReady" xml:space="preserve"><value>托盘图标已就绪，可在通知区域或隐藏的图标中找到。</value></data>
+  <data name="TrayRestore" xml:space="preserve"><value>若未看到图标，再次运行 RightKit 即可恢复窗口。</value></data>
 </root>

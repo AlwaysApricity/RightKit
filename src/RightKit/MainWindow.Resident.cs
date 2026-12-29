@@ -26,8 +26,11 @@ public sealed partial class MainWindow
             if (closing || restoreRequested) return;
             Alert(T("TrayError"), true);
         }
-        else if (started && prefs.MinimizeToTray && !EnsureTray())
-            Alert(T("TrayError"), true);
+        else if (prefs.MinimizeToTray)
+        {
+            bool ready = EnsureTray();
+            if (!ready && started) Alert(T("TrayError"), true);
+        }
         ShowManager();
     }
 
@@ -92,6 +95,9 @@ public sealed partial class MainWindow
     {
         if (hidden || !prefs.MinimizeToTray ||
             AppWindow.Presenter is not OverlappedPresenter { State: OverlappedPresenterState.Minimized }) return;
+        // A pending confirmation keeps the editor busy and makes direct
+        // requests fall back to Explorer. Keep that prompt accessible.
+        if (busy) { ShowManager(); return; }
         if (EnsureTray()) HideManager();
         else TrayUnavailable();
     }

@@ -68,6 +68,7 @@ public sealed partial class MainWindow : Window
         AppWindow.Closing += (_, args) =>
         {
             if (closing) return;
+            if (busy) { args.Cancel = true; return; }
             if (prefs.MinimizeToTray)
             {
                 args.Cancel = true;
@@ -75,7 +76,7 @@ public sealed partial class MainWindow : Window
                 else DispatcherQueue.TryEnqueue(TrayUnavailable);
                 return;
             }
-            if (!editor.Dirty && !busy) return;
+            if (!editor.Dirty) return;
             args.Cancel = true;
             DispatcherQueue.TryEnqueue(() => ExitManager());
         };

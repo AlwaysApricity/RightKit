@@ -212,4 +212,6 @@
   <data name="TraySystem" xml:space="preserve"><value>System menu</value></data>
   <data name="TrayDirect" xml:space="preserve"><value>Direct menu</value></data>
   <data name="ClassicShortcut" xml:space="preserve"><value>RightKit shortcut in the Classic menu</value></data>
+  <data name="TrayReady" xml:space="preserve"><value>The tray icon is available in the notification area or under hidden icons.</value></data>
+  <data name="TrayRestore" xml:space="preserve"><value>If you cannot find the icon, launch RightKit again to restore the window.</value></data>
 </root>
