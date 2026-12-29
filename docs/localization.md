@@ -9,6 +9,13 @@
 | 界面语言 | 介面語言 | Display language |
 | 跟随系统 | 跟隨系統 | Use system language |
 | 菜单显示方式 | 選單顯示方式 | Menu display mode |
+| 启动与托盘 | 啟動與系統匣 | Startup and tray |
+| 默认使用 RightKit 菜单 | 預設使用 RightKit 選單 | Use RightKit menu by default |
+| 登录时启动 | 登入時啟動 | Start at sign-in |
+| 重启到托盘 | 重新啟動至系統匣 | Restart in tray |
+| 最小化到托盘 | 最小化至系統匣 | Minimize to tray |
+| 打开 RightKit | 開啟 RightKit | Open RightKit |
+| 完全退出 | 完全結束 | Exit RightKit |
 | 保留现有菜单外观 | 保留現有選單外觀 | Keep current menu appearance |
 | 兼容性 | 相容性 | Compatibility |
 | Windows 11 首层菜单 | Windows 11 第一層選單 | Windows 11 top-level menu |
