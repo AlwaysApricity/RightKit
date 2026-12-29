@@ -1,8 +1,8 @@
-# RightKit 0.2.0 · Windows 11 x64
+# RightKit 0.2.0 Preview 1 · Windows 11 x64
 
 [English](#english) · [简体中文](#简体中文) · [繁體中文](#繁體中文) · [日本語](#日本語)
 
-[RightKit on GitHub](https://github.com/AlwaysApricity/RightKit) · GNU Affero General Public License v3.0 only (`AGPL-3.0-only`) · `LICENSE`
+[RightKit on GitHub](https://github.com/AlwaysApricity/RightKit) · [Source / 源码 / 原始碼 / ソース](https://github.com/AlwaysApricity/RightKit/tree/v0.2.0-preview.1) · GNU Affero General Public License v3.0 only (`AGPL-3.0-only`) · `LICENSE`
 
 ## English
 

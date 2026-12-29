@@ -6,20 +6,20 @@
 
 RightKit は C# と WinUI 3 で開発した Windows 用の右クリックメニュー管理ツールです。Git Bash と Git GUI を「開発ツール」にまとめたり、コマンドの名前やアイコンを変えたり、特定の拡張子のときだけアプリを表示したりできます。
 
-**開発プレビュー版 0.2.0** · Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
+**[プレビュー版 v0.2.0-preview.1 をダウンロード](https://github.com/AlwaysApricity/RightKit/releases/tag/v0.2.0-preview.1)** · Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
 
 [ポータブル版ガイド](docs/portable.md) · [アプリ本体](src/RightKit) · [コアライブラリ](src/RightKit.Core) · [テスト](tests/RightKit.Tests)
 
 ## グループを作ってみる
 
-ポータブル版をお持ちの場合は、保存先を決めて `RightKit-win-x64.zip` をすべて展開し、`RightKit.exe` を実行します。下記の手順でソースからビルドすることもできます。
+`RightKit-win-x64.zip` をダウンロードし、SHA-256 ハッシュ値が同じリリースページの `.sha256` ファイルに記載された値と一致することを確認してください。保存先を決めて ZIP ファイルをすべて展開し、`RightKit.exe` を実行します。下記の手順でソースからビルドすることもできます。
 
 現在のアプリの表示言語は英語、簡体字中国語、繁体字中国語です。システムの言語に合わせることもできます。ここでは英語の画面に沿って説明します。
 
 1. **Selected folder → RightKit menu** を選びます。**Organize apps** で既存のコマンドをコピーするか、**Add app** でインストール済みのアプリを選びます。どちらの操作でも元のメニュー項目は残ります。
 2. **New group** をクリックし、「開発ツール」と入力します。コマンドをグループの中央にドロップすると、そのグループに入ります。項目の上半分または下半分にドロップすると順序が変わります。名前を変えるには、コマンドを選んで `F2` を押します。
 3. **Review changes** で名前、順序、変更の影響範囲を確認します。保存するには **Apply changes**、試すだけなら **Discard** を選びます。既定では適用前に確認できます。**Apply immediately** を選ぶと、編集を確定するたびに変更が反映されます。
-4. エクスプローラーで試すには、**Settings → Open on right-click → Enable for session** を選んで、ローカルフォルダーを右クリックします。適用済みのメニューが開きます。元のメニューを開くには **Shift キーを押しながら右クリック** します。**Use system menu** を選ぶか、管理画面を閉じると、このモードは終了します。
+4. エクスプローラーで試すには、**Settings → Open on right-click → Enable for session** を選んで、ローカルフォルダーを右クリックします。適用済みのメニューが開きます。メニューの外をクリックすると自動的に閉じます。例えば、別のファイルをクリックすると、メニューが閉じると同時にそのファイルが選択されます。元のメニューを開くには **Shift キーを押しながら右クリック** します。**Use system menu** を選ぶか、管理画面を閉じると、このモードは終了します。
 
 ![開発ツールをグループ化した編集画面のデザイン案](docs/design/01-editor.png)
 

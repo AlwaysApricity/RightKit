@@ -33,6 +33,32 @@ try {
     }
     Copy-Item -LiteralPath 'docs\portable.md' -Destination (Join-Path $destination 'README.md') -Force
     Copy-Item -LiteralPath 'LICENSE' -Destination (Join-Path $destination 'LICENSE') -Force
+
+    # Include the original notices for the published runtime packs and NuGet
+    # dependencies. Some Windows App SDK binaries are copied by MSBuild targets
+    # and have no separate entry in the published dependency manifest.
+    $assets = Get-Content -LiteralPath 'src\RightKit\obj\project.assets.json' -Raw -Encoding UTF8 | ConvertFrom-Json
+    $deps = Get-Content -LiteralPath (Join-Path $destination 'RightKit.deps.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $packages = $deps.libraries.PSObject.Properties.Name -match '^runtimepack\.Microsoft\.NETCore\.App\.Runtime\.'
+    if (!$packages) { throw 'Missing .NET runtime pack in RightKit.deps.json' }
+    $packages = @($packages -replace '^runtimepack\.', '')
+    $packages += $assets.libraries.PSObject.Properties.Name | Where-Object {
+        $assets.libraries.$_.type -eq 'package' -and ($_ -like 'Microsoft.WindowsAppSDK*' -or $deps.libraries.$_)
+    }
+    foreach ($package in $packages) {
+        $source = $assets.packageFolders.PSObject.Properties.Name | ForEach-Object {
+            Join-Path $_ $package
+        } | Where-Object { Test-Path -LiteralPath $_ -PathType Container } | Select-Object -First 1
+        if (!$source) { throw "Missing restored package $package" }
+        $notices = Get-ChildItem -LiteralPath $source -File | Where-Object {
+            $_.Name -match '^(license|notice|third[- ]?party[- ]?notices?)\.txt$'
+        }
+        if (!$notices) { throw "Missing license files for $package" }
+        $target = Join-Path $destination "ThirdPartyNotices\$package"
+        [void][IO.Directory]::CreateDirectory($target)
+        $notices | Copy-Item -Destination $target -Force
+    }
+
     $stage = Join-Path $Output ("package-" + [guid]::NewGuid().ToString('N') + ".zip")
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [IO.Compression.ZipFile]::CreateFromDirectory($destination, $stage, [IO.Compression.CompressionLevel]::Optimal, $true)

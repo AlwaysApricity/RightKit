@@ -6,18 +6,18 @@
 
 RightKit is a Windows context menu manager built with C# and WinUI 3. Group Git Bash and Git GUI under **Developer tools**, rename a command, change its icon, or add an app for a single file type.
 
-**Development preview 0.2.0** · Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
+**[Download v0.2.0-preview.1](https://github.com/AlwaysApricity/RightKit/releases/tag/v0.2.0-preview.1)** · Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
 
 [Portable guide](docs/portable.md) · [WinUI app](src/RightKit) · [Core library](src/RightKit.Core) · [Tests](tests/RightKit.Tests)
 
 ## Try a group without changing the original menu
 
-If you have a portable build, extract the entire `RightKit-win-x64.zip` archive to a permanent folder and run `RightKit.exe`. You can also build it from source below. The app can follow the system language or use English, Simplified Chinese, or Traditional Chinese.
+Download `RightKit-win-x64.zip` and check its SHA-256 hash against the `.sha256` file on the same release page. If the hashes match, extract the entire archive to a permanent folder and run `RightKit.exe`. You can also build it from source below. The app can follow the system language or use English, Simplified Chinese, or Traditional Chinese.
 
 1. Choose **Selected folder → RightKit menu**. Use **Organize apps** to copy recognized commands or **Add app** to choose an installed program. Both options keep the original entries.
 2. Choose **New group** and name it **Developer tools**. Drag a command onto the center of the group to put it inside. Drop on the upper or lower half of a row to change the order. Select a command and press `F2` to rename it.
 3. Open **Review changes** to check names, order, and affected locations. Choose **Apply changes** to save or **Discard** to abandon the draft. Review is the default. **Apply immediately** writes each confirmed edit.
-4. To try the layout in Explorer, go to **Settings → Open on right-click → Enable for session**. Right-click a local folder to see the applied layout. **Shift + right-click** opens the original menu. Choose **Use system menu** or close the manager to stop direct mode.
+4. To try the layout in Explorer, go to **Settings → Open on right-click → Enable for session**. Right-click a local folder to see the applied layout. Click outside the menu to close it. A single click on another file closes the menu and selects that file. **Shift + right-click** opens the original menu. Choose **Use system menu** or close the manager to stop direct mode.
 
 ![Design mockup of the editor with a Developer tools group](docs/design/01-editor.png)
 
