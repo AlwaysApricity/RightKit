@@ -1,7 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using RightKit.Core;
-using System.Globalization;
 using System.Text.Json;
 using static Microsoft.UI.Xaml.HorizontalAlignment;
 
@@ -229,10 +228,7 @@ public sealed partial class MainWindow
     }
 
     private string HistoryTime(HistoryItem item) =>
-        item.Time.ToLocalTime().ToString("g", CultureInfo.GetCultureInfo(lang.Code switch
-        {
-            "zh-Hans" => "zh-CN", "zh-Hant" => "zh-TW", _ => "en-US"
-        }));
+        item.Time.ToLocalTime().ToString("g", lang.Culture);
 
     private void History()
     {

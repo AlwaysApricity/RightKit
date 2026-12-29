@@ -27,7 +27,7 @@ public sealed partial class MainWindow
         }
         var dialog = new ContentDialog
         {
-            XamlRoot = Root.XamlRoot, RequestedTheme = Root.ActualTheme, CornerRadius = PanelCorners,
+            XamlRoot = Root.XamlRoot, Language = Root.Language, RequestedTheme = Root.ActualTheme, CornerRadius = PanelCorners,
             Title = title, Content = body, PrimaryButtonText = primary, SecondaryButtonText = secondary ?? "",
             CloseButtonText = T("Cancel"), DefaultButton = defaultButton
         };

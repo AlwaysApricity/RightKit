@@ -1,59 +1,101 @@
-# RightKit 三语界面设计
+# RightKit 界面语言
 
-**首版要求**　管理器、RightKit 自有菜单、扩展提示及备份恢复流程支持简体中文、繁體中文和 English。下表是供[界面评审](interaction.md)使用的关键文案样例。
+在「设置 → 界面语言」中选择语言即可生效。首次运行跟随系统。设置中的语言名称始终使用各自的文字，选错语言时也可以识别。菜单布局和语言偏好独立保存。
 
-**评审建议**　语言选项用各自语言书写，首次启动默认「跟随系统」，找不到匹配语言时回退到英文。繁体中文暂用台湾常用术语。默认语言、回退顺序和地区用词均可调整。
+| 菜单中的名称 | 资源标签 | 系统语言示例 | 历史记录日期格式所用区域 |
+| --- | --- | --- | --- |
+| 简体中文 | `zh-Hans` | `zh-CN`、`zh-SG` | `zh-CN` |
+| 繁體中文 | `zh-Hant` | `zh-TW`、`zh-HK`、`zh-MO` | `zh-TW` |
+| English | `en` | `en-US`、`en-GB` | `en-US` |
+| 日本語 | `ja` | `ja-JP` | `ja-JP` |
+| Tiếng Việt | `vi` | `vi-VN` | `vi-VN` |
+| 한국어 | `ko` | `ko-KR` | `ko-KR` |
 
-| 简体中文 | 繁體中文 | English |
-| --- | --- | --- |
-| 界面语言 | 介面語言 | Display language |
-| 跟随系统 | 跟隨系統 | Use system language |
-| 菜单显示方式 | 選單顯示方式 | Menu display mode |
-| 右键菜单来源 | 右鍵選單來源 | Right-click menu source |
-| RightKit 独立布局 | RightKit 獨立配置 | RightKit layout |
-| Windows 11 · 跟随系统 | Windows 11 · 跟隨系統 | Windows 11 · System default |
-| 经典菜单 · 资源管理器 | 傳統選單 · 檔案總管 | Classic · File Explorer |
-| 经典菜单 · 独立宿主 | 傳統選單 · 獨立主機 | Classic · Separate host |
-| 启动与托盘 | 啟動與系統匣 | Startup and tray |
-| 默认使用 RightKit 菜单 | 預設使用 RightKit 選單 | Use RightKit menu by default |
-| 登录时启动 | 登入時啟動 | Start at sign-in |
-| 重启到托盘 | 重新啟動至系統匣 | Restart in tray |
-| 最小化到托盘 | 最小化至系統匣 | Minimize to tray |
-| 打开 RightKit | 開啟 RightKit | Open RightKit |
-| 完全退出 | 完全結束 | Exit RightKit |
-| 保留现有菜单外观 | 保留現有選單外觀 | Keep current menu appearance |
-| 兼容性 | 相容性 | Compatibility |
-| Windows 11 首层菜单 | Windows 11 第一層選單 | Windows 11 top-level menu |
-| 经典菜单 | 傳統選單 | Classic menu |
-| RightKit 菜单 | RightKit 選單 | RightKit menu |
-| 桌面空白处 | 桌面空白處 | Desktop background |
-| 选中文件夹 | 選取的資料夾 | Selected folder |
-| 文件与文件夹混选 | 同時選取檔案與資料夾 | Files and folders selected together |
-| 新建分组 | 新增群組 | New group |
-| 移入分组 | 移至群組 | Move to group |
-| 添加命令 | 新增命令 | Add command |
-| 显示已隐藏项 | 顯示隱藏的項目 | Show hidden items |
-| 整体禁用 | 停用整個擴充功能 | Disable entire extension |
-| 预览后应用 | 預覽後套用 | Preview before applying |
-| 即时生效 | 立即套用 | Apply immediately |
-| 查看更改 | 檢視變更 | Review changes |
-| 放弃更改 | 捨棄變更 | Discard changes |
-| 撤销该次更改 | 復原這次變更 | Undo this change |
-| 重新扫描 | 重新掃描 | Scan again |
+[语言匹配](../src/RightKit.Core/Language.cs)优先采用手动选择。跟随系统时，中文标签中的文字体系优先于地区，其他语言按主语言匹配。未支持的系统语言回退到英语。
 
-## 资源与动态文案
+## 翻译范围
 
-- RightKit 提供导航、操作、对话框、错误提示、读屏名称和历史记录的三语资源。历史记录保存操作类型和原始参数，查看时按当前语言显示。语言设置中的「跟随系统」与外观设置分别翻译。
-- Windows 和第三方提供的名称按来源显示。用户自定义名称、路径、图标位置、程序参数及命令标识保持原值。切换语言不改写系统菜单、StartAllBack 设置、草稿或已应用配置。
-- 「右键菜单来源」决定由谁提供菜单内容，「菜单样式」只调整 RightKit 独立布局的外观。切换来源立即保存，启用「直接右键弹出」后生效。三种语言均区分系统首层、资源管理器自动展开和实验性独立宿主。显示的尺寸是上次检测到的菜单窗口物理宽高，不含额外的采样留白。
-- 每条提示使用完整句子。译者可以调整具名占位符的位置，不把数量与翻译片段拼接。下例中的 `{count}` 表示待应用的更改数。英文在数量为 1 时使用第一句，其余使用第二句。
+- [离线资源](../src/RightKit.Core/Strings)覆盖管理器、弹窗、读屏名称、托盘、独立菜单和备份恢复提示。切换时刷新管理器与托盘，下次弹出独立菜单时使用新语言。
+- 系统和第三方扩展提供的命令名保留原文。用户自定义名称、路径、图标、参数及命令标识保持原值。切换语言不会修改 StartAllBack、草稿或已应用的菜单配置。
+- “右键菜单来源”决定谁提供菜单内容。“菜单样式”仅调整 RightKit 独立布局的外观。资源键 `ProviderExplorerClassic` 与 `ProviderClassic` 分别对应资源管理器和实验性独立宿主。
+- 历史记录保留操作标识和原始参数。界面按当前语言显示操作、当地时间和数量。保留编号占位符 `{0}`、`{1}` 等，可按语序调整位置。英文数量为 1 时使用 `OnePending`，其余使用 `Pending`。命令标记 `{path}`、`{paths}` 必须保留原样。
 
-| 简体中文 | 繁體中文 | English |
-| --- | --- | --- |
-| 有 {count} 项更改待应用。 | 有 {count} 項變更待套用。 | {count} change is pending. <br> {count} changes are pending. |
+## 常用文案对照
 
-## 待验收
+| 资源键 | 简体中文 | 繁體中文 | English |
+| --- | --- | --- | --- |
+| `Settings` | 设置 | 設定 | Settings |
+| `Language` | 界面语言 | 介面語言 | Display language |
+| `Follow` | 跟随系统 | 跟隨系統 | Use system language |
+| `Files` | 文件与多选 | 檔案與多選 | Files and selections |
+| `Mixed` | 文件与文件夹混选 | 同時選取檔案與資料夾 | Files and folders |
+| `Folder` | 选中文件夹 | 選取的資料夾 | Selected folder |
+| `Appearance` | 菜单外观 | 選單外觀 | Appearance |
+| `MenuProvider` | 右键菜单来源 | 右鍵選單來源 | Right-click menu source |
+| `ProviderLayout` | RightKit 独立布局 | RightKit 獨立配置 | RightKit layout |
+| `ProviderExplorer` | Windows 11 · 跟随系统 | Windows 11 · 跟隨系統 | Windows 11 · System default |
+| `ProviderExplorerClassic` | 经典菜单 · 资源管理器 | 傳統選單 · 檔案總管 | Classic · File Explorer |
+| `ProviderClassic` | 经典菜单 · 独立宿主 | 傳統選單 · 獨立主機 | Classic · Separate host |
+| `LookClassic` | Windows 经典 | Windows 經典 | Windows Classic |
+| `DefaultDirect` | 默认使用 RightKit 菜单 | 預設使用 RightKit 選單 | Use RightKit menu by default |
+| `Login` | 登录时启动 | 登入時啟動 | Start at sign-in |
+| `Tray` | 最小化到托盘 | 最小化至系統匣 | Minimize to tray |
+| `TrayOpen` | 打开 RightKit | 開啟 RightKit | Open RightKit |
+| `TrayExit` | 完全退出 | 完全結束 | Exit RightKit |
+| `History` | 历史记录 | 歷程記錄 | History |
+| `ShowHidden` | 显示已隐藏项 | 顯示隱藏的項目 | Show hidden |
+| `NewGroup` | 新建分组 | 新增群組 | New group |
+| `AddCommand` | 添加命令 | 新增命令 | Add command |
+| `ViewOnly` | 只读 | 唯讀 | Read-only |
+| `Block` | 整体禁用 | 停用整個擴充功能 | Disable entire extension |
+| `Staged` | 预览后应用 | 預覽後套用 | Review first |
+| `Instant` | 即时生效 | 立即套用 | Apply immediately |
+| `Discard` | 放弃更改 | 捨棄變更 | Discard |
+| `Apply` | 应用更改 | 套用變更 | Apply changes |
+| `PortableTitle` | 独立菜单备份 | 獨立選單備份 | RightKit menu backup |
+| `OpenEditor` | 打开菜单编辑器 | 開啟選單編輯器 | Open editor |
+| `CopyAddress` | 复制文件地址 | 複製檔案位址 | Copy as path |
+| `OnePending` | 有 {0} 项待应用 | 有 {0} 項待套用 | {0} change pending |
+| `Pending` | 有 {0} 项待应用 | 有 {0} 項待套用 | {0} changes pending |
 
-1. 三种语言逐页检查正常、空白、权限失败和恢复冲突状态。缺译时显示回退文案并记录缺项，不出现空按钮或资源键。数量取 0、1、2、100，核对英文单复数、数字与占位符。
-2. 在 100%、150%、200% 缩放和窄窗口下检查长标签、级联菜单和读屏名称。只用键盘完成移入分组、改名、应用和撤销，验证焦点顺序及快捷键无冲突。
-3. 用含空格、中文和引号的命令参数及自定义分组名往返切换三语。逐项对比原值，确认多选对象数量和顺序不变，界面语言切换不会触发命令。
+| 资源键 | 日本語 | Tiếng Việt | 한국어 |
+| --- | --- | --- | --- |
+| `Settings` | 設定 | Cài đặt | 설정 |
+| `Language` | 表示言語 | Ngôn ngữ hiển thị | 표시 언어 |
+| `Follow` | システムの言語を使用 | Dùng ngôn ngữ hệ thống | 시스템 언어 사용 |
+| `Files` | ファイルと複数選択 | Tệp và vùng chọn | 파일 및 다중 선택 |
+| `Mixed` | ファイルとフォルダー | Tệp và thư mục | 파일과 폴더 함께 선택 |
+| `Folder` | 選択したフォルダー | Thư mục đã chọn | 선택한 폴더 |
+| `Appearance` | メニューの外観 | Giao diện | 메뉴 모양 |
+| `MenuProvider` | 右クリックメニューの種類 | Nguồn menu chuột phải | 오른쪽 클릭 메뉴 출처 |
+| `ProviderLayout` | RightKit レイアウト | Bố cục RightKit | RightKit 레이아웃 |
+| `ProviderExplorer` | Windows 11 · システム既定 | Windows 11 · Theo hệ thống | Windows 11 · 시스템 기본값 |
+| `ProviderExplorerClassic` | クラシック · エクスプローラー | Cổ điển · File Explorer | 클래식 · 파일 탐색기 |
+| `ProviderClassic` | クラシック · 別プロセス | Cổ điển · Tiến trình riêng | 클래식 · 별도 호스트 |
+| `LookClassic` | クラシック | Windows cổ điển | Windows 클래식 |
+| `DefaultDirect` | 既定で RightKit メニューを使う | Mặc định dùng menu RightKit | RightKit 메뉴를 기본값으로 사용 |
+| `Login` | サインイン時に起動 | Khởi động khi đăng nhập | 로그인할 때 시작 |
+| `Tray` | 通知領域に最小化 | Thu nhỏ xuống khay hệ thống | 트레이로 최소화 |
+| `TrayOpen` | RightKit を開く | Mở RightKit | RightKit 열기 |
+| `TrayExit` | RightKit を終了 | Thoát RightKit | RightKit 종료 |
+| `History` | 履歴 | Lịch sử | 변경 기록 |
+| `ShowHidden` | 非表示項目を表示 | Hiện mục ẩn | 숨긴 항목 표시 |
+| `NewGroup` | 新しいグループ | Nhóm mới | 새 그룹 |
+| `AddCommand` | コマンドを追加 | Thêm lệnh | 명령 추가 |
+| `ViewOnly` | 読み取り専用 | Chỉ đọc | 읽기 전용 |
+| `Block` | 拡張機能全体を無効にする | Tắt toàn bộ tiện ích | 확장 기능 전체 끄기 |
+| `Staged` | 確認してから適用 | Xem lại trước | 검토 후 적용 |
+| `Instant` | すぐに適用 | Áp dụng ngay | 즉시 적용 |
+| `Discard` | 破棄 | Bỏ thay đổi | 변경 취소 |
+| `Apply` | 変更を適用 | Áp dụng thay đổi | 변경 내용 적용 |
+| `PortableTitle` | RightKit メニューのバックアップ | Sao lưu menu RightKit | RightKit 메뉴 백업 |
+| `OpenEditor` | エディターを開く | Mở trình chỉnh sửa | 메뉴 편집기 열기 |
+| `CopyAddress` | パスのコピー | Sao chép dưới dạng đường dẫn | 경로로 복사 |
+| `OnePending` | 未適用の変更が {0} 件あります | {0} thay đổi chờ áp dụng | 적용 대기 중인 변경 사항 {0}개 |
+| `Pending` | 未適用の変更が {0} 件あります | {0} thay đổi chờ áp dụng | 적용 대기 중인 변경 사항 {0}개 |
+
+## 回归检查
+
+1. 运行 `dotnet run --project tests/RightKit.Tests -c Release` 检查语言匹配、资源键、空值、格式化占位符、数量 0、1、2、100、语言保存和未应用的草稿。
+2. 参考[实机回归检查](interaction.md#winui-管理器实机回归检查)，在最小窗口和展开布局切换语言，检查长标签、下拉项、日文汉字、越南语声调和韩文音节。另在 100%、150%、200% 缩放下检查键盘操作、读屏名称、权限错误和恢复冲突。
+3. 用包含空格、非拉丁文字和引号的参数及自定义分组名往返切换六种语言，核对对象数量、顺序、路径和命令参数。确认切换过程不会执行命令。

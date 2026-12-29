@@ -89,7 +89,7 @@ public sealed partial class MainWindow
             candidates = results.SelectMany(hit => hit.Entries.Where(Editor.CanBatchVisibility).Take(1)).ToArray();
             batch.IsEnabled = candidates.Length > 0;
             var view = results.Select(SearchRow).ToArray();
-            status.Text = string.Format(T("FindCount"), view.Length, results.Sum(r => r.Entries.Count));
+            status.Text = string.Format(lang.Culture, T("FindCount"), view.Length, results.Sum(r => r.Entries.Count));
             var index = Array.FindIndex(view, row => row.Match.Identity == findSelection);
             details.Children.Clear();
             list.ItemsSource = view;
@@ -127,7 +127,7 @@ public sealed partial class MainWindow
             if (token.IsCancellationRequested) return;
             entries = [.. editor.Current.Layout.Items, .. snapshot.Entries.Select(editor.Preview)];
             if (snapshot.Unavailable.Count > 0)
-                Alert(string.Format(T("FindPartial"), string.Join(", ", snapshot.Unavailable.Select(s =>
+                Alert(string.Format(lang.Culture, T("FindPartial"), lang.JoinList(snapshot.Unavailable.Select(s =>
                     T(s.Surface.ToString()) + " / " + T(s.Scene.ToString())))), true);
             ShowResults();
         }
@@ -146,7 +146,7 @@ public sealed partial class MainWindow
     {
         var entry = match.Entries[0];
         var labels = string.Join(" / ", match.Entries.Select(e => e.Surface).Distinct().Select(s => T(s.ToString())));
-        var where = match.Entries.Count == 1 ? T(entry.Scene.ToString()) : string.Format(T("FindPlaces"), match.Entries.Count);
+        var where = match.Entries.Count == 1 ? T(entry.Scene.ToString()) : string.Format(lang.Culture, T("FindPlaces"), match.Entries.Count);
         var state = entry.Hidden ? T("Hidden") : !entry.IsCustom && entry.Caps == Capability.None ? T("ViewOnly") : "";
         return new(match, entry.Name, $"{labels}  ·  {where}", state);
     }

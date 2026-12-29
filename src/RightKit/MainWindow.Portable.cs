@@ -10,9 +10,16 @@ public sealed partial class MainWindow
 {
     private FrameworkElement PortablePanel()
     {
-        var buttons = Stack(!narrow || lang.Code != "en");
+        // Two icon buttons have 50 DIPs each for padding, glyph, border and gap.
+        var buttonWidth = LabelWidth(T("PortableExport")) + LabelWidth(T("PortableImport")) + 2 * 50 + 8;
+        var buttons = Stack(!narrow || buttonWidth <= SettingsPickerWidth);
         buttons.Children.Add(Btn("PortableExport", () => TransferLayout(false), "\uE74E"));
         buttons.Children.Add(Btn("PortableImport", () => TransferLayout(true), "\uE8E5"));
+        if (buttons.Orientation == Orientation.Vertical)
+        {
+            buttons.Width = SettingsPickerWidth;
+            foreach (Button button in buttons.Children) button.HorizontalAlignment = HorizontalAlignment.Stretch;
+        }
         return SettingRow("\uE8B7", T("PortableTitle"), T("PortableHint"), buttons);
     }
 

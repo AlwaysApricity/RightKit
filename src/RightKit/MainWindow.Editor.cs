@@ -158,7 +158,19 @@ public sealed partial class MainWindow
             VerticalAlignment = VerticalAlignment.Center, MinHeight = 32
         };
         Describe(hidden, T("ShowHidden"));
-        if (compact || FileScene || lang.Code == "en") right.Children.Add(Icon("\uE890"));
+        // The expanded toolbar must also fit at the smallest expanded width.
+        // Use the icon when translated button labels leave too little room.
+        var iconOnly = compact || FileScene;
+        if (!iconOnly)
+        {
+            left.Language = Root.Language;
+            left.Measure(new(double.PositiveInfinity, double.PositiveInfinity));
+            // Include the refresh button, gaps between groups and page margins.
+            double fixedWidth = search.Width + hidden.Width + 34 + 3 * right.Spacing + 12 +
+                Body.Margin.Left + Body.Margin.Right + Workspace.BorderThickness.Left;
+            iconOnly = left.DesiredSize.Width + LabelWidth(T("ShowHidden")) + fixedWidth > ExpandedWidth - NavWidth.Width.Value;
+        }
+        if (iconOnly) right.Children.Add(Icon("\uE890"));
         else right.Children.Add(Text(T("ShowHidden"), 14, false, Muted));
         hidden.Toggled += (_, _) => { showHidden = hidden.IsOn; DrawMenu(); };
         right.Children.Add(hidden);

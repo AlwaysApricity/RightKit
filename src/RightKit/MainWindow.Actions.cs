@@ -130,7 +130,7 @@ public sealed partial class MainWindow
         {
             panel.Children.Add(HistoryNote(T(item.Kind == EntryKind.OpenWith ? "OpenWithWarning" : "Shared"), true));
         }
-        Info("Locations", string.Join("、", item.Locations.Select(T)));
+        Info("Locations", lang.JoinList(item.Locations.Select(T)));
         if (item.Can(Capability.Hide) || item.Can(Capability.Block))
         {
             var key = item.Can(Capability.Block) ? item.Hidden ? "Unblock" : "Block" : item.Hidden ? "Reveal" : "Hide";

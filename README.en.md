@@ -14,7 +14,7 @@ RightKit is a Windows context menu manager built with C# and WinUI 3. Group Git 
 
 ## Try a group without changing the original menu
 
-Preview builds from this branch are unsigned. Download `RightKit-win-x64.zip` and check its SHA-256 hash against the `.sha256` file on the same release page. If the hashes match, extract the entire archive to a permanent folder and run `RightKit.exe`. You can also build it from source below. The app can follow the system language or use English, Simplified Chinese, or Traditional Chinese.
+Preview builds from this branch are unsigned. Download `RightKit-win-x64.zip` and check its SHA-256 hash against the `.sha256` file on the same release page. If the hashes match, extract the entire archive to a permanent folder and run `RightKit.exe`. You can also build it from source below. In **Settings → Display language**, follow Windows or choose Simplified Chinese, Traditional Chinese, English, Japanese, Vietnamese, or Korean. Changes take effect immediately.
 
 1. Choose **Selected folder → RightKit menu**. Use **Organize apps** to copy recognized commands or **Add app** to choose an installed program. Both options keep the original entries.
 2. Choose **New group** and name it **Developer tools**. Drag a command onto the center of the group to put it inside. Drop on the upper or lower half of a row to change the order. Select a command and press `F2` to rename it.
@@ -76,7 +76,7 @@ On Windows x64, install the .NET 10 SDK, Windows SDK, and WinUI 3 build tools. R
 .\build.ps1
 ```
 
-The script restores dependencies, builds Release, runs twelve test suites, and writes a self-contained folder, ZIP, and SHA-256 checksum to `artifacts`. Use `-Offline` with cached dependencies. Add `-Scan` for a read-only count of registrations across 13 local contexts.
+The script restores dependencies, builds Release, runs 13 test suites, and writes a self-contained folder, ZIP, and SHA-256 checksum to `artifacts`. Use `-Offline` with cached dependencies. Add `-Scan` for a read-only count of registrations across 13 local contexts.
 
 The optional integration test `dotnet run --project tests/RightKit.Tests -c Release -- --live-test` creates temporary associations for a random file extension in the current user's registry, checks menu contents through the Windows Shell, and cleans up its test data.
 

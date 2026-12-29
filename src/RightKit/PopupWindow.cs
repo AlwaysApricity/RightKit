@@ -45,6 +45,7 @@ internal sealed class PopupWindow : Window
     {
         _edit = edit;
         _scene = scene;
+        _frame.Language = language.Culture.Name;
         var style = layout.Style;
         _language = language;
         _paths = [.. paths];

@@ -6,7 +6,7 @@
 
 ## English
 
-This preview is unsigned. Extract the entire ZIP to a stable folder and run `RightKit.exe` as your normal user. In **Settings**, choose English, Simplified Chinese, Traditional Chinese, or the system language.
+This preview is unsigned. Extract the entire ZIP to a stable folder and run `RightKit.exe` as your normal user. In **Settings → Display language**, follow Windows or choose Simplified Chinese, Traditional Chinese, English, Japanese, Vietnamese, or Korean.
 
 1. Choose **Selected folder → RightKit menu**. Use **Organize apps** or **Add app**, then drag commands into a group. In **Classic**, making a command sortable can hide its original. Disabling a shared extension affects all its entries.
 2. **Review changes** shows the affected locations before you apply. **Apply immediately** writes each confirmed edit. Use **History** to undo changes. Check for conflicts if a program has updated its entries.
@@ -35,7 +35,7 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 
 ## 简体中文
 
-此预览版未签名。请将 ZIP 完整解压到固定目录，以普通用户身份运行 `RightKit.exe`。在「设置」里可选择跟随系统、简体中文、繁體中文或 English。
+此预览版未签名。请将 ZIP 完整解压到固定目录，以普通用户身份运行 `RightKit.exe`。在「设置 → 界面语言」中可选择跟随系统、简体中文、繁體中文、English、日本語、Tiếng Việt 或 한국어。
 
 1. 选择「选中文件夹」→「RightKit 菜单」，用「整理软件」或「添加软件」加入命令，再拖入分组。在「经典菜单」中转为可排序命令时，原入口可能会隐藏。整体停用共享扩展会影响它的所有入口。
 2. 在「查看更改」里核对影响范围后应用。开启「即时生效」后，每次确认都会写入。可在「历史记录」撤销更改。遇到其他程序修改了相同入口时，请先核对冲突。
@@ -64,7 +64,7 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 
 ## 繁體中文
 
-此預覽版未簽署。請將 ZIP 完整解壓縮至固定資料夾，以一般使用者身分執行 `RightKit.exe`。在「設定」可選擇跟隨系統、繁體中文、简体中文或 English。
+此預覽版未簽署。請將 ZIP 完整解壓縮至固定資料夾，以一般使用者身分執行 `RightKit.exe`。在「設定 → 介面語言」可選擇跟隨系統、简体中文、繁體中文、English、日本語、Tiếng Việt 或 한국어。
 
 1. 選擇「選取的資料夾」→「RightKit 選單」，用「整理軟體」或「新增軟體」加入命令，再拖曳至群組。在「傳統選單」中轉為可排序的命令時，原項目可能會隱藏。停用整個共用擴充功能會影響它的所有項目。
 2. 在「檢視變更」中確認影響範圍後套用。啟用「立即套用」後，每次確認都會寫入。可在「歷程記錄」復原變更。若其他程式修改了相同項目，請先確認衝突內容。
@@ -93,29 +93,32 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 
 ## 日本語
 
-このプレビュー版は未署名です。ZIP をすべて展開し、フォルダーの保存場所を決めてから、通常のユーザー権限で `RightKit.exe` を実行します。表示言語は英語、簡体字中国語、繁体字中国語です。以下は英語の画面に沿った手順です。
+このプレビュー版は未署名です。ZIP をすべて展開し、フォルダーの保存場所を決めてから、通常のユーザー権限で `RightKit.exe` を実行します。
 
-1. **Selected folder → RightKit menu** を選び、**Organize apps** または **Add app** でコマンドを追加してグループにドラッグします。**Classic** では、コマンドを並べ替え可能にすると元の項目が非表示になる場合があります。共有の拡張機能を無効にすると、そのすべての項目に影響します。
-2. **Review changes** で影響範囲を確認してから適用します。**Apply immediately** を有効にすると、編集を確定するたびに反映されます。変更は **History** から元に戻せます。ほかのプログラムが同じ項目を変更した場合は、競合の内容を確認してください。
+このブランチでは日本語、簡体字中国語、繁体字中国語、英語、ベトナム語、韓国語の 6 言語に対応しています。**設定 → 言語とバックアップ → 表示言語** で **日本語** を選べます。**システムの言語を使用** を選ぶと Windows の表示言語に合わせ、未対応の言語では英語で表示します。旧版では選べる言語が異なる場合があります。
+
+1. **選択したフォルダー → RightKit メニュー** を選び、**アプリの整理** または **アプリを追加** でコマンドを追加してグループにドラッグします。**クラシック** では、コマンドを並べ替え可能にすると元の項目が非表示になる場合があります。共有の拡張機能を無効にすると、そのすべての項目に影響します。
+2. **変更を確認** で影響範囲を確認し、**変更を適用** を選びます。**すぐに適用** を有効にすると、編集を確定するたびに反映されます。変更は **履歴** から元に戻せます。ほかのプログラムが同じ項目を変更した場合は、競合の内容を確認してください。
 3. 既定では Windows または StartAllBack のメニューが開きます。**Shift キーを押しながら右クリック** すると元のメニューを開けます。
 4. 信頼できるプログラムだけを指定してください。独自メニューでは `{path}` で単一の項目または現在のディレクトリを、`{paths}` で選択項目すべてを渡します。ファイルやフォルダーを `RightKit.exe` にドロップすることもできます。
 
 **右クリックメニューの種類と外観を選ぶ**
 
-**Appearance → Right-click menu source** での選択はすぐに保存されます。**Open on right-click** を有効にすると、選んだメニューが開きます。
+**メニューの外観 → 右クリックメニューの種類** での選択はすぐに保存されます。**右クリックで開く** を有効にすると、選んだメニューが開きます。
 
-- **RightKit layout** は適用済みのコマンドとグループを表示します。スタイルを選べるのはこのモードだけです。Windows の外観を模した **Windows 11** と **Windows Classic** のほか、**Custom** で個別に調整できます。どのスタイルも **System**（システムに合わせる）、**Light**、**Dark** に対応します。
-- **File Explorer menu** はエクスプローラーのメニューと動的なサブメニューを表示します。Windows 11 標準の最上位メニューが開くかどうかは、Windows と StartAllBack の設定によります。
-- **Classic Windows menu**（試験機能）は別プロセスで Windows Shell と `IContextMenu2/3` を使い、従来のメニューと動的なサブメニューを表示します。ローカルのファイル、フォルダー、ドライブの単独選択のほか、同じフォルダー内の複数ファイルやファイルとフォルダーの混在選択に対応します。それ以外は元のメニューに戻ります。項目や外観はエクスプローラーと異なる場合があります。
+- **RightKit レイアウト** は適用済みのコマンドとグループを表示します。スタイルを選べるのはこのモードだけです。Windows の外観を模した **Windows 11** と **クラシック** のほか、**カスタム** で個別に調整できます。どのスタイルも **システム**、**ライト**、**ダーク** に対応します。
+- **Windows 11 · システム既定** はエクスプローラーのメニューと動的なサブメニューを表示します。Windows 11 標準の最上位メニューが開くかどうかは、Windows と StartAllBack の設定によります。
+- **クラシック · エクスプローラー** はエクスプローラーのクラシックメニューを開きます。Windows 11 の最上位メニューが先に開く場合は「その他のオプションを確認」の自動展開を試みます。
+- **クラシック · 別プロセス**（試験機能）は、そのウィンドウで最近確認できたクラシックメニューを優先します。それ以外では、別プロセスで Windows Shell と `IContextMenu2/3` を使い、従来のメニューと動的なサブメニューを表示します。ローカルのファイル、フォルダー、ドライブの単独選択のほか、同じフォルダー内の複数ファイルやファイルとフォルダーの混在選択に対応します。それ以外は元のメニューに戻ります。項目や外観はエクスプローラーと異なる場合があります。
 
-既定ではスタイルの変更をプレビューしてから **Apply changes** で反映します。**Custom** に戻すと角の丸み、間隔、アクセントカラー、透明度が復元されます。スタイルを変更しても Windows コマンドの自動取り込みや StartAllBack の設定変更は行いません。
+既定ではスタイルの変更をプレビューしてから **変更を適用** で反映します。**カスタム** に戻すと角の丸み、間隔、アクセントカラー、透明度が復元されます。スタイルを変更しても Windows コマンドの自動取り込みや StartAllBack の設定変更は行いません。
 
 **サインイン時から選んだメニューを使う**
 
-サインイン後に選んだメニューを使うには、**Settings** で **Use RightKit menu by default** と **Start at sign-in** をオンにします。
+サインイン後に選んだメニューを使うには、**設定** で **既定で RightKit メニューを使う** と **サインイン時に起動** をオンにします。
 
-- **Use RightKit menu by default** で選択したメニューがすぐに有効になり、次回以降も反映されます。**Enable for session** と **Use system menu** では一時的に切り替えられます。
-- **Start at sign-in** をオンにすると、現在のユーザーのサインイン時にメイン画面を表示せずに RightKit が起動します。
-- **Minimize to tray** をオンにすると、画面を最小化しても閉じても通知領域に常駐します。アイコンをクリックするか `RightKit.exe` を再実行すると、メイン画面が開きます。アイコンの右クリックでメニューの一時的な切り替えやアプリの終了ができます。
+- **既定で RightKit メニューを使う** で選択したメニューがすぐに有効になり、次回以降も反映されます。**今回のみ有効** と **システムメニューに戻す** では一時的に切り替えられます。
+- **サインイン時に起動** をオンにすると、現在のユーザーのサインイン時にメイン画面を表示せずに RightKit が起動します。
+- **通知領域に最小化** をオンにすると、画面を最小化しても閉じても通知領域に常駐します。アイコンをクリックするか `RightKit.exe` を再実行すると、メイン画面が開きます。アイコンの右クリックでメニューの一時的な切り替えやアプリの終了ができます。
 
-移動や削除の前に、**Start at sign-in** をオフにします。従来のメニューに追加した RightKit のショートカットがあれば **Settings** で削除し、変更を適用します。その後、RightKit を終了してください。復元のため、`%LOCALAPPDATA%\RightKit` と `SendTo` と同じ階層の `RightKit.SendTo.Backup` を残してください。「送る」で対応するショートカットを非表示にすると、ショートカットだけが移動します。
+移動や削除の前に、**サインイン時に起動** をオフにします。従来のメニューに追加した RightKit のショートカットがあれば **設定** で削除し、変更を適用します。その後、RightKit を終了してください。復元のため、`%LOCALAPPDATA%\RightKit` と `SendTo` と同じ階層の `RightKit.SendTo.Backup` を残してください。「送る」で対応するショートカットを非表示にすると、ショートカットだけが移動します。

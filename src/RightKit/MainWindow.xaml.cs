@@ -46,6 +46,7 @@ public sealed partial class MainWindow : Window
         store.Recover();
         editor = new(store);
         InitializeComponent();
+        Root.Language = lang.Culture.Name;
         Workspace.CornerRadius = new(PanelCorners.TopLeft, 0, 0, 0);
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleArea);
@@ -124,12 +125,13 @@ public sealed partial class MainWindow : Window
         Root.KeyboardAccelerators.Add(k);
     }
 
+    private const double ExpandedWidth = 1130;
+
     private bool Resize()
     {
         bool was = compact, old = narrow;
-        compact = Root.ActualWidth < 1130 || Root.ActualHeight < 675;
+        compact = Root.ActualWidth < ExpandedWidth || Root.ActualHeight < 675;
         narrow = Root.ActualWidth < 1030;
-        NavWidth.Width = new(compact ? 65 : lang.Code == "en" ? 227 : 202);
         // Fit all locations above the pinned tools at the minimum window
         // height. Keep each button's hit area and the scroll fallback intact.
         Nav.Spacing = Utilities.Spacing = Root.ActualHeight < (compact ? 600 : 730) ? 2 : 4;
@@ -177,7 +179,14 @@ public sealed partial class MainWindow : Window
         dropTargets.Clear();
         dragHint = null;
         mainScroll = null;
-        optionsOffset = next == screen ? optionsViewer?.VerticalOffset ?? 0 : 0;
+        optionsOffset = 0;
+        if (next == screen && optionsViewer is { VerticalOffset: > 0 } viewer)
+        {
+            // Translated hints can reflow. Preserve the bottom edge when the
+            // user is there, otherwise restore the previous absolute position.
+            optionsOffset = viewer.ScrollableHeight - viewer.VerticalOffset < 1
+                ? double.PositiveInfinity : viewer.VerticalOffset;
+        }
         optionsViewer = null;
         screen = next;
         generation++;
@@ -313,6 +322,10 @@ public sealed partial class MainWindow : Window
         Link("Appearance", "\uE790");
         Link("History", "\uE81C");
         Link("Settings", "\uE713");
+        // Reserve space for the icon, gutter and insets. Include the selected
+        // font weight so switching pages never changes the rail width.
+        NavWidth.Width = new(compact ? 65 : Math.Clamp(
+            Math.Ceiling(sidebarSelection.Keys.Max(key => LabelWidth(T(key), bold: true))) + 72, 202, 252));
     }
 
     private void ResetSelection() { selected = opened = null; filter = ""; }

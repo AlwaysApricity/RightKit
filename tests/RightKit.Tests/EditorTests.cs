@@ -1,4 +1,5 @@
 using RightKit.Core;
+using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -73,17 +74,40 @@ internal static class EditorTests
     {
         var english = new Language("en");
         Check(english.Code == "en" && english.Strings.Count > 0, "English resource set");
-        Check(Language.Tags.ToHashSet().SetEquals(["zh-Hans", "zh-Hant", "en"]), "supported locales");
+        var locales = new (string Tag, string Label, string Region)[]
+        {
+            ("zh-Hans", "简体中文", "zh-CN"), ("zh-Hant", "繁體中文", "zh-TW"), ("en", "English", "en-US"),
+            ("ja", "日本語", "ja-JP"), ("vi", "Tiếng Việt", "vi-VN"), ("ko", "한국어", "ko-KR")
+        };
+        Check(Language.Tags.SequenceEqual(locales.Select(l => l.Tag)), "settings locale order");
+        var original = CultureInfo.CurrentUICulture;
+        try
+        {
+            foreach (var (tag, label, region) in locales)
+            {
+                CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(region);
+                var system = new Language("");
+                Check(system.Preference == "" && system.Code == tag && system.Culture.Name == region, "follow " + region);
+                Check(Language.NativeName(tag) == label, tag + " picker label");
+                Check(new Language(region.ToUpperInvariant().Replace('-', '_')).Preference == tag, "normalize " + region);
+                Check(new Language("ja").Code == "ja", "explicit language overrides " + region);
+            }
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("de-DE");
+            Check(new Language("").Code == "en", "unsupported system locale");
+        }
+        finally { CultureInfo.CurrentUICulture = original; }
         var required = RequiredKeys();
         Check(Language.Resolve("en-US") == "en" && Language.Resolve("de-DE") == "en", "fallback");
         Check(Language.Resolve("zh-CN") == "zh-Hans" && Language.Resolve("zh-Hans-HK") == "zh-Hans", "simplified");
         foreach (var region in new[] { "zh-Hant", "zh-TW", "zh-HK", "zh-MO" })
             Check(Language.Resolve(region) == "zh-Hant", "traditional " + region);
         Check(english.Count(1) != english.Count(2).Replace("2", "1"), "singular vs plural");
-        foreach (string tag in new[] { "en", "zh-Hans", "zh-Hant" })
+        foreach (string tag in Language.Tags)
         {
             var language = new Language(tag);
             Check(language.Code == tag, tag + " explicit preference");
+            var separator = tag is "en" or "vi" or "ko" ? ", " : "、";
+            Check(language.JoinList(["A", "B"]) == $"A{separator}B", tag + " location list punctuation");
             // Check the dictionary itself: the indexer intentionally falls back to English or the key.
             var missing = required.Except(language.Strings.Keys).Order(StringComparer.Ordinal).ToList();
             Check(missing.Count == 0, tag + " missing keys: " + string.Join(", ", missing));
@@ -95,6 +119,8 @@ internal static class EditorTests
             {
                 Check(!string.IsNullOrWhiteSpace(value), tag + " empty " + key);
                 Check(Tokens(value).SequenceEqual(Tokens(english[key])), tag + " token mismatch in " + key);
+                if (value.Contains("{0}"))
+                    _ = string.Format(language.Culture, value, 1, 2, 3, 4);
             }
             foreach (var (key, token) in new[] { ("Pending", "{0}"), ("OnePending", "{0}"),
                 ("PathHint", "{path}"), ("PathsHint", "{paths}") })
@@ -197,7 +223,7 @@ internal static class EditorTests
         // Re-render the same unsaved names, captions and review steps in each locale.
         string before = JsonSerializer.Serialize(editor.Current);
         var captions = new HashSet<string>();
-        foreach (string tag in new[] { "zh-Hans", "zh-Hant", "en", "zh-Hans" })
+        foreach (string tag in Language.Tags.Append("zh-Hans"))
         {
             var language = new Language(tag);
             var draft = editor.Current;
@@ -210,7 +236,7 @@ internal static class EditorTests
             Check(JsonSerializer.Serialize(editor.Current) == before && editor.Dirty &&
                 draft.Writes.Count == 0 && store.ReadLayout() == "", tag + " draft stays private");
         }
-        Check(captions.Count == 3, "folder caption changes in all three languages");
+        Check(captions.Count == Language.Tags.Length, "localized folder captions");
         editor.Undo();
         Check(editor.Current.Layout.Entries(Scope.Of(markdown)).Single() == markdown, "undo after locale changes");
         editor.Redo();

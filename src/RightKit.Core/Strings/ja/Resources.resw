@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="Desktop" xml:space="preserve"><value>デスクトップの背景</value></data>
+  <data name="Background" xml:space="preserve"><value>フォルダーの背景</value></data>
+  <data name="Folder" xml:space="preserve"><value>選択したフォルダー</value></data>
+  <data name="File" xml:space="preserve"><value>すべてのファイル</value></data>
+  <data name="Files" xml:space="preserve"><value>ファイルと複数選択</value></data>
+  <data name="Extension" xml:space="preserve"><value>拡張子を指定</value></data>
+  <data name="Drive" xml:space="preserve"><value>ドライブ</value></data>
+  <data name="Computer" xml:space="preserve"><value>PC</value></data>
+  <data name="RecycleBin" xml:space="preserve"><value>ごみ箱</value></data>
+  <data name="Multi" xml:space="preserve"><value>複数のファイル</value></data>
+  <data name="Mixed" xml:space="preserve"><value>ファイルとフォルダー</value></data>
+  <data name="New" xml:space="preserve"><value>新規作成</value></data>
+  <data name="SendTo" xml:space="preserve"><value>送る</value></data>
+  <data name="OpenWith" xml:space="preserve"><value>プログラムから開く</value></data>
+  <data name="Scenes" xml:space="preserve"><value>右クリックする場所</value></data>
+  <data name="Submenus" xml:space="preserve"><value>サブメニュー</value></data>
+  <data name="Appearance" xml:space="preserve"><value>メニューの外観</value></data>
+  <data name="History" xml:space="preserve"><value>履歴</value></data>
+  <data name="Settings" xml:space="preserve"><value>設定</value></data>
+  <data name="Classic" xml:space="preserve"><value>クラシック</value></data>
+  <data name="Modern" xml:space="preserve"><value>Win 11 最上位</value></data>
+  <data name="ModernUnsupported" xml:space="preserve"><value>この場所では Windows 11 の最上位メニューを編集できません。</value></data>
+  <data name="Selected" xml:space="preserve"><value>選択済み</value></data>
+  <data name="RightKit" xml:space="preserve"><value>RightKit メニュー</value></data>
+  <data name="AddCommand" xml:space="preserve"><value>コマンドを追加</value></data>
+  <data name="NewGroup" xml:space="preserve"><value>新しいグループ</value></data>
+  <data name="Separator" xml:space="preserve"><value>区切り線</value></data>
+  <data name="ShowHidden" xml:space="preserve"><value>非表示項目を表示</value></data>
+  <data name="Refresh" xml:space="preserve"><value>再スキャン</value></data>
+  <data name="Undo" xml:space="preserve"><value>元に戻す</value></data>
+  <data name="Redo" xml:space="preserve"><value>やり直す</value></data>
+  <data name="Search" xml:space="preserve"><value>コマンドを検索</value></data>
+  <data name="SearchShort" xml:space="preserve"><value>検索</value></data>
+  <data name="Preview" xml:space="preserve"><value>構成のプレビュー</value></data>
+  <data name="ApplyMode" xml:space="preserve"><value>適用方法</value></data>
+  <data name="Staged" xml:space="preserve"><value>確認してから適用</value></data>
+  <data name="Instant" xml:space="preserve"><value>すぐに適用</value></data>
+  <data name="Pending" xml:space="preserve"><value>未適用の変更が {0} 件あります</value></data>
+  <data name="OnePending" xml:space="preserve"><value>未適用の変更が {0} 件あります</value></data>
+  <data name="Clean" xml:space="preserve"><value>未適用の変更はありません</value></data>
+  <data name="Discard" xml:space="preserve"><value>破棄</value></data>
+  <data name="Review" xml:space="preserve"><value>変更を確認</value></data>
+  <data name="Apply" xml:space="preserve"><value>変更を適用</value></data>
+  <data name="Close" xml:space="preserve"><value>閉じる</value></data>
+  <data name="Cancel" xml:space="preserve"><value>キャンセル</value></data>
+  <data name="Save" xml:space="preserve"><value>保存</value></data>
+  <data name="Back" xml:space="preserve"><value>編集に戻る</value></data>
+  <data name="Hidden" xml:space="preserve"><value>非表示</value></data>
+  <data name="Reveal" xml:space="preserve"><value>表示</value></data>
+  <data name="Hide" xml:space="preserve"><value>非表示にする</value></data>
+  <data name="Block" xml:space="preserve"><value>拡張機能全体を無効にする</value></data>
+  <data name="Unblock" xml:space="preserve"><value>拡張機能全体を有効にする</value></data>
+  <data name="Shared" xml:space="preserve"><value>同じ拡張機能のすべてのコマンドが対象です。他の場所のメニューにも影響する場合があります。</value></data>
+  <data name="OpenWithWarning" xml:space="preserve"><value>すべてのファイル形式でこのアプリの候補表示が変わります。既定のアプリは変わりません。</value></data>
+  <data name="Locations" xml:space="preserve"><value>確認済みの対象範囲</value></data>
+  <data name="Locked" xml:space="preserve"><value>メニューの動作を維持するため、この項目は読み取り専用です。</value></data>
+  <data name="Properties" xml:space="preserve"><value>プロパティ</value></data>
+  <data name="Name" xml:space="preserve"><value>表示名</value></data>
+  <data name="Icon" xml:space="preserve"><value>アイコンのパス</value></data>
+  <data name="Source" xml:space="preserve"><value>登録元</value></data>
+  <data name="Program" xml:space="preserve"><value>プログラム</value></data>
+  <data name="Arguments" xml:space="preserve"><value>引数</value></data>
+  <data name="PathHint" xml:space="preserve"><value>選択した項目または現在のフォルダーを渡すには {path} を使います。パスは自動的に引用符で囲まれます。</value></data>
+  <data name="PathsHint" xml:space="preserve"><value>選択したすべての項目を渡すには {paths} を使います。</value></data>
+  <data name="Choose" xml:space="preserve"><value>参照</value></data>
+  <data name="Move" xml:space="preserve"><value>移動</value></data>
+  <data name="Up" xml:space="preserve"><value>上へ移動</value></data>
+  <data name="Down" xml:space="preserve"><value>下へ移動</value></data>
+  <data name="Parent" xml:space="preserve"><value>所属グループ</value></data>
+  <data name="TopLevel" xml:space="preserve"><value>最上位</value></data>
+  <data name="Remove" xml:space="preserve"><value>削除</value></data>
+  <data name="Rename" xml:space="preserve"><value>名前の変更</value></data>
+  <data name="Edit" xml:space="preserve"><value>編集</value></data>
+  <data name="Add" xml:space="preserve"><value>追加</value></data>
+  <data name="Import" xml:space="preserve"><value>RightKit メニューにコピー</value></data>
+  <data name="CopyHint" xml:space="preserve"><value>並べ替え可能なコピーを作成します。プログラムと引数を確認してください。元の項目はそのまま残ります。</value></data>
+  <data name="DragHint" xml:space="preserve"><value>コマンドをドラッグして並べ替えやグループ化</value></data>
+  <data name="NoItems" xml:space="preserve"><value>該当する登録項目はありません</value></data>
+  <data name="NoItemsHint" xml:space="preserve"><value>認識できた登録項目のみを表示します。システムの組み込みコマンドや動的なコマンドは表示されない場合があります。</value></data>
+  <data name="PrivateEmpty" xml:space="preserve"><value>メニューを作成しましょう</value></data>
+  <data name="PrivateHint" xml:space="preserve"><value>コマンドやグループを追加するか、クラシックメニューからコマンドをコピーしてください。</value></data>
+  <data name="BadInput" xml:space="preserve"><value>名前を入力し、この PC 上の .exe ファイルを選んで、引数を確認してください。</value></data>
+  <data name="BadExtension" xml:space="preserve"><value>有効な拡張子（.md など）を入力してください。</value></data>
+  <data name="ChangeList" xml:space="preserve"><value>未適用の変更</value></data>
+  <data name="Safety" xml:space="preserve"><value>適用前に自動でバックアップを作成します。適用後は履歴からまとめて元に戻せます。</value></data>
+  <data name="Writes" xml:space="preserve"><value>現在のユーザーのレジストリ変更</value></data>
+  <data name="Applied" xml:space="preserve"><value>保存しました。一部のメニューはエクスプローラーの更新後に反映されます。</value></data>
+  <data name="LocalOnly" xml:space="preserve"><value>レイアウトはこの PC にのみ保存されます。設定からクラシックメニューにショートカットを追加できます。</value></data>
+  <data name="DraftPrompt" xml:space="preserve"><value>先に未適用の変更を適用するか破棄してください。</value></data>
+  <data name="Error" xml:space="preserve"><value>操作に失敗しました。入力内容やアクセス許可を確認してください。</value></data>
+  <data name="Conflict" xml:space="preserve"><value>状態が変わったか、操作が制限されています。再スキャンして内容を確認してから、もう一度お試しください。</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>保存済みのデータを読み取れないため、書き込みを無効にしました。</value></data>
+  <data name="Records" xml:space="preserve"><value>適用した変更</value></data>
+  <data name="Restore" xml:space="preserve"><value>この変更を元に戻す</value></data>
+  <data name="RestoreAll" xml:space="preserve"><value>すべての変更を元に戻す</value></data>
+  <data name="RestoreHint" xml:space="preserve"><value>新しい変更から順に元に戻します。競合があれば停止し、他のアプリによる変更は上書きしません。</value></data>
+  <data name="Undone" xml:space="preserve"><value>取り消し済み</value></data>
+  <data name="EmptyHistory" xml:space="preserve"><value>適用した変更はまだありません</value></data>
+  <data name="Language" xml:space="preserve"><value>表示言語</value></data>
+  <data name="Follow" xml:space="preserve"><value>システムの言語を使用</value></data>
+  <data name="LanguageHint" xml:space="preserve"><value>RightKit の表示言語だけを変更します。ユーザーが付けた名前や他社のコマンド名はそのまま表示します。</value></data>
+  <data name="Compatibility" xml:space="preserve"><value>メニューの互換性</value></data>
+  <data name="Keep" xml:space="preserve"><value>現在のメニューの外観を維持</value></data>
+  <data name="Coexist" xml:space="preserve"><value>メニューの外観と開き方を維持します。RightKit は右クリックを横取りせず、他のメニューツールの設定も変更しません。</value></data>
+  <data name="Detected" xml:space="preserve"><value>インストールを検出しました。実際の表示はエクスプローラーによって決まります。</value></data>
+  <data name="NoTools" xml:space="preserve"><value>既知のメニューカスタマイズツールは見つかりませんでした</value></data>
+  <data name="EnableLauncher" xml:space="preserve"><value>RightKit のショートカットを追加</value></data>
+  <data name="DisableLauncher" xml:space="preserve"><value>RightKit のショートカットを削除</value></data>
+  <data name="LauncherHint" xml:space="preserve"><value>必要に応じてクラシックメニューから RightKit メニューを開けます。ファイル、フォルダー、ドライブの単独選択とフォルダーの背景が対象です。アプリを移動する前にショートカットを削除してください。</value></data>
+  <data name="Style" xml:space="preserve"><value>メニューのスタイル</value></data>
+  <data name="MenuLook" xml:space="preserve"><value>メニューのスタイル</value></data>
+  <data name="LookWindows11" xml:space="preserve"><value>Windows 11</value></data>
+  <data name="LookClassic" xml:space="preserve"><value>クラシック</value></data>
+  <data name="LookCustom" xml:space="preserve"><value>カスタム</value></data>
+  <data name="LookHint" xml:space="preserve"><value>プリセットで変わるのは RightKit メニューの外観だけです。「カスタム」に戻すと、以前の設定を引き続き調整できます。</value></data>
+  <data name="Theme" xml:space="preserve"><value>テーマ</value></data>
+  <data name="Light" xml:space="preserve"><value>ライト</value></data>
+  <data name="Dark" xml:space="preserve"><value>ダーク</value></data>
+  <data name="Accent" xml:space="preserve"><value>アクセント カラー</value></data>
+  <data name="Radius" xml:space="preserve"><value>角の丸み</value></data>
+  <data name="Gap" xml:space="preserve"><value>項目の間隔</value></data>
+  <data name="Transparency" xml:space="preserve"><value>背景の透明度</value></data>
+  <data name="Reset" xml:space="preserve"><value>スタイルをリセット</value></data>
+  <data name="StyleHint" xml:space="preserve"><value>RightKit メニューのみに適用されます。Windows と StartAllBack の外観は変わりません。</value></data>
+  <data name="OnlyPreview" xml:space="preserve"><value>この場所ではプレビューのみ可能です</value></data>
+  <data name="Registered" xml:space="preserve"><value>登録項目</value></data>
+  <data name="Custom" xml:space="preserve"><value>カスタム コマンド</value></data>
+  <data name="Group" xml:space="preserve"><value>グループ</value></data>
+  <data name="Static" xml:space="preserve"><value>静的コマンド</value></data>
+  <data name="Handler" xml:space="preserve"><value>クラシック拡張機能</value></data>
+  <data name="Packaged" xml:space="preserve"><value>パッケージ拡張機能</value></data>
+  <data name="ChooseFile" xml:space="preserve"><value>ファイルを選択</value></data>
+  <data name="Menu" xml:space="preserve"><value>メニュー</value></data>
+  <data name="Mode" xml:space="preserve"><value>メニューの表示方法</value></data>
+  <data name="OpenEditor" xml:space="preserve"><value>エディターを開く</value></data>
+  <data name="Disabled" xml:space="preserve"><value>オフ</value></data>
+  <data name="Enabled" xml:space="preserve"><value>オン</value></data>
+  <data name="EmptyGroup" xml:space="preserve"><value>コマンドをドロップまたは追加</value></data>
+  <data name="Working" xml:space="preserve"><value>メニューを読み込んでいます…</value></data>
+  <data name="BeforeValue" xml:space="preserve"><value>変更前</value></data>
+  <data name="AfterValue" xml:space="preserve"><value>適用後</value></data>
+  <data name="CurrentValue" xml:space="preserve"><value>現在の状態</value></data>
+  <data name="NotPresent" xml:space="preserve"><value>なし</value></data>
+  <data name="CopyClassic" xml:space="preserve"><value>クラシックメニューのグループにコピー</value></data>
+  <data name="CustomHint" xml:space="preserve"><value>自分で追加したコマンドを並べ替えたりグループ化したりできます。共有項目の変更は複数の場所に影響します。</value></data>
+  <data name="ChooseTarget" xml:space="preserve"><value>追加先</value></data>
+  <data name="NoGroup" xml:space="preserve"><value>グループなし</value></data>
+  <data name="Drop" xml:space="preserve"><value>ここにドロップしてグループから外す</value></data>
+  <data name="FileType" xml:space="preserve"><value>ファイルの種類</value></data>
+  <data name="Select" xml:space="preserve"><value>選択</value></data>
+  <data name="Reload" xml:space="preserve"><value>読み込む</value></data>
+  <data name="Empty" xml:space="preserve"><value>コマンドが選択されていません</value></data>
+  <data name="Details" xml:space="preserve"><value>詳細</value></data>
+  <data name="ControlAll" xml:space="preserve"><value>対象となるすべてのファイル形式</value></data>
+  <data name="PathError" xml:space="preserve"><value>プログラムが見つからないか、引数が現在の選択内容に対応していません。</value></data>
+  <data name="SampleMenu" xml:space="preserve"><value>メニューの例</value></data>
+  <data name="DevTools" xml:space="preserve"><value>開発ツール</value></data>
+  <data name="Open" xml:space="preserve"><value>開く</value></data>
+  <data name="OpenTerminal" xml:space="preserve"><value>ターミナルで開く</value></data>
+  <data name="CopyAddress" xml:space="preserve"><value>パスのコピー</value></data>
+  <data name="DropFiles" xml:space="preserve"><value>選択項目を RightKit.exe にドロップ</value></data>
+  <data name="Visible" xml:space="preserve"><value>表示中</value></data>
+  <data name="Changes" xml:space="preserve"><value>変更の詳細</value></data>
+  <data name="CopyAndHide" xml:space="preserve"><value>コピーして元の項目を非表示</value></data>
+  <data name="HideOriginal" xml:space="preserve"><value>元の項目も非表示にする</value></data>
+  <data name="FollowTheme" xml:space="preserve"><value>システム</value></data>
+  <data name="CopyCheck" xml:space="preserve"><value>プログラム、引数、影響範囲を確認してください。既定では元の項目も表示されます。</value></data>
+  <data name="Direct" xml:space="preserve"><value>右クリックで開く</value></data>
+  <data name="MenuProvider" xml:space="preserve"><value>右クリックメニューの種類</value></data>
+  <data name="ProviderLayout" xml:space="preserve"><value>RightKit レイアウト</value></data>
+  <data name="ProviderExplorer" xml:space="preserve"><value>Windows 11 · システム既定</value></data>
+  <data name="ProviderClassic" xml:space="preserve"><value>クラシック · 別プロセス</value></data>
+  <data name="ProviderExplorerClassic" xml:space="preserve"><value>クラシック · エクスプローラー</value></data>
+  <data name="ProviderExplorerClassicHint" xml:space="preserve"><value>エクスプローラーがクラシックメニューを表示する場合はそのまま使います。Windows 11 の最上位メニューが先に開く場合は「その他のオプションを確認」の自動展開を試みます。最上位メニューが一瞬表示されることがあります。選択はすぐに保存されます。</value></data>
+  <data name="NativeManualExpand" xml:space="preserve"><value>自動展開を確認できませんでした。「その他のオプションを確認」を手動で選ぶか、別プロセスに切り替えてください。</value></data>
+  <data name="NativeTestHint" xml:space="preserve"><value>エクスプローラーでフォルダーを右クリックし、少し待ってからメニューを閉じてください。検出したメニューの種類がここに表示されます。</value></data>
+  <data name="NativeStyleHint" xml:space="preserve"><value>メニューの外観とコマンドは Windows と拡張機能によって決まります。独自のメニューを編集してプレビューするには「RightKit レイアウト」を選んでください。</value></data>
+  <data name="ProviderLayoutHint" xml:space="preserve"><value>右クリックすると適用済みの RightKit レイアウトが開きます。選択はすぐに保存されます。</value></data>
+  <data name="ProviderExplorerHint" xml:space="preserve"><value>エクスプローラーの現在のメニューをそのまま表示します。Windows または StartAllBack でクラシックメニューを使っている場合は、ここでも同じメニューが開きます。選択はすぐに保存されます。</value></data>
+  <data name="ProviderClassicHint" xml:space="preserve"><value>試験機能です。このウィンドウで最近クラシックメニューを確認できた場合は、そのメニューを優先します。それ以外では別プロセスから Windows Shell に問い合わせるため、一部のコマンドが表示されないことがあります。選択はすぐに保存されます。</value></data>
+  <data name="NativeObservedModern" xml:space="preserve"><value>前回検出したのは Windows 11 の最上位メニューです</value></data>
+  <data name="NativeObservedClassic" xml:space="preserve"><value>前回検出したのはクラシックメニューです</value></data>
+  <data name="NativeUnconfirmed" xml:space="preserve"><value>メニューの種類はまだ確認されていません</value></data>
+  <data name="SabOpen" xml:space="preserve"><value>StartAllBack を開く</value></data>
+  <data name="SabHelp" xml:space="preserve"><value>Windows 11 の最上位メニューを使うには、StartAllBack のエクスプローラー設定でクラシック コンテキスト メニューのチェックを外してください。システム全体に影響するため、RightKit がこの設定を自動で変更することはありません。</value></data>
+  <data name="ProviderOff" xml:space="preserve"><value>選んだメニューを使うには「右クリックで開く」を有効にしてください。</value></data>
+  <data name="DirectOn" xml:space="preserve"><value>右クリックでの表示が有効です</value></data>
+  <data name="DirectHint" xml:space="preserve"><value>今回の起動中だけメニューを切り替えます。次回の起動時には上の既定の設定が適用されます。</value></data>
+  <data name="Bypass" xml:space="preserve"><value>Shift キーを押しながら右クリックした場合や、選択内容を識別できない場合は、元のメニューが開きます。</value></data>
+  <data name="BypassShort" xml:space="preserve"><value>Shift + 右クリックで元のメニュー</value></data>
+  <data name="StartDirect" xml:space="preserve"><value>今回のみ有効</value></data>
+  <data name="StopDirect" xml:space="preserve"><value>システムメニューに戻す</value></data>
+  <data name="DirectError" xml:space="preserve"><value>右クリックでの表示を有効にできませんでした。別の RightKit ウィンドウですでに有効になっていないか確認してください。</value></data>
+  <data name="ManageApps" xml:space="preserve"><value>アプリの整理</value></data>
+  <data name="ChooseApps" xml:space="preserve"><value>整理するアプリを選択</value></data>
+  <data name="ImportAppsHint" xml:space="preserve"><value>選んだコマンドを RightKit メニューにコピーし、元の項目も残します。適用後、設定で「右クリックで開く」を有効にできます。</value></data>
+  <data name="OrderHint" xml:space="preserve"><value>選んだコマンドを並べ替え可能なコピーに置き換え、元の項目を非表示にします。履歴から元に戻せます。この場所専用のコマンドだけが対象です。</value></data>
+  <data name="AlreadyManaged" xml:space="preserve"><value>整理済みのコマンドを表示</value></data>
+  <data name="ManageOne" xml:space="preserve"><value>並べ替えを可能にする</value></data>
+  <data name="NoSources" xml:space="preserve"><value>ここに取り込める新しいコマンドはありません。アプリを手動で追加できます。</value></data>
+  <data name="SelectAll" xml:space="preserve"><value>すべて選択</value></data>
+  <data name="Arrange" xml:space="preserve"><value>この順序で整理</value></data>
+  <data name="MoveBefore" xml:space="preserve"><value>前に移動</value></data>
+  <data name="MoveAfter" xml:space="preserve"><value>後ろに移動</value></data>
+  <data name="MoveInto" xml:space="preserve"><value>グループに移動</value></data>
+  <data name="DeleteEntry" xml:space="preserve"><value>メニューから削除</value></data>
+  <data name="RemoveHint" xml:space="preserve"><value>メニューから項目を削除します。アプリはインストールされたままです。「非表示項目を表示」または履歴から元に戻せます。</value></data>
+  <data name="ImportedHint" xml:space="preserve"><value>整理済みのコピーだけを削除します。元の項目が非表示の場合は「非表示項目を表示」から元に戻せます。</value></data>
+  <data name="BatchNote" xml:space="preserve"><value>整理したコマンド同士の順序を変更できます。他のコマンドの表示位置は Windows と拡張機能によって決まります。</value></data>
+  <data name="Software" xml:space="preserve"><value>アプリを追加</value></data>
+  <data name="SharedCopy" xml:space="preserve"><value>このコマンドは複数の場所で共有されています。RightKit メニューにコピーすると、個別に並べ替えたり名前を変更したりできます。</value></data>
+  <data name="AppSearch" xml:space="preserve"><value>登録済みのアプリを検索</value></data>
+  <data name="AppExplain" xml:space="preserve"><value>選択した項目をアプリで開くショートカットを作成します。次の画面で名前、プログラム、引数、アイコンを確認できます。</value></data>
+  <data name="ChooseExe" xml:space="preserve"><value>その他のアプリ…</value></data>
+  <data name="Next" xml:space="preserve"><value>次へ</value></data>
+  <data name="AddAppCopy" xml:space="preserve"><value>RightKit にアプリのショートカットを追加</value></data>
+  <data name="GroupDrop" xml:space="preserve"><value>グループの中央にドロップして追加、上下の端にドロップして並べ替え</value></data>
+  <data name="DragApps" xml:space="preserve"><value>ドラッグして並べ替えやグループ化</value></data>
+  <data name="CLSID" xml:space="preserve"><value>クラス識別子 (CLSID)</value></data>
+  <data name="Resident" xml:space="preserve"><value>起動と通知領域</value></data>
+  <data name="DefaultDirect" xml:space="preserve"><value>既定で RightKit メニューを使う</value></data>
+  <data name="DefaultDirectHint" xml:space="preserve"><value>選択したメニューをすぐに有効にし、次回以降も起動時に有効にします。Shift キーを押しながら右クリックすると元のメニューが開きます。</value></data>
+  <data name="Login" xml:space="preserve"><value>サインイン時に起動</value></data>
+  <data name="LoginHint" xml:space="preserve"><value>Windows へのサインイン時に通知領域で起動します。アプリのフォルダーを移動する前にオフにしてください。</value></data>
+  <data name="LoginError" xml:space="preserve"><value>スタートアップの登録情報にアクセスできませんでした。アプリのフォルダーと書き込み権限を確認してください。</value></data>
+  <data name="LoginDisabled" xml:space="preserve"><value>Windows で RightKit の自動起動が無効になっています。タスク マネージャーの「スタートアップ アプリ」で有効にできます。</value></data>
+  <data name="LoginMoved" xml:space="preserve"><value>別の RightKit フォルダーが登録されています。オンにしてこのフォルダーを使用するか、古い登録を削除してください。</value></data>
+  <data name="LoginConflict" xml:space="preserve"><value>同じ名前で別のコマンドがスタートアップに登録されているため、設定を変更しませんでした。</value></data>
+  <data name="LoginRemove" xml:space="preserve"><value>登録を削除</value></data>
+  <data name="RestartInTray" xml:space="preserve"><value>通知領域で再起動</value></data>
+  <data name="Tray" xml:space="preserve"><value>通知領域に最小化</value></data>
+  <data name="TrayHint" xml:space="preserve"><value>ウィンドウを最小化したり閉じたりしても RightKit は動作し続けます。通知領域のアイコンをクリックするとウィンドウが開き、右クリックするとメニューの切り替えや終了ができます。</value></data>
+  <data name="TrayError" xml:space="preserve"><value>通知領域のアイコンを利用できないため、管理画面を開いたままにします。再表示するには RightKit をもう一度起動してください。</value></data>
+  <data name="TrayOpen" xml:space="preserve"><value>RightKit を開く</value></data>
+  <data name="TrayExit" xml:space="preserve"><value>RightKit を終了</value></data>
+  <data name="TraySystem" xml:space="preserve"><value>システムメニュー</value></data>
+  <data name="TrayDirect" xml:space="preserve"><value>RightKit メニュー</value></data>
+  <data name="ClassicShortcut" xml:space="preserve"><value>クラシックメニューの RightKit ショートカット</value></data>
+  <data name="TrayReady" xml:space="preserve"><value>アイコンは通知領域または非表示のアイコンの一覧にあります。</value></data>
+  <data name="TrayRestore" xml:space="preserve"><value>アイコンが見つからない場合は、RightKit をもう一度起動するとウィンドウが開きます。</value></data>
+  <data name="NativeDimensions" xml:space="preserve"><value>{0} × {1} ピクセル、{2} DPI（{3}%）</value></data>
+  <data name="NativeFollowsClassic" xml:space="preserve"><value>このウィンドウではクラシックメニューが使われているため、RightKit から Windows 11 の最上位メニューを強制的に開くことはできません。Windows または StartAllBack の設定を変更した後、新しいエクスプローラー ウィンドウでもう一度お試しください。</value></data>
+  <data name="FindMenus" xml:space="preserve"><value>メニューを検索</value></data>
+  <data name="FindHint" xml:space="preserve"><value>名前、パス、コマンド、登録元、CLSID で検索</value></data>
+  <data name="FindType" xml:space="preserve"><value>ファイルの種類と「プログラムから開く」</value></data>
+  <data name="AllSurfaces" xml:space="preserve"><value>すべてのメニュー</value></data>
+  <data name="AllStates" xml:space="preserve"><value>すべての状態</value></data>
+  <data name="CanEdit" xml:space="preserve"><value>編集可能</value></data>
+  <data name="ViewOnly" xml:space="preserve"><value>読み取り専用</value></data>
+  <data name="FindCount" xml:space="preserve"><value>{0} グループ、計 {1} 項目（下書きを含む）。実際の表示はエクスプローラーと拡張機能によって決まります。</value></data>
+  <data name="FindPlaces" xml:space="preserve"><value>{0} 項目</value></data>
+  <data name="FindEmpty" xml:space="preserve"><value>一致する項目がありません。アプリ名や実行ファイル名で検索するか、フィルターを解除してください。</value></data>
+  <data name="FindPartial" xml:space="preserve"><value>読み取れなかった場所があります。F5 キーで再試行してください。{0}</value></data>
+  <data name="FindOpen" xml:space="preserve"><value>項目を選ぶと、その場所のメニューを確認、編集できます。</value></data>
+  <data name="PortableTitle" xml:space="preserve"><value>RightKit メニューのバックアップ</value></data>
+  <data name="PortableHint" xml:space="preserve"><value>下書きの RightKit メニューと外観を JSON 形式で保存します。共有する前にローカルパスと引数を確認してください。</value></data>
+  <data name="PortableExport" xml:space="preserve"><value>JSON をエクスポート</value></data>
+  <data name="PortableImport" xml:space="preserve"><value>メニューをインポート</value></data>
+  <data name="PortableWarn" xml:space="preserve"><value>すべての場所の RightKit メニューと外観が置き換わります。システムメニューと設定はそのまま残ります。信頼できるバックアップだけを読み込み、各プログラムと引数を確認してください。インポート時にコマンドは実行されません。内容を確認して適用した後に反映されます。</value></data>
+  <data name="PortableInvalid" xml:space="preserve"><value>バックアップを処理できません。ファイル、バージョン、メニュー構成、この PC 上のプログラムのパスと引数を確認してください。</value></data>
+  <data name="PortableSaved" xml:space="preserve"><value>RightKit メニューのバックアップを保存しました。</value></data>
+  <data name="PortableEmpty" xml:space="preserve"><value>このバックアップには項目がないため、RightKit メニューが空になります。</value></data>
+  <data name="PortableFolder" xml:space="preserve"><value>作業フォルダー</value></data>
+  <data name="FindBatch" xml:space="preserve"><value>一括で非表示・再表示</value></data>
+  <data name="BatchHint" xml:space="preserve"><value>元に戻せるクラシックメニューの静的コマンドだけが対象です。変更は各コマンドに表示されたすべての場所に反映されます。拡張機能やシステムのサブメニューは個別に確認してください。</value></data>
+  <data name="BatchHide" xml:space="preserve"><value>選択項目を非表示</value></data>
+  <data name="BatchReveal" xml:space="preserve"><value>選択項目を再表示</value></data>
+  <data name="PreferencesAndBackup" xml:space="preserve"><value>言語とバックアップ</value></data>
+</root>

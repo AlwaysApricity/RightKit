@@ -103,6 +103,14 @@ internal static class LoginTests
             loaded.Save();
             Check(Read() is { DefaultDirect: true, MinimizeToTray: false } && errors.Count == 0,
                 "changing tray preference does not disable the default menu");
+            foreach (var tag in Language.Tags.Append(""))
+            {
+                loaded.Language = tag;
+                loaded.Save();
+                var restored = Read();
+                Check(restored.Language == tag && restored.DefaultDirect && !restored.MinimizeToTray && restored.Instant,
+                    "language preference round trip " + tag);
+            }
             File.WriteAllText(file, "{");
             Check(Read() is { DefaultDirect: false, MinimizeToTray: false } && errors.Count == 1,
                 "malformed settings recover with system menu and visible manager");

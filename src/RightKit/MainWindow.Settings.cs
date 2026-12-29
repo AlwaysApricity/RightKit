@@ -87,19 +87,22 @@ public sealed partial class MainWindow
             SettingRow("\uE770", installed, tools.Count == 0 ? "" : T("Detected"), Btn("Refresh", Detect, "\uE72C")),
             SettingRow("\uE946", launcherName, T("LauncherHint"), registration)));
 
-        var choices = Combo([T("Follow"), "简体中文", "繁體中文", "English"],
-            Array.IndexOf(Language.Tags, prefs.Language) + 1, index =>
+        var choices = Combo([T("Follow"), .. Language.Tags.Select(Language.NativeName)],
+            Array.IndexOf(Language.Tags, lang.Preference) + 1, index =>
             {
                 var chosen = index == 0 ? "" : Language.Tags[index - 1];
                 if (chosen == prefs.Language) return;
+                Notice.IsOpen = false;
                 var previous = prefs.Language;
                 prefs.Language = chosen;
                 if (!Attempt(prefs.Save)) prefs.Language = previous;
                 lang = new(prefs.Language);
+                Root.Language = lang.Culture.Name;
                 UpdateTray();
                 Navigate("Settings");
             });
         choices.Width = SettingsPickerWidth;
+        AutomationProperties.SetAutomationId(choices, "Settings.Language");
         AutomationProperties.SetName(choices, T("Language"));
         stack.Children.Add(SettingsGroup(T("PreferencesAndBackup"),
             SettingRow("\uE774", T("Language"), T("LanguageHint"), choices), PortablePanel()));
@@ -200,7 +203,7 @@ public sealed partial class MainWindow
         bool needsManualExpand = prefs.Provider == MenuProvider.ExplorerClassic && shown == ExplorerMenuKind.Modern;
         bool followsClassic = prefs.Provider == MenuProvider.Explorer && shown == ExplorerMenuKind.Classic;
         if (measure != null)
-            caption += "   ·   " + string.Format(T("NativeDimensions"), measure.Width,
+            caption += "   ·   " + string.Format(lang.Culture, T("NativeDimensions"), measure.Width,
                 measure.Height, measure.Dpi, Math.Round(measure.Dpi * 100d / 96));
         observationLabel.Text = caption;
         observationLabel.Foreground = Brush(needsManualExpand || followsClassic ? "945400" : Teal);

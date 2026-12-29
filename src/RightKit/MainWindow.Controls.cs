@@ -115,20 +115,23 @@ public sealed partial class MainWindow
         return button;
     }
 
-    private static ComboBox ToolbarCombo(string label, string[] items, int index, Action<int> changed)
+    // Measure with the same glyph fallback as the view, even before a control
+    // is attached to the visual tree (notably Japanese on Chinese Windows).
+    private double LabelWidth(string text, bool bold = false)
+    {
+        var sample = Text(text, bold: bold);
+        sample.Language = Root.Language;
+        sample.Measure(new(double.PositiveInfinity, double.PositiveInfinity));
+        return sample.DesiredSize.Width;
+    }
+
+    private ComboBox ToolbarCombo(string label, string[] items, int index, Action<int> changed)
     {
         var combo = Combo(items, index, changed);
         AutomationProperties.SetName(combo, label);
         // WinUI can move the selection into the popup. Keep the toolbar stable
         // while it is open, including when a longer translation is selected.
-        var sample = new TextBlock { FontFamily = combo.FontFamily, FontSize = combo.FontSize };
-        double longest = 0;
-        foreach (var item in items)
-        {
-            sample.Text = item;
-            sample.Measure(new(double.PositiveInfinity, double.PositiveInfinity));
-            longest = Math.Max(longest, sample.DesiredSize.Width);
-        }
+        double longest = items.Max(item => LabelWidth(item));
         // Allow for the native glyph column, borders and a small text gutter.
         combo.Width = Math.Max(120, Math.Ceiling((longest + combo.Padding.Left + 44) / 4) * 4);
         return combo;

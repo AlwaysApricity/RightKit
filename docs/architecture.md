@@ -87,8 +87,8 @@
 
 ## 7. 国际化与资源交付
 
-简体中文、繁體中文和英文随首版离线交付。建议在管理器中按 [Windows App SDK 的资源规范](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/mrtcore/localize-strings)使用 MRT Core 和 .resw 文件。按 [BCP 47 语言标签及系统语言优先列表](https://learn.microsoft.com/en-us/windows/apps/design/globalizing/manage-language-and-region)识别 zh-Hans、zh-Hant 和 en。显式选择优先，未选择时跟随系统。繁体语言以台湾常用术语为初稿，未匹配时回退英文，均为评审建议。
+`RightKit.Core` 嵌入六套 `.resw` 资源。`Language` 统一维护语言标签、原文名称与地区格式，按需加载并缓存当前语言。手动选择优先，未选择时读取 `CurrentUICulture`。未匹配的系统语言和缺失的界面文案回退到英文。
 
 扩展、独立菜单和恢复组件使用同一份资源键清单，各自携带离线资源。语言偏好独立于菜单布局，不依赖管理器持续运行。对便携目录移动、首次启动、切换后重新打开菜单和管理器关闭时的扩展文案分别验证。第三方标题遵循原始来源，用户命名永不被自动翻译。
 
-历史记录存操作类型、对象标识、参数与原始值，显示时按当前语言格式化。避免用译文匹配注册项、构造命令或决定回退目标。构建环节检查缺失资源、格式占位符和复数分支。界面测试按[三语设计](localization.md)覆盖键盘、缩放与长文本。
+历史记录存操作类型、对象标识、参数与原始值，显示时按当前语言格式化。避免用译文匹配注册项、构造命令或决定回退目标。构建环节检查缺失资源、格式占位符和复数分支。界面测试按[本地化说明](localization.md)覆盖键盘、缩放与长文本。
