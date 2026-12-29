@@ -1,4 +1,5 @@
 using RightKit.Core;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace RightKit.Tests;
@@ -13,6 +14,7 @@ internal static class EditorTests
         try
         {
             var store = new TransactionStore(directory.FullName, new NoRegistry());
+            LocalizedEditing(store);
             LayoutRoundTrip(store);
             BlockPreview(store);
             CopyAndHide(store);
@@ -36,6 +38,8 @@ internal static class EditorTests
     {
         var english = new Language("en");
         Check(english.Code == "en" && english.Strings.Count > 0, "English resource set");
+        Check(Language.Tags.ToHashSet().SetEquals(["zh-Hans", "zh-Hant", "en"]), "supported locales");
+        var required = RequiredKeys();
         Check(Language.Resolve("en-US") == "en" && Language.Resolve("de-DE") == "en", "fallback");
         Check(Language.Resolve("zh-CN") == "zh-Hans" && Language.Resolve("zh-Hans-HK") == "zh-Hans", "simplified");
         foreach (var region in new[] { "zh-Hant", "zh-TW", "zh-HK", "zh-MO" })
@@ -45,18 +49,128 @@ internal static class EditorTests
         {
             var language = new Language(tag);
             Check(language.Code == tag, tag + " explicit preference");
+            // Check the dictionary itself: the indexer intentionally falls back to English or the key.
+            var missing = required.Except(language.Strings.Keys).Order(StringComparer.Ordinal).ToList();
+            Check(missing.Count == 0, tag + " missing keys: " + string.Join(", ", missing));
             Check(english.Strings.Keys.ToHashSet().SetEquals(language.Strings.Keys), tag + " keys");
             foreach (var (key, value) in language.Strings)
             {
                 Check(!string.IsNullOrWhiteSpace(value), tag + " empty " + key);
                 Check(Tokens(value).SequenceEqual(Tokens(english[key])), tag + " token mismatch in " + key);
             }
+            foreach (var (key, token) in new[] { ("Pending", "{0}"), ("OnePending", "{0}"),
+                ("PathHint", "{path}"), ("PathsHint", "{paths}") })
+                Check(Tokens(language[key]).SequenceEqual([token]), tag + " expected " + token + " in " + key);
             foreach (int count in new[] { 0, 1, 2, 100 })
                 Check(language.Count(count).Contains(count.ToString()), tag + " numeric substitution");
         }
 
         static IEnumerable<string> Tokens(string text) =>
             Regex.Matches(text, @"\{[^{}]+\}").Select(m => m.Value).Order(StringComparer.Ordinal);
+    }
+
+    private static HashSet<string> RequiredKeys()
+    {
+        // Dynamic menu captions, history action IDs (including older backups) and display states.
+        var keys = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "Add", "Move", "Remove", "Edit", "Rename", "Import", "CopyClassic", "CopyAndHide", "DeleteEntry",
+            "Hide", "Reveal", "Block", "Unblock", "Appearance", "EnableLauncher", "DisableLauncher",
+            "Hidden", "Visible", "Enabled", "Disabled", "BeforeValue", "AfterValue", "CurrentValue", "NotPresent",
+            "FollowTheme", "Light", "Dark", "Pending", "OnePending", "PathHint", "PathsHint"
+        };
+        keys.UnionWith(Enum.GetNames<Scene>());
+        keys.UnionWith(Enum.GetNames<Surface>());
+        keys.UnionWith(Enum.GetNames<EntryKind>());
+
+        // Published test binaries can run without the checkout. Only inspect the two
+        // source trees beside the project files, excluding build output.
+        var repo = new DirectoryInfo(AppContext.BaseDirectory);
+        while (repo != null && !(File.Exists(Path.Combine(repo.FullName, "src/RightKit/RightKit.csproj")) &&
+            File.Exists(Path.Combine(repo.FullName, "src/RightKit.Core/RightKit.Core.csproj"))))
+            repo = repo.Parent;
+        if (repo == null) return keys;
+
+        foreach (var project in new[] { "RightKit", "RightKit.Core" })
+        foreach (var file in Sources(new DirectoryInfo(Path.Combine(repo.FullName, "src", project))))
+        {
+            string text = Regex.Replace(File.ReadAllText(file), @"(?m)^[ \t]*//[^\r\n]*", "");
+            // Extract only the first argument. In particular Btn's click callback and
+            // Info's value may contain user-facing names that aren't resource keys.
+            const string lookup = @"\b(?:(?:T|Btn|Label|Link|Info|SliderRow|State)\s*\(|(?:_?lang(?:uage)?|this)\s*\[)";
+            const string first = @"(?<expr>(?:[^(),;\]]|\([^()]*\))*)";
+            Collect(lookup + first);
+            if (project == "RightKit")
+            {
+                Collect(@"\b(?:heading|hint|key)\s*=(?!=)(?<expr>[^;]+);");
+                Collect(@"\beditor\.Update\([^;]+,\s*(?<expr>""\w+"")\s*\)");
+            }
+            else if (Path.GetFileName(file) == "Editor.cs")
+            {
+                Collect(@"\bnew\s*(?:Change\s*)?\(" + first);
+                Collect(@"\bstring\s+action\s*=(?<expr>[^;]+);");
+            }
+
+            void Collect(string pattern)
+            {
+                foreach (Match reference in Regex.Matches(text, pattern))
+                foreach (Match literal in Regex.Matches(reference.Groups["expr"].Value, @"(?:^|[?:])\s*""([^""]+)"""))
+                    keys.Add(literal.Groups[1].Value);
+            }
+        }
+        return keys;
+
+        static IEnumerable<string> Sources(DirectoryInfo directory)
+        {
+            foreach (var file in directory.EnumerateFiles("*.cs")) yield return file.FullName;
+            foreach (var child in directory.EnumerateDirectories())
+            {
+                if (child.Name is "bin" or "obj" || child.Attributes.HasFlag(FileAttributes.ReparsePoint)) continue;
+                foreach (var file in Sources(child)) yield return file;
+            }
+        }
+    }
+
+    private static void LocalizedEditing(TransactionStore store)
+    {
+        var editor = new Editor(store);
+        var group = Entry("开发工具", EntryKind.Group);
+        var app = Entry("使用编辑器打开") with { Icon = @"C:\图标\编程工具.ico" };
+        var desktop = Entry(app.Name) with { Scene = Scene.Desktop };
+        var markdown = Entry(app.Name) with { Scene = Scene.Extension, Extension = ".md" };
+        var text = Entry(app.Name) with { Scene = Scene.Extension, Extension = ".txt" };
+        foreach (var row in new[] { app, desktop, markdown, text, group }) editor.Add(row);
+        var renamed = app with { Name = "使用繁體編輯器開啟" };
+        editor.Update(app, renamed, "Rename");
+        editor.Move(renamed, group.Id);
+        Throws<InvalidOperationException>(() => editor.Move(desktop, group.Id));
+        editor.Remove(markdown);
+        Check(editor.Current.Layout.Entries(Scope.Of(markdown)).Count() == 0 &&
+            editor.Current.Layout.Entries(Scope.Of(text)).Single() == text &&
+            editor.Current.Layout.Entries(Scope.Of(desktop)).Single() == desktop, "delete one file type only");
+
+        // Re-render the same unsaved names, captions and review steps in each locale.
+        string before = JsonSerializer.Serialize(editor.Current);
+        var captions = new HashSet<string>();
+        foreach (string tag in new[] { "zh-Hans", "zh-Hant", "en", "zh-Hans" })
+        {
+            var language = new Language(tag);
+            var draft = editor.Current;
+            var child = draft.Layout.Entries(Scope.Of(group)).Single(i => i.ParentId == group.Id);
+            captions.Add(language[child.Scene.ToString()]);
+            var steps = draft.Steps.Select(s => $"{language[s.Action]} · {s.Name}").ToList();
+            Check(child == (renamed with { ParentId = group.Id }) &&
+                steps.Contains($"{language["Rename"]} · {renamed.Name}") &&
+                steps.Contains($"{language["Remove"]} · {markdown.Name}"), tag + " preserve user text");
+            Check(JsonSerializer.Serialize(editor.Current) == before && editor.Dirty &&
+                draft.Writes.Count == 0 && store.ReadLayout() == "", tag + " draft stays private");
+        }
+        Check(captions.Count == 3, "folder caption changes in all three languages");
+        editor.Undo();
+        Check(editor.Current.Layout.Entries(Scope.Of(markdown)).Single() == markdown, "undo after locale changes");
+        editor.Redo();
+        Check(JsonSerializer.Serialize(editor.Current) == before, "redo after locale changes");
+        editor.Discard();
     }
 
     private static MenuEntry Entry(string name, EntryKind kind = EntryKind.Custom) => new()

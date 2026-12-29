@@ -159,4 +159,38 @@
   <data name="HideOriginal" xml:space="preserve"><value>同時隱藏原始項目</value></data>
   <data name="FollowTheme" xml:space="preserve"><value>跟隨系統</value></data>
   <data name="CopyCheck" xml:space="preserve"><value>請確認程式、參數和影響範圍。預設保留原始項目。</value></data>
+  <data name="Direct" xml:space="preserve"><value>直接按右鍵開啟</value></data>
+  <data name="DirectOn" xml:space="preserve"><value>RightKit 直接開啟已啟用</value></data>
+  <data name="DirectHint" xml:space="preserve"><value>僅在本次執行期間生效。在桌面或檔案總管直接顯示已套用的 RightKit 配置。按住 Shift 再按右鍵可使用原選單。關閉管理器後自動停止。</value></data>
+  <data name="Bypass" xml:space="preserve"><value>按住 Shift 再按右鍵可開啟原選單。無法確認選取範圍時保留原選單。</value></data>
+  <data name="BypassShort" xml:space="preserve"><value>Shift + 右鍵開啟原選單</value></data>
+  <data name="StartDirect" xml:space="preserve"><value>本次啟用</value></data>
+  <data name="StopDirect" xml:space="preserve"><value>切回系統選單</value></data>
+  <data name="DirectError" xml:space="preserve"><value>無法啟用直接右鍵。請確認其他 RightKit 視窗是否已啟用此功能。</value></data>
+  <data name="ManageApps" xml:space="preserve"><value>整理軟體</value></data>
+  <data name="ChooseApps" xml:space="preserve"><value>選擇要整理的軟體</value></data>
+  <data name="ImportAppsHint" xml:space="preserve"><value>將選取的命令複製到獨立選單，保留原項目。套用後可在設定中啟用直接右鍵。</value></data>
+  <data name="OrderHint" xml:space="preserve"><value>用可排序的命令取代選取的原項目。原項目會隱藏，可在歷程記錄中復原。僅處理此位置專用的命令。</value></data>
+  <data name="AlreadyManaged" xml:space="preserve"><value>找出已整理的命令</value></data>
+  <data name="ManageOne" xml:space="preserve"><value>轉為可排序命令</value></data>
+  <data name="NoSources" xml:space="preserve"><value>此位置沒有可匯入的新命令。可以手動新增程式。</value></data>
+  <data name="SelectAll" xml:space="preserve"><value>全選</value></data>
+  <data name="Arrange" xml:space="preserve"><value>按此順序整理</value></data>
+  <data name="MoveBefore" xml:space="preserve"><value>移到前方</value></data>
+  <data name="MoveAfter" xml:space="preserve"><value>移到後方</value></data>
+  <data name="MoveInto" xml:space="preserve"><value>移入群組</value></data>
+  <data name="DeleteEntry" xml:space="preserve"><value>從選單移除</value></data>
+  <data name="RemoveHint" xml:space="preserve"><value>僅從右鍵選單移除，不會解除安裝軟體。可在顯示已隱藏項目或歷程記錄中復原。</value></data>
+  <data name="ImportedHint" xml:space="preserve"><value>只會移除整理後的命令。若已隱藏原項目，可在顯示已隱藏項目中復原。</value></data>
+  <data name="BatchNote" xml:space="preserve"><value>其餘命令的位置由系統和擴充功能控制。可調整已整理軟體之間的順序。</value></data>
+  <data name="Software" xml:space="preserve"><value>新增軟體</value></data>
+  <data name="SharedCopy" xml:space="preserve"><value>此命令由多個位置共用。可複製到獨立選單，個別排序和重新命名。</value></data>
+  <data name="AppSearch" xml:space="preserve"><value>搜尋已註冊的軟體</value></data>
+  <data name="AppExplain" xml:space="preserve"><value>建立開啟選取項目的捷徑。可在下一步修改名稱、程式、參數和圖示。</value></data>
+  <data name="ChooseExe" xml:space="preserve"><value>其他程式…</value></data>
+  <data name="Next" xml:space="preserve"><value>下一步</value></data>
+  <data name="AddAppCopy" xml:space="preserve"><value>在獨立選單建立軟體捷徑</value></data>
+  <data name="GroupDrop" xml:space="preserve"><value>將命令拖至群組中央可移入，拖至上下邊緣可排序</value></data>
+  <data name="DragApps" xml:space="preserve"><value>拖曳軟體排序或移入群組</value></data>
+  <data name="CLSID" xml:space="preserve"><value>類別識別碼 (CLSID)</value></data>
 </root>

@@ -20,8 +20,8 @@ public sealed partial class MainWindow
         var details = Stack(spacing: 15);
         var status = Stack(true, 9);
         status.Children.Add(Icon("\uE73E", 15, Teal));
-        status.Children.Add(Text(T("Keep"), 14, true, Teal));
-        details.Children.Add(SettingRow("\uE790", T("Mode"), T("Coexist"), new Border
+        status.Children.Add(Text(T(direct == null ? "Keep" : "DirectOn"), 14, true, Teal));
+        details.Children.Add(SettingRow("\uE790", T("Mode"), T(direct == null ? "Coexist" : "Bypass"), new Border
         {
             Background = Brush("E1F3EF"), Padding = new(13, 9, 13, 9), CornerRadius = new(7),
             VerticalAlignment = VerticalAlignment.Center, Child = status
@@ -31,6 +31,9 @@ public sealed partial class MainWindow
             string.Join("   ·   ", tools.Select(tool => $"{tool.Name}  {tool.Version}".TrimEnd()));
         details.Children.Add(SettingRow("\uE770", installed, tools.Count == 0 ? "" : T("Detected"),
             Btn("Refresh", Detect, "\uE72C")));
+        details.Children.Add(Rule());
+        details.Children.Add(SettingRow("\uE962", T("Direct"), T("DirectHint"),
+            Btn(direct == null ? "StartDirect" : "StopDirect", SwitchDirect, "\uE7E8", direct == null)));
 
         // This is an optional verb, not a replacement for the shell's popup.
         var enabled = editor.Current.Layout.Launcher.Length != 0;

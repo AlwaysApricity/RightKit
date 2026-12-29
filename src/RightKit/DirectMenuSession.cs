@@ -1,0 +1,256 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using System.Text;
+using Windows.Graphics;
+
+namespace RightKit;
+
+/// <summary>
+/// Opt-in for the life of the editor. The low-level callback lives in this
+/// process. No Explorer add-in, DLL injection, startup entry or keyboard hook.
+/// Only short right clicks in Explorer's file view are candidates.
+/// </summary>
+internal sealed class DirectMenuSession : IDisposable
+{
+    private const uint Move = 0x200, Down = 0x204, Up = 0x205;
+    private readonly Func<ExplorerTarget, PointInt32, Func<bool, bool>, bool> _dispatch;
+    private readonly Action<nint> _dismiss;
+    private nint _popup;
+    public void SetPopup(nint hwnd) => Interlocked.Exchange(ref _popup, hwnd);
+    private readonly EventWaitHandle _lease;
+    private readonly MouseProc _callback;
+    private readonly Thread _thread;
+    private readonly TaskCompletionSource<int> _startup = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private volatile uint _threadId;
+    private volatile bool _stopping;
+    private Click? _press;
+    private Click? _pending;
+    private int _resolving;
+    private long _sequence;
+
+    private sealed record Click(nint View, nint Root, PointInt32 Point, long Id)
+    {
+        public int Completed;
+    }
+
+    public DirectMenuSession(Func<ExplorerTarget, PointInt32, Func<bool, bool>, bool> dispatch, Action<nint> dismiss)
+    {
+        _dispatch = dispatch;
+        _dismiss = dismiss;
+        _lease = new(false, EventResetMode.ManualReset, @"Local\RightKit.DirectMenu.v1", out bool first);
+        if (!first)
+        {
+            _lease.Dispose();
+            throw new InvalidOperationException("Direct menu session already in use");
+        }
+        _callback = OnMouse;
+        _thread = new Thread(Run) { IsBackground = true, Name = "RightKit menu input" };
+        _thread.Start();
+        if (!_startup.Task.Wait(1500) || _startup.Task.Result != 0)
+        {
+            Dispose();
+            throw new Win32Exception(_startup.Task.IsCompleted ? _startup.Task.Result : 1460);
+        }
+    }
+
+    private void Run()
+    {
+        _threadId = GetCurrentThreadId();
+        PeekMessageW(out _, 0, 0, 0, 0);
+        var registration = SetWindowsHookExW(14 /* WH_MOUSE_LL */, _callback, GetModuleHandleW(null), 0);
+        _startup.TrySetResult(registration == 0 ? Marshal.GetLastWin32Error() : 0);
+        if (registration == 0) return;
+        try
+        {
+            while (!_stopping && GetMessageW(out var msg, 0, 0, 0) > 0) DispatchMessageW(ref msg);
+        }
+        finally { UnhookWindowsHookEx(registration); }
+    }
+
+    private nint OnMouse(int code, nuint message, nint data)
+    {
+        if (code == 0 && !_stopping && (message is Down or Up || message == Move && _press != null ||
+            message is 0x201 or 0x207 && (Volatile.Read(ref _popup) != 0 || Volatile.Read(ref _pending) != null)))
+        {
+            try
+            {
+                var point = Marshal.PtrToStructure<PointInt32>(data);
+                if (message is Down or 0x201 or 0x207)
+                {
+                    // WinUI activation is not guaranteed when Explorer remains
+                    // in the foreground. Never consume an outside left click.
+                    var popup = Volatile.Read(ref _popup);
+                    if (popup != 0 && GetAncestor(WindowFromPoint(point), 2) != popup) _dismiss(popup);
+                    if (message != Down) Interlocked.Increment(ref _sequence);
+                }
+                if (message is Down or Up or Move && Handle((uint)message, point)) return 1;
+            }
+            catch { _press = null; } // Always pass through on a failed hit test.
+        }
+        return CallNextHookEx(0, code, message, data);
+    }
+
+    private static bool Modified() => GetAsyncKeyState(0x10) < 0 || GetAsyncKeyState(0x11) < 0 ||
+        GetAsyncKeyState(0x12) < 0 || GetAsyncKeyState(1) < 0;
+
+    private bool Handle(uint message, PointInt32 point)
+    {
+        if (message == Down)
+        {
+            _press = null;
+            var sequence = Interlocked.Increment(ref _sequence);
+            if (Modified() || Volatile.Read(ref _resolving) != 0) return false;
+            var view = WindowFromPoint(point);
+            var root = GetAncestor(view, 2);
+            if (!FileView(view, root)) return false;
+            // Explorer can enter a modal menu loop on the press alone (also
+            // with StartAllBack). Never deliver half of an owned click.
+            _press = new(view, root, point, sequence);
+            return true;
+        }
+        if (_press is not { } start) return false;
+        if (Math.Abs(start.Point.X - point.X) >= GetSystemMetrics(68) ||
+            Math.Abs(start.Point.Y - point.Y) >= GetSystemMetrics(69))
+        {
+            // Give Explorer back the press as soon as a drag begins. The
+            // remaining moves and release go through the normal input route.
+            _press = null;
+            if (message == Move)
+                PostButton(start, Down);
+            return false;
+        }
+        if (message == Move) return false;
+        _press = null;
+        if (WindowFromPoint(point) != start.View || GetAncestor(start.View, 2) != start.Root) return true;
+        if (Modified() || Interlocked.CompareExchange(ref _resolving, 1, 0) != 0)
+        {
+            Complete(start, false);
+            return true;
+        }
+
+        // Do not block input on COM, UIA, disk or the WinUI thread.
+        var click = start;
+        _pending = click;
+        try
+        {
+            var resolver = new Thread(() => Resolve(click)) { IsBackground = true, Name = "RightKit shell selection" };
+            resolver.SetApartmentState(ApartmentState.STA);
+            resolver.Start();
+            _ = Deadline(click);
+            return true;
+        }
+        catch
+        {
+            Volatile.Write(ref _resolving, 0);
+            Complete(click, false);
+            return true;
+        }
+    }
+
+    private static bool FileView(nint view, nint root)
+    {
+        if (view == 0 || root == 0 || ClassOf(root) is not ("CabinetWClass" or "ExploreWClass" or "Progman" or "WorkerW"))
+            return false;
+        GetWindowThreadProcessId(root, out uint pid);
+        GetWindowThreadProcessId(GetShellWindow(), out uint shell);
+        if (shell == 0 || pid == 0) return false;
+        // Explorer may be configured to run folders in separate processes.
+        // Verify the image outside the hook, on the resolution thread.
+        if (ClassOf(view) is not ("SysListView32" or "DirectUIHWND" or "SHELLDLL_DefView")) return false;
+        for (int i = 0; i < 12 && view != 0 && view != root; i++, view = GetAncestor(view, 1))
+            if (ClassOf(view) == "SHELLDLL_DefView") return true;
+        return false;
+    }
+
+    private static string ClassOf(nint hwnd)
+    {
+        var name = new StringBuilder(96);
+        return GetClassNameW(hwnd, name, name.Capacity) == 0 ? "" : name.ToString();
+    }
+
+    private async Task Deadline(Click click)
+    {
+        await Task.Delay(650).ConfigureAwait(false);
+        Complete(click, false);
+    }
+
+    private void Resolve(Click click)
+    {
+        try
+        {
+            var target = ExplorerTarget.Resolve(click.Root, click.Point.X, click.Point.Y);
+            if (target == null || _stopping || Volatile.Read(ref click.Completed) != 0 ||
+                !_dispatch(target, click.Point, show => Complete(click, show)))
+                Complete(click, false);
+        }
+        catch { Complete(click, false); }
+        finally { Volatile.Write(ref _resolving, 0); }
+    }
+
+    private bool Complete(Click click, bool show)
+    {
+        if (Interlocked.Exchange(ref click.Completed, 1) != 0) return false;
+        Interlocked.CompareExchange(ref _pending, null, click);
+        if (GetAncestor(click.View, 2) != click.Root || click.Id != Interlocked.Read(ref _sequence)) return false;
+        if (WindowFromPoint(click.Point) != click.View) return false;
+        if (show && !_stopping)
+        {
+            // End the file view's pending hover tooltip before showing the menu.
+            PostMessageW(click.View, 0x2A3 /* WM_MOUSELEAVE */, 0, 0);
+            return true;
+        }
+        // Re-deliver exactly one complete click to the original view on
+        // unsupported selections, a failed dispatch or a missed deadline.
+        if (PostButton(click, Down)) PostButton(click, Up);
+        return false;
+    }
+
+    private static bool PostButton(Click click, uint message)
+    {
+        var point = click.Point;
+        return GetAncestor(click.View, 2) == click.Root && ScreenToClient(click.View, ref point) &&
+            PostMessageW(click.View, message, message == Down ? 2u : 0u, (nint)((point.Y << 16) | (point.X & 0xffff)));
+    }
+
+    public void Dispose()
+    {
+        if (_stopping) return;
+        _stopping = true;
+        if (_threadId != 0) PostThreadMessageW(_threadId, 0x12, 0, 0);
+        _thread.Join(300);
+        if (_pending is { } click) Complete(click, false);
+        _lease.Dispose();
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Message
+    {
+        public nint Window;
+        public uint Code;
+        public nuint W;
+        public nint L;
+        public uint Timestamp;
+        public PointInt32 Point;
+        public uint Private;
+    }
+
+    private delegate nint MouseProc(int code, nuint message, nint info);
+    [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern nint GetModuleHandleW(string? module);
+    [DllImport("user32.dll", SetLastError = true)] private static extern nint SetWindowsHookExW(int id, MouseProc callback, nint module, uint thread);
+    [DllImport("user32.dll")] private static extern bool UnhookWindowsHookEx(nint hook);
+    [DllImport("user32.dll")] private static extern nint CallNextHookEx(nint hook, int code, nuint message, nint info);
+    [DllImport("user32.dll")] private static extern bool PeekMessageW(out Message message, nint hwnd, uint min, uint max, uint flags);
+    [DllImport("user32.dll")] private static extern int GetMessageW(out Message message, nint hwnd, uint min, uint max);
+    [DllImport("user32.dll")] private static extern nint DispatchMessageW(ref Message message);
+    [DllImport("user32.dll")] private static extern bool PostThreadMessageW(uint thread, uint message, nuint w, nint l);
+    [DllImport("user32.dll")] private static extern bool PostMessageW(nint window, uint message, nuint w, nint l);
+    [DllImport("user32.dll")] private static extern bool ScreenToClient(nint window, ref PointInt32 point);
+    [DllImport("user32.dll")] private static extern nint GetAncestor(nint window, uint flag);
+    [DllImport("user32.dll")] private static extern nint GetShellWindow();
+    [DllImport("user32.dll")] private static extern nint WindowFromPoint(PointInt32 point);
+    [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
+    [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint window, out uint pid);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassNameW(nint window, StringBuilder name, int max);
+}

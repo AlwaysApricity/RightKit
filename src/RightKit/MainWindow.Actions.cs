@@ -24,7 +24,7 @@ public sealed partial class MainWindow
         }));
         if (!narrow || !editor.Dirty)
         {
-            string status = editor.Dirty ? lang.Count(editor.Current.Steps.Count) :
+            string status = editor.Dirty ? lang.Count(editor.Current.Steps.Count) : direct != null ? T("DirectOn") :
                 tools.Count > 0 ? tools[0].Name + " " + tools[0].Version + (compact ? "" : "   ·   " + T("Keep")) : T("Clean");
             var label = Text(status, 13, false, Teal);
             label.MaxWidth = compact ? 220 : 375;
@@ -141,18 +141,20 @@ public sealed partial class MainWindow
         if (item.Can(Capability.Hide) || item.Can(Capability.Block))
         {
             var key = item.Can(Capability.Block) ? item.Hidden ? "Unblock" : "Block" : item.Hidden ? "Reveal" : "Hide";
+            if (item.Kind == EntryKind.Static && !item.Hidden) key = "DeleteEntry";
             var toggle = Btn(key, () =>
             {
                 CommitEdit(() => editor.Update(item, item with { Hidden = !item.Hidden }, key));
             }, item.Hidden ? "\uE890" : "\uED1A");
             toggle.HorizontalAlignment = HorizontalAlignment.Stretch;
             panel.Children.Add(toggle);
+            if (key == "DeleteEntry") panel.Children.Add(Text(T("RemoveHint"), 13, false, Muted, true));
         }
         if (item.Caps == Capability.None && !item.IsCustom)
             panel.Children.Add(Text(T("Locked"), 14, false, Muted, true));
         if (item.Can(Capability.Rename) || item.Can(Capability.Edit))
         {
-            var edit = Btn("Edit", () => EditDialog(item, false), "\uE70F", true);
+            var edit = Btn(item.Kind == EntryKind.Static ? "Rename" : "Edit", () => EditDialog(item, false), "\uE70F", true);
             edit.HorizontalAlignment = HorizontalAlignment.Stretch;
             panel.Children.Add(edit);
         }
@@ -171,8 +173,10 @@ public sealed partial class MainWindow
             }
             bar.Children.Add(MoveBy(-1));
             bar.Children.Add(MoveBy(1));
-            bar.Children.Add(Btn("Remove", () => CommitEdit(() => editor.Remove(item)), "\uE74D"));
+            bar.Children.Add(Btn("Remove", () => RemoveFromMenu(item), "\uE74D"));
             panel.Children.Add(bar);
+            if (surface == Surface.Classic && item.OriginId.Length > 0)
+                panel.Children.Add(Text(T("ImportedHint"), 13, false, Muted, true));
             var groups = rows.Where(x => x.Kind == EntryKind.Group).ToList();
             if (groups.Count > 0 && item.Kind != EntryKind.Group)
             {
@@ -188,9 +192,24 @@ public sealed partial class MainWindow
         }
         else if (ClassicMenus.TryCopyCommand(item, out var copy))
         {
-            panel.Children.Add(Btn("Import", () => EditDialog(copy with { Surface = Surface.RightKit }, true, item), "\uE8C8"));
-            panel.Children.Add(Btn("CopyClassic", () => EditDialog(copy, true, item), "\uE8F4"));
+            if (editor.Imported(item, Surface.Classic) is { } managed)
+                panel.Children.Add(Btn("AlreadyManaged", () => Locate(managed), "\uE8A7"));
+            else
+            {
+                if (editor.CanImport(item, Surface.Classic, true))
+                    panel.Children.Add(Btn("ManageOne", () => Organize([item]), "\uE8CB"));
+                else if (item.Locations.Length > 1)
+                    panel.Children.Add(Text(T("SharedCopy"), 13, false, Muted, true));
+                panel.Children.Add(Btn("CopyClassic", () => EditDialog(copy, true, item), "\uE8F4"));
+            }
+            if (editor.Imported(item, Surface.RightKit) is { } shortcut)
+                panel.Children.Add(Btn("AlreadyManaged", () => Locate(shortcut), "\uE8C8"));
+            else panel.Children.Add(Btn("Import", () => EditDialog(copy with { Surface = Surface.RightKit }, true, item), "\uE8C8"));
         }
+        else if (item.Kind == EntryKind.Packaged && editor.Imported(item, Surface.RightKit) is { } previous)
+            panel.Children.Add(Btn("AlreadyManaged", () => Locate(previous), "\uE8C8"));
+        else if (item.Kind == EntryKind.Packaged && ApplicationCatalog.ForPackage(item, Surface.RightKit) is { } app)
+            panel.Children.Add(Btn("AddAppCopy", () => EditDialog(app, true), "\uE8C8"));
         Info("Program", item.Command.Length > 0 ? item.Command : item.Program);
         Info("Arguments", item.Arguments);
         Info("Source", item.Source);
@@ -282,7 +301,7 @@ public sealed partial class MainWindow
             }
             var error = Text("", 14, false, "9F3D19", true);
             panel.Children.Add(error);
-            var dialog = new ContentDialog { XamlRoot = Root.XamlRoot, Title = T(heading), Content = panel,
+            var dialog = new ContentDialog { XamlRoot = Root.XamlRoot, Title = T(heading), Content = Scroll(panel),
                 PrimaryButtonText = T("Save"), CloseButtonText = T("Cancel") };
             dialog.Opened += (_, _) => { name.Focus(FocusState.Programmatic); name.SelectAll(); };
             MenuEntry? result = null;

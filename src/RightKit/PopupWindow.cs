@@ -17,8 +17,8 @@ using Layout = RightKit.Core.Layout;
 namespace RightKit;
 
 /// <summary>
-/// The optional Explorer verb opens a separate menu. It never hooks or styles
-/// Explorer. Read the published layout once and run only an explicit selection.
+/// Standalone window for the optional Explorer verb and the editor's direct mode.
+/// Read the published layout once and run only an explicit selection.
 /// </summary>
 internal sealed class PopupWindow : Window
 {
@@ -40,17 +40,22 @@ internal sealed class PopupWindow : Window
     private bool _active;
     private bool _closing;
     private bool _launching;
+    private readonly Action? _edit;
+    private readonly Scene _scene;
 
-    public PopupWindow(Layout layout, Language language, Scene scene, string[] paths)
+    public PopupWindow(Layout layout, Language language, Scene scene, string[] paths,
+        PointInt32? anchor = null, Action? edit = null)
     {
+        _edit = edit;
+        _scene = scene;
         _style = layout.Style;
         _language = language;
         _paths = [.. paths];
         _items = SelectItems(layout, scene, _paths);
-        Title = language["RightKit"];
+        Title = language["RightKit"] + " · " + language[scene.ToString()];
         _hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
         GetCursorPos(out var origin);
-        _anchor = origin;
+        _anchor = anchor ?? origin;
         _workArea = DisplayArea.GetFromPoint(_anchor, DisplayAreaFallback.Primary).WorkArea;
         if (AppWindow.Presenter is OverlappedPresenter presenter)
         {
@@ -167,7 +172,22 @@ internal sealed class PopupWindow : Window
         if (group == null)
         {
             if (hasItems) Separator();
+            AddAction(_language["CopyAddress"], Glyph("\uE8C8"), null, () =>
+            {
+                try
+                {
+                    var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
+                    package.SetText(string.Join(Environment.NewLine, _paths));
+                    Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+                    Windows.ApplicationModel.DataTransfer.Clipboard.Flush();
+                    Dismiss();
+                }
+                catch (Exception) { ShowGroup(null, true); }
+            });
             AddAction(_language["OpenEditor"], Glyph("\uE713"), null, () => Start(null));
+            if (_edit != null)
+                _list.Children.Add(new TextBlock { Text = _language[_scene.ToString()] + "   ·   " + _language["BypassShort"],
+                    Margin = new Thickness(10, 7, 10, 5), Opacity = .75, FontSize = 12, TextWrapping = TextWrapping.Wrap });
         }
         FitWindow();
         if (!_frame.IsLoaded) return;
@@ -223,7 +243,7 @@ internal sealed class PopupWindow : Window
             Content = content
         };
         AutomationProperties.SetName(button, name);
-        ToolTipService.SetToolTip(button, name);
+        if (name.Length > 30) ToolTipService.SetToolTip(button, name);
         if (!_highContrast)
         {
             var active = new SolidColorBrush(_accent) { Opacity = _dark ? .43 : .16 };
@@ -272,6 +292,12 @@ internal sealed class PopupWindow : Window
     {
         if (_launching || _closing) return;
         _launching = true;
+        if (entry == null && _edit != null)
+        {
+            Dismiss();
+            _edit();
+            return;
+        }
         try
         {
             var info = entry == null
@@ -289,7 +315,7 @@ internal sealed class PopupWindow : Window
         Dismiss();
     }
 
-    private void Dismiss()
+    internal void Dismiss()
     {
         if (_closing) return;
         _closing = true;

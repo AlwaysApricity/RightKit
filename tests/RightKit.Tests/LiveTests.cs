@@ -37,7 +37,7 @@ internal static class LiveTests
         Console.CancelKeyPress += handler;
         try
         {
-            string file = Path.Combine(temp.FullName, "测试 item" + ext);
+            string file = Path.Combine(temp.FullName, "测试 & item" + ext);
             using (File.Open(file, FileMode.CreateNew, FileAccess.Write)) { }
             ownsParent = Reserve(Associations);
             ownsRoot = Reserve(root);
@@ -82,9 +82,9 @@ internal static class LiveTests
     {
         string shell = root + @"\shell\", source = shell + verb;
         var installer = new TransactionStore(Path.Combine(directory, "fixture"));
-        const string original = "RK Source";
+        const string original = "RK 测试软件 & 示例", renamed = "RK 中文 & English 工具";
         installer.Apply("fixture", "", "", [
-            new(source, "MUIVerb", original) { Expected = new(null) },
+            new(source, "MUIVerb", "RK 测试软件 && 示例") { Expected = new(null) },
             new(source + @"\command", "", $"\"{runner}\" --never-run \"%1\"") { Expected = new(null) }
         ]);
         string initial = Snapshot(root);
@@ -114,22 +114,33 @@ internal static class LiveTests
 
         void Expect(string stage, params string[] expected)
         {
-            var actual = QueryShell(root, file);
+            var actual = QueryShell(root, file).Select(item => item.Text).ToArray();
             string detail = string.Join(" | ", actual);
             Require(actual.SequenceEqual(expected), $"{stage}: Shell showed [{detail}], expected [{string.Join(" | ", expected)}]");
             Console.WriteLine($"PASS Shell {stage}: [{detail}]");
         }
 
         var row = Scan();
-        Require(row.Name == original && !row.Hidden && row.Can(Capability.Rename | Capability.Hide),
+        Require(row.Name == original && !row.Hidden && row.Icon == "" &&
+            row.Can(Capability.Rename | Capability.Hide | Capability.Icon),
             "Scanner failed to recognize the static user verb.");
         Expect("initial", original);
-        editor.Update(row, row with { Name = "RK Renamed" }, "Rename");
+        editor.Update(row, row with { Name = renamed }, "Rename");
         Require(Snapshot(root) == initial, "Preview changed registry.");
         Apply();
         row = Scan();
-        Require(row.Name == "RK Renamed", "Scanner did not see renamed verb.");
+        Require(row.Name == renamed, "Scanner did not see renamed verb.");
         Expect("rename", row.Name);
+        string beforeIcon = Snapshot(root);
+        string icon = Path.Combine(Environment.SystemDirectory, "shell32.dll") + ",3";
+        editor.Update(row, row with { Icon = icon }, "Icon");
+        Require(Snapshot(root) == beforeIcon, "Icon preview changed registry.");
+        Apply();
+        row = Scan();
+        Require(row.Icon == icon, "Scanner did not read back icon resource.");
+        Require(QueryShell(root, file).Single(item => item.Text == renamed).HasBitmap,
+            "Windows Shell did not return the configured menu bitmap.");
+        Console.WriteLine("PASS Shell icon resource and menu bitmap");
         editor.Update(row, row with { Hidden = true }, "Hide");
         Apply();
         Require(Scan().Hidden, "Scanner did not see hidden verb.");
@@ -137,6 +148,9 @@ internal static class LiveTests
         UndoLatest();
         Require(!Scan().Hidden, "Undo did not restore visibility.");
         Expect("undo hide", row.Name);
+        UndoLatest();
+        Require(Snapshot(root) == beforeIcon && Scan().Icon == "", "Undo icon left an override.");
+        Expect("undo icon", renamed);
         UndoLatest();
         Require(Snapshot(root) == initial, "Original registration was not restored.");
         Require(ClassicMenus.TryCopyCommand(Scan(), out var copy), "Cannot copy test command.");
@@ -176,6 +190,35 @@ internal static class LiveTests
         Expect("remove", original);
         UndoLatest();
         Expect("undo remove", original, group.Name, "> " + b.Name, "> " + a.Name);
+
+        var child = editor.Current.Layout.Items.Single(item => item.Id == b.Id);
+        var updated = child with { Name = "RK 编辑 & Build 项目" };
+        editor.Update(child, updated, "Rename");
+        Apply();
+        Expect("rename child", original, group.Name, "> " + updated.Name, "> " + a.Name);
+        editor.Move(updated, group.Id, a.Id, below: true);
+        Apply();
+        Expect("reorder children", original, group.Name, "> " + a.Name, "> " + updated.Name);
+        string beforeDelete = Snapshot(root), layoutBeforeDelete = store.ReadLayout();
+        editor.Remove(a);
+        Apply();
+        Expect("remove first child only", original, group.Name, "> " + updated.Name);
+        UndoLatest();
+        Require(Snapshot(root) == beforeDelete && store.ReadLayout() == layoutBeforeDelete,
+            "Undo child removal did not restore the exact nested registrations and layout.");
+        Expect("undo child removal", original, group.Name, "> " + a.Name, "> " + updated.Name);
+
+        var other = group with { Id = Guid.NewGuid().ToString("N"), Name = "RK 常用 & 收藏" };
+        var third = b with { Id = Guid.NewGuid().ToString("N"), ParentId = other.Id, Name = "RK 打开文件" };
+        editor.Add(other);
+        editor.Add(third);
+        Apply();
+        Expect("two groups", original, group.Name, "> " + a.Name, "> " + updated.Name, other.Name, "> " + third.Name);
+        editor.Move(other, "", group.Id);
+        Apply();
+        Expect("reorder groups", original, other.Name, "> " + third.Name, group.Name, "> " + a.Name, "> " + updated.Name);
+        UndoLatest();
+        Expect("undo group reorder", original, group.Name, "> " + a.Name, "> " + updated.Name, other.Name, "> " + third.Name);
         while (store.History().Any(h => !h.Undone)) UndoLatest();
         Require(store.ReadLayout() == "" && Snapshot(root) == initial && Scan().Name == original,
             "Undo left layout or registry changes.");
@@ -236,7 +279,7 @@ internal static class LiveTests
 
     // SHCreateDefaultContextMenu gets exactly one association, not the global
     // wildcard handlers. Query into an in-memory HMENU with synchronous cascades.
-    private static List<string> QueryShell(string root, string file)
+    private static List<(string Text, bool HasBitmap)> QueryShell(string root, string file)
     {
         using var association = Registry.CurrentUser.OpenSubKey(root) ?? throw new InvalidOperationException();
         using var handle = association.Handle;
@@ -255,7 +298,7 @@ internal static class LiveTests
             menu = CreatePopupMenu();
             if (menu == 0) throw new Win32Exception();
             Marshal.ThrowExceptionForHR(context.QueryContextMenu(menu, 0, 1, 0x7fff, 0x1000 | 0x2000));
-            var result = new List<string>();
+            var result = new List<(string Text, bool HasBitmap)>();
             void Read(nint current, string prefix)
             {
                 int count = GetMenuItemCount(current);
@@ -264,9 +307,13 @@ internal static class LiveTests
                 {
                     var text = new StringBuilder(512);
                     GetMenuStringW(current, (uint)i, text, text.Capacity, 0x400);
-                    string label = text.ToString().Split('\t')[0].Replace("&", "");
+                    // Win32 uses single '&' for access keys and '&&' for a literal ampersand.
+                    string label = string.Join("&", text.ToString().Split('\t')[0].Split("&&")
+                        .Select(part => part.Replace("&", "")));
                     if (!label.StartsWith("RK ", StringComparison.Ordinal)) continue;
-                    result.Add(prefix + label);
+                    var info = new MenuItemInfo { Size = (uint)Marshal.SizeOf<MenuItemInfo>(), Mask = 0x80 }; // MIIM_BITMAP
+                    if (!GetMenuItemInfoW(current, (uint)i, true, ref info)) throw new Win32Exception();
+                    result.Add((prefix + label, info.Bitmap != 0 && GetObjectType(info.Bitmap) == 7)); // OBJ_BITMAP
                     nint submenu = GetSubMenu(current, i);
                     if (submenu != 0 && prefix == "")
                     {
@@ -287,6 +334,15 @@ internal static class LiveTests
             Marshal.FreeCoTaskMem(pidl);
             Marshal.FreeHGlobal(pointers);
         }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MenuItemInfo
+    {
+        public uint Size, Mask, Type, State, Id;
+        public nint Submenu, Checked, Unchecked, Data, Text;
+        public uint Length;
+        public nint Bitmap;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -323,6 +379,9 @@ internal static class LiveTests
     [DllImport("user32")] private static extern bool DestroyMenu(nint menu);
     [DllImport("user32", SetLastError = true)] private static extern int GetMenuItemCount(nint menu);
     [DllImport("user32")] private static extern nint GetSubMenu(nint menu, int position);
+    [DllImport("user32", ExactSpelling = true, SetLastError = true)]
+    private static extern bool GetMenuItemInfoW(nint menu, uint item, bool byPosition, ref MenuItemInfo info);
+    [DllImport("gdi32")] private static extern uint GetObjectType(nint obj);
     [DllImport("user32", CharSet = CharSet.Unicode, ExactSpelling = true)]
     private static extern int GetMenuStringW(nint menu, uint item, StringBuilder text, int capacity, uint flags);
 }

@@ -159,4 +159,38 @@
   <data name="HideOriginal" xml:space="preserve"><value>Also hide the original</value></data>
   <data name="FollowTheme" xml:space="preserve"><value>System</value></data>
   <data name="CopyCheck" xml:space="preserve"><value>Check the program, arguments and affected locations. The original stays visible by default.</value></data>
+  <data name="Direct" xml:space="preserve"><value>Open on right-click</value></data>
+  <data name="DirectOn" xml:space="preserve"><value>Direct menu active</value></data>
+  <data name="DirectHint" xml:space="preserve"><value>Use the applied layout in Explorer and on the desktop until you close the editor. Shift + right-click opens the original menu.</value></data>
+  <data name="Bypass" xml:space="preserve"><value>Shift + right-click or an unrecognized selection uses the original menu.</value></data>
+  <data name="BypassShort" xml:space="preserve"><value>Shift + right-click for system menu</value></data>
+  <data name="StartDirect" xml:space="preserve"><value>Enable for session</value></data>
+  <data name="StopDirect" xml:space="preserve"><value>Use system menu</value></data>
+  <data name="DirectError" xml:space="preserve"><value>Unable to enable direct mode. Check whether another RightKit window already has it enabled.</value></data>
+  <data name="ManageApps" xml:space="preserve"><value>Organize apps</value></data>
+  <data name="ChooseApps" xml:space="preserve"><value>Choose apps to organize</value></data>
+  <data name="ImportAppsHint" xml:space="preserve"><value>Copy commands to your RightKit menu. The originals stay available. Enable direct mode in Settings after applying.</value></data>
+  <data name="OrderHint" xml:space="preserve"><value>Replace selected commands with sortable copies and hide the originals. Undo in History. Only commands specific to this location are eligible.</value></data>
+  <data name="AlreadyManaged" xml:space="preserve"><value>Show managed command</value></data>
+  <data name="ManageOne" xml:space="preserve"><value>Make sortable</value></data>
+  <data name="NoSources" xml:space="preserve"><value>No new commands to import here. You can add an application manually.</value></data>
+  <data name="SelectAll" xml:space="preserve"><value>Select all</value></data>
+  <data name="Arrange" xml:space="preserve"><value>Use this order</value></data>
+  <data name="MoveBefore" xml:space="preserve"><value>Move before</value></data>
+  <data name="MoveAfter" xml:space="preserve"><value>Move after</value></data>
+  <data name="MoveInto" xml:space="preserve"><value>Move into group</value></data>
+  <data name="DeleteEntry" xml:space="preserve"><value>Remove from menu</value></data>
+  <data name="RemoveHint" xml:space="preserve"><value>Removes this menu entry and keeps the app installed. Restore in hidden items or History.</value></data>
+  <data name="ImportedHint" xml:space="preserve"><value>Removes the managed copy. If the original is hidden, restore it from hidden items.</value></data>
+  <data name="BatchNote" xml:space="preserve"><value>Reorder managed commands relative to each other. Windows and extensions decide where other commands appear.</value></data>
+  <data name="Software" xml:space="preserve"><value>Add app</value></data>
+  <data name="SharedCopy" xml:space="preserve"><value>This command is shared. Copy it to your RightKit menu to reorder and rename it independently.</value></data>
+  <data name="AppSearch" xml:space="preserve"><value>Search registered apps</value></data>
+  <data name="AppExplain" xml:space="preserve"><value>Create an app shortcut for the selection. Review its name, program, arguments and icon in the next step.</value></data>
+  <data name="ChooseExe" xml:space="preserve"><value>Other app…</value></data>
+  <data name="Next" xml:space="preserve"><value>Next</value></data>
+  <data name="AddAppCopy" xml:space="preserve"><value>Add app shortcut to RightKit</value></data>
+  <data name="GroupDrop" xml:space="preserve"><value>Drop in the middle to group or at the edges to reorder</value></data>
+  <data name="DragApps" xml:space="preserve"><value>Drag apps to reorder or group</value></data>
+  <data name="CLSID" xml:space="preserve"><value>Class identifier (CLSID)</value></data>
 </root>

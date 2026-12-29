@@ -1,0 +1,152 @@
+using System.Runtime.InteropServices;
+using System.Text;
+
+namespace RightKit;
+
+// Only the read-only methods needed for the hit-test are projected. The unused
+// slots retain the order of the system SDK's UIAutomationClient.h, ExDisp.h and
+// ShObjIdl_core.h. No Office, WPF, or third-party automation runtime is needed.
+internal sealed partial record ExplorerTarget
+{
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int GetClassNameW(nint window, StringBuilder buffer, int capacity);
+    [DllImport("user32.dll")] private static extern nint WindowFromPhysicalPoint(Point point);
+    [DllImport("user32.dll")] private static extern nint GetAncestor(nint window, uint flags);
+    [DllImport("user32.dll")] private static extern bool IsChild(nint parent, nint child);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint window, out uint id);
+    [DllImport("shell32.dll", ExactSpelling = true)]
+    private static extern int SHGetNameFromIDList(nint pidl, uint kind, [MarshalAs(UnmanagedType.LPWStr)] out string name);
+
+    [ComImport, Guid("FF48DBA4-60EF-4201-AA87-54103EEF594E")]
+    private class AutomationClient { }
+
+    [ComImport, Guid("30CBE57D-D9D0-452A-AB13-7AC5AC4825EE"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IUIAutomation
+    {
+        void CompareElements();
+        void CompareRuntimeIds();
+        void GetRootElement();
+        void ElementFromHandle();
+        IAutomationElement? ElementFromPoint(Point point);
+        void GetFocusedElement();
+        void GetRootElementBuildCache();
+        void ElementFromHandleBuildCache();
+        void ElementFromPointBuildCache();
+        void GetFocusedElementBuildCache();
+        void CreateTreeWalker();
+        IAutomationTreeWalker ControlViewWalker();
+    }
+
+    [ComImport, Guid("D22108AA-8AC5-49A5-837B-37BBB3D7591E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IAutomationElement
+    {
+        void SetFocus();
+        void GetRuntimeId();
+        void FindFirst();
+        void FindAll();
+        void FindFirstBuildCache();
+        void FindAllBuildCache();
+        void BuildUpdatedCache();
+        void GetCurrentPropertyValue();
+        [return: MarshalAs(UnmanagedType.Struct)] object? Property(int propertyId, int ignoreDefaultValue);
+    }
+
+    [ComImport, Guid("4042C624-389C-4AFC-A630-9DF854A541FC"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IAutomationTreeWalker
+    {
+        IAutomationElement? Parent(IAutomationElement child);
+    }
+
+    [ComImport, Guid("9BA05972-F6A8-11CF-A442-00A0C90A8F39")]
+    private class ShellWindows { }
+
+    [ComImport, Guid("85CB6900-4D95-11CF-960C-0080C7F4EE85"), InterfaceType(ComInterfaceType.InterfaceIsDual)]
+    private interface IShellWindows
+    {
+        int Count();
+        [return: MarshalAs(UnmanagedType.IDispatch)] object? Item([MarshalAs(UnmanagedType.Struct)] object index);
+        void NewEnum();
+        void Register();
+        void RegisterPending();
+        void Revoke();
+        void OnNavigate();
+        void OnActivated();
+        [return: MarshalAs(UnmanagedType.IDispatch)]
+        object? FindWindowSW([In, MarshalAs(UnmanagedType.Struct)] ref object location,
+            [In, MarshalAs(UnmanagedType.Struct)] ref object? root, int windowClass, out int hwnd, int options);
+    }
+
+    [ComImport, Guid("0002DF05-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIDispatch)]
+    private interface IWebBrowserApp
+    {
+        [DispId(-515)] long Hwnd { get; }
+    }
+
+    [ComImport, Guid("6D5140C1-7436-11CE-8034-00AA006009FA"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IServiceProvider
+    {
+        IShellBrowser QueryService(in Guid service, in Guid iid);
+    }
+
+    [ComImport, Guid("000214E2-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IShellBrowser
+    {
+        void GetWindow();
+        void ContextSensitiveHelp();
+        void InsertMenusSB();
+        void SetMenuSB();
+        void RemoveMenusSB();
+        void SetStatusTextSB();
+        void EnableModelessSB();
+        void TranslateAcceleratorSB();
+        void BrowseObject();
+        void GetViewStateStream();
+        void GetControlWindow();
+        void SendControlMsg();
+        IShellView ActiveView();
+    }
+
+    [ComImport, Guid("000214E3-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IShellView
+    {
+        nint GetWindow();
+    }
+
+    [ComImport, Guid("CDE725B0-CCC9-4519-917E-325D72FAB4CE"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IFolderView
+    {
+        void GetCurrentViewMode();
+        void SetCurrentViewMode();
+        IPersistFolder2 GetFolder(in Guid iid);
+        void Item();
+        int ItemCount(uint flags);
+        IShellItemArray Items(uint flags, in Guid iid);
+    }
+
+    [ComImport, Guid("1AC3D9F0-175C-11D1-95BE-00609797EA4F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IPersistFolder2
+    {
+        void GetClassID();
+        void Initialize();
+        nint GetCurFolder();
+    }
+
+    [ComImport, Guid("B63EA76D-1F85-456F-A19C-48159EFA858B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IShellItemArray
+    {
+        void BindToHandler();
+        void GetPropertyStore();
+        void GetPropertyDescriptionList();
+        void GetAttributes();
+        int GetCount();
+        IShellItem ItemAt(int index);
+    }
+
+    [ComImport, Guid("43826D1E-E718-42EE-BC55-A1E261C37BFE"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IShellItem
+    {
+        void BindToHandler();
+        void GetParent();
+        [return: MarshalAs(UnmanagedType.LPWStr)] string GetDisplayName(uint kind);
+    }
+}

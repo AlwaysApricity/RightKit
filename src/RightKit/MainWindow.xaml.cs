@@ -57,6 +57,7 @@ public sealed partial class MainWindow : Window
             p.PreferredMinimumHeight = Math.Min(height, (int)(560 * dpi));
         }
         Root.Loaded += (_, _) => { Navigate("Editor"); Detect(); };
+        Closed += (_, _) => StopDirect();
         Root.SizeChanged += (_, _) => { if (Root.IsLoaded && Resize()) Navigate(screen); };
         AppWindow.Closing += (_, args) =>
         {
@@ -70,6 +71,11 @@ public sealed partial class MainWindow : Window
         Shortcut(VirtualKey.Z, true, () => { if (editor.Dirty) { editor.Undo(); Navigate("Editor"); } });
         Shortcut(VirtualKey.Y, true, () => { editor.Redo(); Navigate("Editor"); });
         Shortcut(VirtualKey.F5, false, Refresh);
+        Shortcut(VirtualKey.Delete, false, () =>
+        {
+            if (screen == "Editor" && FindSelected() is { } entry &&
+                (showHidden || !entry.Hidden) && filter.Length == 0) RemoveFromMenu(entry);
+        });
         Shortcut(VirtualKey.F2, false, () =>
         {
             if (screen == "Editor" && FindSelected() is { } entry && entry.Can(Capability.Rename))

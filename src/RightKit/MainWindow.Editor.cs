@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using RightKit.Core;
-using Windows.ApplicationModel.DataTransfer;
+using Windows.Foundation;
 using Windows.System;
 using static Microsoft.UI.Xaml.HorizontalAlignment;
 
@@ -13,7 +13,6 @@ public sealed partial class MainWindow
 {
     private Grid? menuHost;
     private ScrollViewer? mainScroll;
-    private MenuEntry? dragged;
     private double verticalOffset;
     private Scope? lastScope;
     private bool CustomSupported => surface == Surface.RightKit ||
@@ -122,12 +121,14 @@ public sealed partial class MainWindow
         }
         if (CustomSupported)
         {
-            bool mini = narrow || FileScene || lang.Code == "en" && Root.ActualWidth < 1340;
-            left.Children.Add(Btn("AddCommand", () => AddItem(EntryKind.Custom), "\uE710", small: mini));
+            bool mini = compact || FileScene || lang.Code == "en" && Root.ActualWidth < 1420;
+            left.Children.Add(Btn("Software", AddSoftware, "\uE710", small: mini));
+            if (CanOrganize) left.Children.Add(Btn("ManageApps", () => Organize(parentId: opened ?? ""), "\uE8CB", small: mini));
             left.Children.Add(Btn("NewGroup", () => AddItem(EntryKind.Group), "\uE8F4", small: mini));
-            left.Children.Add(Btn("Separator", () => AddItem(EntryKind.Separator), "\uE738", small: mini));
+            left.Children.Add(Btn("Separator", () => AddItem(EntryKind.Separator), "\uE738", small: true));
+            left.Children.Add(Btn("AddCommand", () => AddItem(EntryKind.Custom), "\uE756", small: true));
         }
-        var search = new TextBox { Text = filter, PlaceholderText = T("Search"), Width = narrow ? 118 : 166, MaxLength = 120 };
+        var search = new TextBox { Text = filter, PlaceholderText = T("Search"), Width = narrow ? 98 : compact || FileScene ? 120 : 154, MaxLength = 120 };
         Describe(search, T("Search"));
         search.TextChanged += (_, _) => { filter = search.Text.Trim(); verticalOffset = 0; DrawMenu(); };
         right.Children.Add(search);
@@ -138,7 +139,7 @@ public sealed partial class MainWindow
             VerticalAlignment = VerticalAlignment.Center
         };
         Describe(hidden, T("ShowHidden"));
-        if (narrow || compact && FileScene || lang.Code == "en" && FileScene) right.Children.Add(Icon("\uE890"));
+        if (compact || FileScene || lang.Code == "en") right.Children.Add(Icon("\uE890"));
         else right.Children.Add(Text(T("ShowHidden"), 14, false, Muted));
         hidden.Toggled += (_, _) => { showHidden = hidden.IsOn; DrawMenu(); };
         right.Children.Add(hidden);
@@ -148,6 +149,8 @@ public sealed partial class MainWindow
     private void DrawMenu()
     {
         if (menuHost == null) return;
+        ResetDrag();
+        dropTargets.Clear();
         menuHost.Children.Clear();
         menuHost.ColumnDefinitions.Clear();
         var selection = FindSelected();
@@ -168,7 +171,8 @@ public sealed partial class MainWindow
             empty.Children.Add(Icon(ShadowMenu ? "\uE8F4" : "\uE721", 32, Teal));
             empty.Children.Add(Text(T(ShadowMenu && !rows.Any() ? "PrivateEmpty" : "NoItems"), 20, true, Ink, true));
             empty.Children.Add(Text(T(ShadowMenu ? "PrivateHint" : "NoItemsHint"), 15, false, Muted, true));
-            if (CustomSupported) empty.Children.Add(Btn("AddCommand", () => AddItem(EntryKind.Custom), "\uE710", true));
+            if (CustomSupported) empty.Children.Add(Btn("Software", AddSoftware, "\uE710", true));
+            if (CanOrganize) empty.Children.Add(Btn("ManageApps", () => Organize(), "\uE8CB"));
             var card = Card(empty, 25);
             card.MaxWidth = 375;
             area.Children.Add(card);
@@ -193,13 +197,16 @@ public sealed partial class MainWindow
         var hint = ShadowMenu
             ? scene is Scene.Computer or Scene.RecycleBin ? "OnlyPreview" :
               scene is Scene.Multi or Scene.Mixed ? "DropFiles" : "DragHint"
-            : "Preview";
+            : CanOrganize && rows.Any(i => i.IsCustom || i.Kind == EntryKind.Static && i.Can(Capability.Hide))
+                ? "DragApps" : "Preview";
         info.Children.Add(Icon("\uE946", 14, "F5FEFF"));
         info.Children.Add(Text(T(hint) + "   ·   " + visible.Count, 13, false, "F5FEFF"));
+        dragHint = (TextBlock)info.Children[1];
+        defaultHint = dragHint.Text;
         var tip = new Border { Background = Brush("133D50", 217), CornerRadius = new(6), Padding = new(12, 7, 12, 7),
             Child = info, HorizontalAlignment = Left, Margin = new(0, 12, 0, 0) };
         Grid.SetRow(tip, 1);
-        ToolTipService.SetToolTip(tip, T(surface == Surface.Modern ? "NoItemsHint" : "CustomHint"));
+        ToolTipService.SetToolTip(tip, T(surface == Surface.Modern ? "NoItemsHint" : ShadowMenu ? "GroupDrop" : "BatchNote"));
         left.Children.Add(tip);
         menuHost.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
         menuHost.Children.Add(left);
@@ -216,6 +223,7 @@ public sealed partial class MainWindow
     private FrameworkElement MenuCard(List<MenuEntry> list, MenuEntry? parent)
     {
         var panel = Stack(false, 1);
+        panel.Background = Brush("000000", 0);
         var style = editor.Current.Layout.Style;
         bool dark = DarkMenu;
         string tone = dark ? "F4FAFF" : Ink;
@@ -234,6 +242,8 @@ public sealed partial class MainWindow
         foreach (var row in list)
         {
             bool focused = row.Id == selected;
+            bool draggable = row.IsCustom || !row.Hidden && row.Kind == EntryKind.Static &&
+                editor.Imported(row, Surface.Classic) == null && ClassicMenus.TryCopyCommand(row, out _);
             var content = new Grid { ColumnSpacing = 12 };
             content.ColumnDefinitions.Add(new() { Width = new(20) });
             content.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
@@ -253,7 +263,7 @@ public sealed partial class MainWindow
                 content.Children.Add(label);
             }
             string suffix = row.Hidden ? "\uED1A" : row.Kind == EntryKind.Group ? "\uE76C" :
-                row.IsCustom ? "\uE700" : row.Caps == Capability.None ? "\uE72E" : row.Can(Capability.Block) ? "\uE71B" : "";
+                draggable ? "\uE700" : row.Caps == Capability.None ? "\uE72E" : row.Can(Capability.Block) ? "\uE71B" : "";
             if (suffix != "")
             {
                 var symbol = Icon(suffix, 13, dark ? "CFDBE6" : Muted);
@@ -274,6 +284,7 @@ public sealed partial class MainWindow
             Describe(button, title + (row.Hidden ? " · " + T("Hidden") : ""));
             button.Click += (_, _) =>
             {
+                if (dragging) return;
                 if (focused && row.Kind != EntryKind.Group && row.Can(Capability.Rename))
                 {
                     EditDialog(row, false);
@@ -290,18 +301,10 @@ public sealed partial class MainWindow
             };
             if (row.Can(Capability.Rename))
                 button.DoubleTapped += (_, e) => { e.Handled = true; EditDialog(row, false); };
-            if (row.IsCustom || row.Kind == EntryKind.Static && row.Can(Capability.Hide) &&
-                rows.Any(r => r.Kind == EntryKind.Group) && ClassicMenus.TryCopyCommand(row, out _))
+            if (draggable)
             {
-                button.CanDrag = true;
-                button.DragStarting += (_, e) =>
-                {
-                    dragged = row;
-                    e.Data.RequestedOperation = row.IsCustom ? DataPackageOperation.Move : DataPackageOperation.Copy;
-                    e.Data.SetText(row.Id);
-                };
-                button.DropCompleted += (_, _) => dragged = null;
-                if (row.IsCustom) BindDrop(button, row);
+                BindSource(button, row);
+                BindDrop(button, row);
             }
             panel.Children.Add(button);
         }
@@ -333,36 +336,116 @@ public sealed partial class MainWindow
         return frame;
     }
 
-    private void BindDrop(FrameworkElement el, MenuEntry? target)
+    // Use in-window pointer capture rather than exporting a system drag payload.
+    // The button still handles normal clicks, focus and keyboard activation.
+    private sealed record DropTarget(FrameworkElement Element, MenuEntry? Row, Thickness Idle);
+    private readonly List<DropTarget> dropTargets = [];
+    private DropTarget? hoverTarget;
+    private Button? dragSource;
+    private Point pressPoint;
+    private uint pointer;
+    private bool dragging;
+    private TextBlock? dragHint;
+    private string defaultHint = "";
+
+    private void BindDrop(FrameworkElement element, MenuEntry? row) =>
+        dropTargets.Add(new(element, row, element is Button b ? b.BorderThickness : default));
+
+    private void ResetDrag()
     {
-        el.AllowDrop = true;
-        bool Valid() => dragged is { } item && target?.Id != item.Id &&
-            (item.IsCustom || target is { Kind: EntryKind.Group, Hidden: false }) &&
-            !(item.Kind == EntryKind.Group && (target?.Kind == EntryKind.Group || target?.ParentId.Length > 0));
-        el.DragOver += (_, args) =>
+        if (hoverTarget?.Element is Button target) target.BorderThickness = hoverTarget.Idle;
+        if (dragSource != null) dragSource.Opacity = dragSource.Tag is MenuEntry { Hidden: true } ? .61 : 1;
+        if (dragHint != null) dragHint.Text = defaultHint;
+        hoverTarget = null;
+        dragSource = null;
+        dragging = false;
+    }
+
+    private void BindSource(Button source, MenuEntry item)
+    {
+        source.Tag = item;
+        source.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, e) =>
         {
-            args.Handled = true;
-            bool copy = dragged?.IsCustom == false;
-            args.AcceptedOperation = !Valid() ? DataPackageOperation.None : copy ? DataPackageOperation.Copy : DataPackageOperation.Move;
-            if (Valid()) args.DragUIOverride.Caption = T(copy ? "CopyClassic" : "Move") + "  ·  " + (target?.Name ?? T("TopLevel"));
-        };
-        el.Drop += (_, args) =>
+            var point = e.GetCurrentPoint(Root);
+            if (busy || !point.Properties.IsLeftButtonPressed) return;
+            ResetDrag();
+            pointer = e.Pointer.PointerId;
+            dragSource = source;
+            pressPoint = point.Position;
+        }), true);
+
+        void Process(PointerRoutedEventArgs e, bool release)
         {
-            args.Handled = true;
-            if (!Valid() || dragged is not { } item) return;
-            dragged = null;
-            var parent = target?.Kind == EntryKind.Group ? target.Id : target?.ParentId ?? "";
-            if (!item.IsCustom)
+            if (dragSource != source || e.Pointer.PointerId != pointer) return;
+            var pos = e.GetCurrentPoint(Root);
+            if (!release && !pos.Properties.IsLeftButtonPressed) { ResetDrag(); return; }
+            if (!dragging && Math.Abs(pos.Position.X - pressPoint.X) < 5 && Math.Abs(pos.Position.Y - pressPoint.Y) < 5)
             {
-                if (ClassicMenus.TryCopyCommand(item, out var copy))
-                    DispatcherQueue.TryEnqueue(() => EditDialog(copy with { ParentId = parent }, true, item));
+                if (release) ResetDrag();
                 return;
             }
-            var before = target?.Kind == EntryKind.Group ? null : target?.Id;
-            bool below = args.GetPosition(el).Y > el.ActualHeight / 2;
-            selected = item.Id;
-            opened = parent;
-            CommitEdit(() => editor.Move(item, parent, before, below));
-        };
+            dragging = true;
+            source.Opacity = .52;
+            if (hoverTarget?.Element is Button old) old.BorderThickness = hoverTarget.Idle;
+            hoverTarget = null;
+            if (dragHint != null) dragHint.Text = defaultHint;
+
+            // Rows are registered before their containing group panel. The
+            // first visible hit is the most specific valid drop position.
+            bool inside = false, below = false;
+            foreach (var target in dropTargets)
+            {
+                var element = target.Element;
+                if (!element.IsLoaded || !element.IsHitTestVisible) continue;
+                var point = e.GetCurrentPoint(element).Position;
+                if (point.X < 0 || point.Y < 0 || point.X >= element.ActualWidth || point.Y >= element.ActualHeight) continue;
+                if (element is Button or TextBlock && element.Parent is StackPanel parent &&
+                    parent.Parent is FrameworkElement viewport)
+                {
+                    double y = e.GetCurrentPoint(viewport).Position.Y;
+                    if (y < 0 || y >= viewport.ActualHeight) continue;
+                }
+                var row = target.Row;
+                if (row?.Id == item.Id || (item.IsCustom ? row?.IsCustom == false : row == null) ||
+                    item.Kind == EntryKind.Group && (row?.ParentId.Length > 0 || element is StackPanel)) break;
+                double fraction = point.Y / Math.Max(1, element.ActualHeight);
+                inside = row is { Kind: EntryKind.Group, Hidden: false } && item.Kind != EntryKind.Group &&
+                    (element is StackPanel || fraction is > .22 and < .78);
+                if (!item.IsCustom && row?.IsCustom == true && !ClassicMenus.SingleLocation(item) && !inside &&
+                    row.ParentId.Length == 0) break;
+                below = fraction > .5;
+                hoverTarget = target;
+                if (element is Button button) button.BorderThickness = inside ? new Thickness(2) :
+                    below ? new Thickness(0, 0, 0, 3) : new Thickness(0, 3, 0, 0);
+                if (dragHint != null) dragHint.Text = T(inside ? "MoveInto" : below ? "MoveAfter" : "MoveBefore") +
+                    "  ·  " + (row?.Name ?? T("TopLevel"));
+                break;
+            }
+            if (!release) return;
+            var drop = hoverTarget;
+            int revision = generation;
+            // Finish Button input handling before replacing the visual tree.
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (source != dragSource || generation != revision) return;
+                ResetDrag();
+                if (drop == null) return;
+                var row = drop.Row;
+                string parentId = inside ? row!.Id : row?.ParentId ?? "";
+                string? anchor = inside ? null : row?.Id;
+                if (!item.IsCustom)
+                {
+                    if (row is { IsCustom: false }) Organize(below ? [row, item] : [item, row]);
+                    else Organize([item], parentId, anchor, below);
+                    return;
+                }
+                selected = item.Id;
+                opened = parentId;
+                CommitEdit(() => editor.Move(item, parentId, anchor, below));
+            });
+        }
+        source.AddHandler(UIElement.PointerMovedEvent, new PointerEventHandler((_, e) => Process(e, false)), true);
+        source.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler((_, e) => Process(e, true)), true);
+        source.PointerCanceled += (_, _) => { if (dragSource == source) ResetDrag(); };
     }
 }
