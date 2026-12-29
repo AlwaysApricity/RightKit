@@ -84,6 +84,15 @@ internal static class LoginTests
                 "upgrade respects old settings");
             Check(prefs.Provider == MenuProvider.Layout, "upgrade keeps independent layout");
             Check(prefs.AppTheme == ManagerTheme.Light, "upgrade keeps existing light manager");
+            Check(prefs.InspectorWidth == 0, "old profiles follow the responsive inspector width");
+            foreach (int width in new[] { 260, 442, 640, 0, 259, 641, -1 })
+            {
+                prefs.InspectorWidth = width;
+                prefs.Save();
+                prefs = Read();
+                Check(prefs.InspectorWidth == (width is >= 260 and <= 640 ? width : 0),
+                    "inspector width round trip " + width);
+            }
             Check((int)MenuProvider.Explorer == 1 && (int)MenuProvider.Classic == 2 &&
                 (int)MenuProvider.ExplorerClassic == 3, "new source cannot reinterpret a saved provider");
             prefs.MinimizeToTray = prefs.DefaultDirect = true;

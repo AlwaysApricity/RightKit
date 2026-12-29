@@ -31,18 +31,25 @@ Under **Settings → Interface and backup → App theme**, choose **System**, **
 
 **Appearance → Right-click menu source** saves your choice immediately. Enable **Open on right-click** to use the selected source.
 
-- **RightKit layout** shows available Windows commands alongside your own commands and groups. Only this source offers three visual styles. **Windows 11** and **Windows Classic** mimic the corresponding Windows menus. Choose **Custom** to adjust individual settings. All three styles support **System**, **Light**, and **Dark** themes.
+- **RightKit layout** combines Windows commands with your commands and groups. Only this source lets you choose a menu style. **Windows 11** and **Windows Classic** approximate the look of the corresponding Windows menus. You can also choose **Liquid Glass**, **Minimal**, **Aurora**, or **Custom**. All six styles support **System**, **Light**, and **Dark** themes.
 - **Windows 11 · System default** lets Explorer show its own menu and dynamic submenus. Windows and StartAllBack settings determine whether the native Windows 11 top-level menu appears.
 - **Classic · File Explorer** uses Explorer’s classic menu. If the Windows 11 top-level menu appears first, RightKit tries to expand **Show more options** automatically.
 - **Classic · Separate host** (experimental) uses Explorer’s menu if RightKit recently confirmed that this window shows the classic menu. Otherwise, a separate process uses Windows Shell and `IContextMenu2/3` to display the menu and dynamic submenus. Choose one local file, folder, or drive, or select several files or a mix of files and folders in the same directory. Other selections fall back to the original menu. Commands and appearance may differ from Explorer.
 
-By default, you can preview style changes before choosing **Apply changes**. Switching back to **Custom** restores your corner radius, spacing, accent color, and transparency. Changing the style leaves StartAllBack unchanged.
+Choose **Try style** to open a sample menu in the actual popup. You can explore groups safely. Choosing a command closes the preview without running it. By default, choose **Apply changes** to save your style. StartAllBack settings stay unchanged.
+
+- Switching presets preserves your **Custom** settings. Choose **Customize this preset** to copy the current preset over those settings. Undo before applying, or restore the previous settings from History afterward.
+- In **Custom**, use the WinUI color picker for the accent color and background tint. Adjust the padding, corners, border, and transparency. You can also change text size and weight, resize or hide icons, and show or hide dividers.
+- Set **Menu width** and **Max height** independently. **Auto** (far left) uses the available screen space. To set your own limit, choose 160–1200 device-independent pixels (DIPs). **Row padding** adds space inside each row. **Item spacing** adds space between commands.
+- **Liquid Glass** combines Windows acrylic, a translucent gradient, and a highlighted edge. Background blur depends on the Windows transparency settings.
 
 ## Organize inherited commands
 
 **Appearance → Inherit system menu** is on by default. RightKit reads the classic Windows menu for your selection and adds available Windows 11 top-level commands. Extensions supply dynamic entries as you open each submenu. Some commands require a specific Explorer view or custom drawing and may be missing. Choose **Show original menu** when available, or use **Shift + right-click**.
 
 1. Choose **Open editor** in the RightKit menu. If the preview uses a sample, press **Ctrl+O**, select a file or folder and switch to **RightKit menu**. The **Properties** pane follows the preview’s theme and accent color. The rest of the app keeps its own theme.
+
+   Drag the divider beside **Properties** to resize the pane, or focus the divider and press **←** or **→**. Double-click the divider to restore the default width.
 2. Select an expandable item and choose **Edit submenu** in Properties or press **Right Arrow**. Repeat to go deeper, for example into **7-Zip → CRC SHA** if available. You can also right-click in Explorer, open a RightKit submenu and choose **Edit submenu** at the bottom to start at that level.
 3. On the main menu or within a submenu, drag commands to reorder or group them. Press **F2** to change a display name or choose **Hide**. Inside a native submenu you can add groups and separators, but you can’t add programs or move commands between native levels. Choose **Back to parent menu** to go up one level.
 4. By default, preview your edits and choose **Review changes → Apply changes**. Use **History** to undo applied changes.

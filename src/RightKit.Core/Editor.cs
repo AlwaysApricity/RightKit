@@ -1,9 +1,10 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace RightKit.Core;
 
-public enum MenuLook { Custom, Windows11, Classic }
+public enum MenuLook { Custom, Windows11, Classic, LiquidGlass, Minimal, Aurora }
 
 // Read the optional preset independently so an unrecognized representation
 // cannot make a saved layout (including all its commands) unusable.
@@ -22,12 +23,35 @@ internal sealed class MenuLookConverter : JsonConverter<MenuLook>
 }
 
 public sealed record Appearance(int Theme = 0, int Color = 0, int Radius = 12, int Gap = 6, int Transparency = 6,
-    [property: JsonConverter(typeof(MenuLookConverter))] MenuLook Look = MenuLook.Custom)
+    [property: JsonConverter(typeof(MenuLookConverter))] MenuLook Look = MenuLook.Custom,
+    int Width = 342, int FontSize = 15, int IconSize = 18, bool ShowIcons = true,
+    int RowRadius = -1, int Padding = 7, bool Bold = false, bool ShowDividers = true,
+    string AccentHex = "", string TintHex = "", bool Glass = false, int BorderWidth = 1,
+    int MaxHeight = 0, int RowSpacing = 0)
 {
     // Preserve a future numeric preset on disk while displaying the user's
     // existing custom settings in builds that do not support it yet.
     [JsonIgnore]
     public MenuLook ActiveLook => Enum.IsDefined(Look) ? Look : MenuLook.Custom;
+
+    // Bounds are shared by local editing and the stricter portable format.
+    // Keep automatic row rounding (-1) and the stored preset independent.
+    public Appearance Sanitized() => this with
+    {
+        Theme = Math.Clamp(Theme, 0, 2), Color = Math.Clamp(Color, 0, 5),
+        Radius = Math.Clamp(Radius, 0, 32), Gap = Math.Clamp(Gap, 0, 24),
+        Transparency = Math.Clamp(Transparency, 0, 60), Width = Math.Clamp(Width, 240, 520),
+        FontSize = Math.Clamp(FontSize, 12, 22), IconSize = Math.Clamp(IconSize, 14, 28),
+        RowRadius = Math.Clamp(RowRadius, -1, 20), Padding = Math.Clamp(Padding, 4, 18),
+        AccentHex = Hex(AccentHex), TintHex = Hex(TintHex), BorderWidth = Math.Clamp(BorderWidth, 0, 3),
+        // Zero lets the monitor's work area set the limit. RowSpacing is
+        // outside each row, independent of its internal vertical Gap.
+        MaxHeight = MaxHeight <= 0 ? 0 : Math.Clamp(MaxHeight, 160, 1200),
+        RowSpacing = Math.Clamp(RowSpacing, 0, 16)
+    };
+
+    private static string Hex(string? value) =>
+        value is { Length: 6 } && value.All(char.IsAsciiHexDigit) ? value : "";
 }
 
 public sealed record Layout
@@ -43,12 +67,29 @@ public sealed record Layout
     public static Layout Parse(string json)
     {
         if (string.IsNullOrEmpty(json)) return new();
-        var layout = JsonSerializer.Deserialize<Layout>(json);
+        var layout = ReadSavedLayout(json);
         if (layout is not { Version: 1, Style: not null, Items: not null, NativeRules: not null, NativeOrder: not null } ||
             layout.Items.Any(row => row == null || row.Kind == EntryKind.Native))
             throw new InvalidDataException("Layout");
         NativeLayout.Validate(layout);
-        return layout;
+        return layout with { Style = layout.Style.Sanitized() };
+    }
+
+    // A wrong JSON type in a single optional appearance field should not
+    // prevent access to saved commands. Only allocate a DOM for that case.
+    private static Layout? ReadSavedLayout(string json)
+    {
+        const string prefix = "$.Style.";
+        JsonObject? repaired = null;
+        while (true)
+        {
+            try { return repaired == null ? JsonSerializer.Deserialize<Layout>(json) : repaired.Deserialize<Layout>(); }
+            catch (JsonException error) when (error.Path?.StartsWith(prefix, StringComparison.Ordinal) == true)
+            {
+                repaired ??= JsonNode.Parse(json)!.AsObject();
+                if (repaired[nameof(Style)] is not JsonObject style || !style.Remove(error.Path[prefix.Length..])) throw;
+            }
+        }
     }
 
     public IEnumerable<MenuEntry> Entries(Scope scope) => Items.Where(x => Scope.Of(x) == scope);
@@ -229,6 +270,7 @@ public sealed class Editor
 
     public void SetStyle(Appearance style)
     {
+        style = style.Sanitized();
         if (style == Current.Layout.Style) return;
         Stage(Current with { Layout = Current.Layout with { Style = style } }, new("Appearance", "", null));
     }

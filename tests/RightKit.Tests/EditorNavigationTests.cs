@@ -6,6 +6,7 @@ internal static class EditorNavigationTests
 {
     internal static void Run()
     {
+        InspectorGestures();
         var nav = new EditorNavigation();
         Check(!nav.SelectSidebar(Scene.Folder) && nav.Source == Surface.Classic, "repeat current folder");
         foreach (var scene in new[] { Scene.File, Scene.Extension, Scene.Multi, Scene.Mixed })
@@ -78,6 +79,28 @@ internal static class EditorNavigationTests
         Check(view.Visible.Count == 0 && view.HiddenMatches == 0, "no match differs from a hidden match");
         view = new([bash with { Hidden = true }], "", false, bash.Id, null);
         Check(view.Selection == null && view.HiddenMatches == 1, "hiding a command dismisses its inspector");
+    }
+
+    private static void InspectorGestures()
+    {
+        var size = new InspectorSizing(narrow: false, twoMenus: false);
+        var small = new InspectorSizing(narrow: true, twoMenus: false);
+        var group = new InspectorSizing(narrow: false, twoMenus: true);
+        Check(size.Fit(0, 960) == 350 && small.Fit(0, 720) == 300, "responsive width");
+        Check(small.Fit(442, 480) == 240 && size.Fit(442, 960) == 442, "small windows only limit the displayed width");
+        Check(group.Fit(640, 880) == 420 && size.Fit(900, 1300) == 640, "keep parent and child visible");
+        size.Begin(350);
+        Check(size.Drag(1) == 350 && size.Drag(92.2) == 442 && size.Finish(442) == 442, "drag and release");
+        size.Begin(442);
+        Check(size.Fit(size.Drag(-442)!.Value, 960) == 260, "overshooting never resets the width");
+        size.Cancel();
+        Check(size.Finish(260) == null, "cancel does not persist");
+        size.Begin(442);
+        Check(size.Finish(442, reset: true) == 0 && size.Drag(0) == null && size.Finish(350) == null,
+            "release after a double click cannot overwrite automatic sizing");
+        size.Begin(350);
+        size.Begin(354);
+        Check(size.Finish(350) == null, "repeated key presses with no net change keep the default");
     }
 
     private static void Check(bool condition, string description)

@@ -121,14 +121,45 @@
   <data name="MenuLook" xml:space="preserve"><value>選單樣式</value></data>
   <data name="LookWindows11" xml:space="preserve"><value>Windows 11</value></data>
   <data name="LookClassic" xml:space="preserve"><value>Windows 經典</value></data>
+  <data name="LookLiquidGlass" xml:space="preserve"><value>液態玻璃</value></data>
+  <data name="LookMinimal" xml:space="preserve"><value>極簡</value></data>
+  <data name="LookAurora" xml:space="preserve"><value>極光</value></data>
   <data name="LookCustom" xml:space="preserve"><value>自訂</value></data>
-  <data name="LookHint" xml:space="preserve"><value>預設樣式只會改變獨立選單的外觀。切回「自訂」即可繼續調整原有設定。</value></data>
+  <data name="LookHint" xml:space="preserve"><value>切換預設樣式會保留原有設定。選擇「自訂」即可繼續調整。</value></data>
+  <data name="CustomizeLook" xml:space="preserve"><value>以此樣式自訂</value></data>
+  <data name="CustomizeHint" xml:space="preserve"><value>將目前的樣式複製到「自訂」，覆寫原有設定。套用前可以復原，套用後可在「歷程記錄」中還原。</value></data>
+  <data name="TryLook" xml:space="preserve"><value>試用樣式</value></data>
+  <data name="TryLookHint" xml:space="preserve"><value>用範例命令預覽實際彈出的選單。按一下命令只會關閉預覽，不會執行操作。</value></data>
+  <data name="GlassHint" xml:space="preserve"><value>半透明漸層搭配亮色邊線。模糊程度取決於 Windows 的透明效果設定。</value></data>
+  <data name="StyleColors" xml:space="preserve"><value>色彩與材質</value></data>
+  <data name="StyleGeometry" xml:space="preserve"><value>配置與圓角</value></data>
+  <data name="StyleContent" xml:space="preserve"><value>文字與圖示</value></data>
+  <data name="MenuWidth" xml:space="preserve"><value>選單寬度</value></data>
+  <data name="MenuFontSize" xml:space="preserve"><value>字型大小</value></data>
+  <data name="MenuIconSize" xml:space="preserve"><value>圖示大小</value></data>
+  <data name="MenuIcons" xml:space="preserve"><value>顯示圖示</value></data>
+  <data name="MenuRowRadius" xml:space="preserve"><value>選單項目圓角</value></data>
+  <data name="MenuPadding" xml:space="preserve"><value>內距</value></data>
+  <data name="MenuBold" xml:space="preserve"><value>粗體文字</value></data>
+  <data name="MenuDividers" xml:space="preserve"><value>顯示分隔線</value></data>
+  <data name="GlassEffect" xml:space="preserve"><value>玻璃效果</value></data>
+  <data name="MenuBorder" xml:space="preserve"><value>框線粗細</value></data>
+  <data name="MenuTint" xml:space="preserve"><value>背景色調</value></data>
+  <data name="AutoRadius" xml:space="preserve"><value>自動</value></data>
+  <data name="PickColor" xml:space="preserve"><value>選擇色彩</value></data>
+  <data name="DefaultTint" xml:space="preserve"><value>還原預設色調</value></data>
+  <data name="StyleSource" xml:space="preserve"><value>選單來源與內容</value></data>
   <data name="Theme" xml:space="preserve"><value>明暗模式</value></data>
   <data name="Light" xml:space="preserve"><value>淺色</value></data>
   <data name="Dark" xml:space="preserve"><value>深色</value></data>
   <data name="Accent" xml:space="preserve"><value>輔色</value></data>
-  <data name="Radius" xml:space="preserve"><value>圓角</value></data>
-  <data name="Gap" xml:space="preserve"><value>項目間距</value></data>
+  <data name="Radius" xml:space="preserve"><value>選單圓角</value></data>
+  <data name="Gap" xml:space="preserve"><value>列內留白</value></data>
+  <data name="MenuRowSpacing" xml:space="preserve"><value>選單項目間距</value></data>
+  <data name="MenuMaxHeight" xml:space="preserve"><value>最大高度</value></data>
+  <data name="AutoHeight" xml:space="preserve"><value>自動</value></data>
+  <data name="ResizeInspector" xml:space="preserve"><value>調整屬性窗格寬度</value></data>
+  <data name="ResizeInspectorHint" xml:space="preserve"><value>拖曳或按左右方向鍵調整屬性窗格寬度。按兩下可還原預設寬度。</value></data>
   <data name="Transparency" xml:space="preserve"><value>背景透明度</value></data>
   <data name="Reset" xml:space="preserve"><value>還原預設樣式</value></data>
   <data name="StyleHint" xml:space="preserve"><value>僅用於 RightKit 獨立選單，不會變更系統或 StartAllBack 的外觀。</value></data>

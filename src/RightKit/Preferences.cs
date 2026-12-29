@@ -16,6 +16,10 @@ internal sealed class Preferences
     public bool DefaultDirect { get; set; }
     public bool MinimizeToTray { get; set; }
     public MenuProvider Provider { get; set; }
+    // Zero follows the window's compact or regular width. A narrow window
+    // can temporarily display less without changing the preferred width.
+    internal const int InspectorMin = 260, InspectorMax = 640;
+    public int InspectorWidth { get; set; }
 
     private string _directory = "";
 
@@ -34,6 +38,7 @@ internal sealed class Preferences
         result ??= new();
         if (!Enum.IsDefined(result.Provider)) result.Provider = MenuProvider.Explorer;
         if (!Enum.IsDefined(result.AppTheme)) result.AppTheme = ManagerTheme.Light;
+        if (result.InspectorWidth is < InspectorMin or > InspectorMax) result.InspectorWidth = 0;
         result._directory = directory;
         return result;
     }

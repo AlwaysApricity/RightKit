@@ -121,14 +121,45 @@
   <data name="MenuLook" xml:space="preserve"><value>Kiểu menu</value></data>
   <data name="LookWindows11" xml:space="preserve"><value>Windows 11</value></data>
   <data name="LookClassic" xml:space="preserve"><value>Windows cổ điển</value></data>
+  <data name="LookLiquidGlass" xml:space="preserve"><value>Kính lỏng</value></data>
+  <data name="LookMinimal" xml:space="preserve"><value>Tối giản</value></data>
+  <data name="LookAurora" xml:space="preserve"><value>Cực quang</value></data>
   <data name="LookCustom" xml:space="preserve"><value>Tùy chỉnh</value></data>
-  <data name="LookHint" xml:space="preserve"><value>Các kiểu có sẵn chỉ thay đổi giao diện menu RightKit. Chọn lại “Tùy chỉnh” để tiếp tục sửa các thiết lập trước đó.</value></data>
+  <data name="LookHint" xml:space="preserve"><value>Đổi mẫu vẫn giữ các thiết lập riêng. Chọn “Tùy chỉnh” để tiếp tục chỉnh sửa.</value></data>
+  <data name="CustomizeLook" xml:space="preserve"><value>Tùy chỉnh từ mẫu này</value></data>
+  <data name="CustomizeHint" xml:space="preserve"><value>Sao chép mẫu này vào “Tùy chỉnh” và ghi đè thiết lập cũ. Bạn có thể hoàn tác trước khi áp dụng hoặc khôi phục thiết lập cũ trong Lịch sử sau khi áp dụng.</value></data>
+  <data name="TryLook" xml:space="preserve"><value>Thử kiểu menu</value></data>
+  <data name="TryLookHint" xml:space="preserve"><value>Xem thử menu bật lên với các lệnh mẫu. Chọn lệnh chỉ đóng bản xem trước, không thực thi lệnh.</value></data>
+  <data name="GlassHint" xml:space="preserve"><value>Nền chuyển màu bán trong suốt, viền sáng. Độ mờ phụ thuộc vào hiệu ứng trong suốt của Windows.</value></data>
+  <data name="StyleColors" xml:space="preserve"><value>Màu sắc và chất liệu</value></data>
+  <data name="StyleGeometry" xml:space="preserve"><value>Bố cục và bo góc</value></data>
+  <data name="StyleContent" xml:space="preserve"><value>Văn bản và biểu tượng</value></data>
+  <data name="MenuWidth" xml:space="preserve"><value>Chiều rộng menu</value></data>
+  <data name="MenuFontSize" xml:space="preserve"><value>Cỡ chữ</value></data>
+  <data name="MenuIconSize" xml:space="preserve"><value>Cỡ biểu tượng</value></data>
+  <data name="MenuIcons" xml:space="preserve"><value>Hiện biểu tượng</value></data>
+  <data name="MenuRowRadius" xml:space="preserve"><value>Bo góc từng mục</value></data>
+  <data name="MenuPadding" xml:space="preserve"><value>Lề trong</value></data>
+  <data name="MenuBold" xml:space="preserve"><value>Chữ đậm</value></data>
+  <data name="MenuDividers" xml:space="preserve"><value>Hiện đường phân cách</value></data>
+  <data name="GlassEffect" xml:space="preserve"><value>Hiệu ứng kính</value></data>
+  <data name="MenuBorder" xml:space="preserve"><value>Độ dày viền</value></data>
+  <data name="MenuTint" xml:space="preserve"><value>Tông màu nền</value></data>
+  <data name="AutoRadius" xml:space="preserve"><value>Tự động</value></data>
+  <data name="PickColor" xml:space="preserve"><value>Chọn màu</value></data>
+  <data name="DefaultTint" xml:space="preserve"><value>Đặt lại màu nền</value></data>
+  <data name="StyleSource" xml:space="preserve"><value>Nguồn và nội dung menu</value></data>
   <data name="Theme" xml:space="preserve"><value>Chủ đề</value></data>
   <data name="Light" xml:space="preserve"><value>Sáng</value></data>
   <data name="Dark" xml:space="preserve"><value>Tối</value></data>
   <data name="Accent" xml:space="preserve"><value>Màu nhấn</value></data>
-  <data name="Radius" xml:space="preserve"><value>Bán kính bo góc</value></data>
-  <data name="Gap" xml:space="preserve"><value>Khoảng cách giữa các mục</value></data>
+  <data name="Radius" xml:space="preserve"><value>Bo góc menu</value></data>
+  <data name="Gap" xml:space="preserve"><value>Đệm dọc trong mục</value></data>
+  <data name="MenuRowSpacing" xml:space="preserve"><value>Khoảng cách giữa các mục</value></data>
+  <data name="MenuMaxHeight" xml:space="preserve"><value>Chiều cao tối đa</value></data>
+  <data name="AutoHeight" xml:space="preserve"><value>Tự động</value></data>
+  <data name="ResizeInspector" xml:space="preserve"><value>Đổi độ rộng ngăn Thuộc tính</value></data>
+  <data name="ResizeInspectorHint" xml:space="preserve"><value>Kéo hoặc nhấn phím mũi tên trái hoặc phải để đổi độ rộng ngăn Thuộc tính. Nhấp đúp để khôi phục độ rộng mặc định.</value></data>
   <data name="Transparency" xml:space="preserve"><value>Độ trong suốt của nền</value></data>
   <data name="Reset" xml:space="preserve"><value>Đặt lại kiểu menu</value></data>
   <data name="StyleHint" xml:space="preserve"><value>Chỉ áp dụng cho menu RightKit. Giao diện của Windows và StartAllBack vẫn giữ nguyên.</value></data>

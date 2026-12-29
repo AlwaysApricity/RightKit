@@ -196,10 +196,12 @@ public sealed partial class MainWindow
     {
         bool searching = filter.Length > 0;
         var empty = Stack(spacing: 10);
+        var card = ScrollCard(Scroll(empty), 16);
+        var colors = StyleInspector(card);
         var heading = hiddenMatches > 0 ? string.Format(lang.Culture, T("HiddenMatches"), hiddenMatches)
             : T(searching ? "NoMatches" : InBranch ? exampleStatus == "NativeUnavailable" ?
                 "NativeUnavailable" : "NativeEmpty" : ShadowMenu ? "PrivateEmpty" : "NoItems");
-        empty.Children.Add(Text(heading, 18, true, Ink, true));
+        empty.Children.Add(Text(heading, 18, true, colors.Text, true));
         var actions = Stack(true);
         if (hiddenMatches > 0)
             actions.Children.Add(Btn("ShowHidden", () => hiddenToggle!.IsOn = true, "\uE890", true));
@@ -213,7 +215,7 @@ public sealed partial class MainWindow
             actions.Children.Add(Btn("ParentMenu", LeaveSubmenu, "\uE72B"));
         else if (hiddenMatches == 0)
         {
-            empty.Children.Add(Text(T(ShadowMenu ? "PrivateHint" : "NoItemsHint"), 14, false, Muted, true));
+            empty.Children.Add(Text(T(ShadowMenu ? "PrivateHint" : "NoItemsHint"), 14, false, colors.Secondary, true));
             if (CustomSupported) actions.Children.Add(Btn("Software", AddSoftware, "\uE710", true));
             if (CanOrganize) actions.Children.Add(Btn("ManageApps", () => Organize(), "\uE8CB"));
         }
@@ -224,7 +226,6 @@ public sealed partial class MainWindow
             if (actions.DesiredSize.Width > 330) actions.Orientation = Orientation.Vertical;
             empty.Children.Add(actions);
         }
-        var card = ScrollCard(Scroll(empty), 16);
         card.MaxWidth = 380;
         return card;
     }
@@ -245,6 +246,7 @@ public sealed partial class MainWindow
         left.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) });
         left.RowDefinitions.Add(new() { Height = GridLength.Auto });
         var roots = visible.Where(x => x.ParentId == "" || filter.Length > 0).ToList();
+        var skin = new MenuSkin(editor.Current.Layout.Style, DarkMenu);
         // Share the remaining width with the inspector. Fixed-size borders
         // get clipped when a group and its parent are visible side by side.
         var area = new Grid { ColumnSpacing = 5, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center,
@@ -257,10 +259,12 @@ public sealed partial class MainWindow
         else
         {
             bool drill = group != null && filter.Length == 0 && (narrow || compact && selection != null);
-            if (!drill) area.Children.Add(MenuCard(roots, null, view.HiddenGroups));
+            if (ShadowMenu && !skin.Native)
+                area.MaxWidth = group != null && !drill ? 2 * skin.MaxWidth + area.ColumnSpacing : skin.MaxWidth;
+            if (!drill) area.Children.Add(MenuCard(roots, null, view.HiddenGroups, skin));
             if (group != null && filter.Length == 0)
             {
-                var other = MenuCard(visible.Where(x => x.ParentId == group.Id).ToList(), group, view.HiddenGroups);
+                var other = MenuCard(visible.Where(x => x.ParentId == group.Id).ToList(), group, view.HiddenGroups, skin);
                 if (!drill)
                 {
                     area.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
@@ -288,52 +292,44 @@ public sealed partial class MainWindow
         left.Children.Add(tip);
         menuHost.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
         menuHost.Children.Add(left);
-        if (selection != null)
-        {
-            menuHost.ColumnSpacing = compact ? 16 : 24;
-            menuHost.ColumnDefinitions.Add(new() { Width = new(narrow ? 300 : 350) });
-            var props = Inspector(selection);
-            Grid.SetColumn(props, 1);
-            menuHost.Children.Add(props);
-        }
+        if (selection != null) AddInspector(menuHost, Inspector(selection), area.ColumnDefinitions.Count > 1);
     }
 
-    private FrameworkElement MenuCard(List<MenuEntry> list, MenuEntry? parent, HashSet<string> hiddenGroups)
+    private FrameworkElement MenuCard(List<MenuEntry> list, MenuEntry? parent, HashSet<string> hiddenGroups, MenuSkin skin)
     {
-        var style = editor.Current.Layout.Style;
         bool dark = DarkMenu;
-        var skin = new MenuSkin(style, dark);
         bool preset = ShadowMenu && skin.Native;
         var contrast = new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast;
         // Standard button hover is nearly white on the light preview card.
         var hoverFill = ShadowMenu ? skin.Highlight() : Themed("EFF3F5", "383838");
         var pressedFill = ShadowMenu ? skin.Highlight(true) : Themed("DBE6EA", "444444");
-        var panel = Stack(false, preset ? 0 : 1);
+        var panel = Stack(false, ShadowMenu ? skin.RowSpacing : 1);
         panel.Background = Brush("000000", 0);
         // The independent menu preview always uses the chosen menu theme,
         // including when the manager itself uses the opposite theme.
-        var tone = ShadowMenu ? skin.TextBrush() : Ink;
-        var secondary = !ShadowMenu ? Muted : preset ? tone : Brush(dark ? "CFDBE6" : "536675");
+        var tone = !ShadowMenu ? Ink : contrast ? new SolidColorBrush(new Windows.UI.ViewManagement.UISettings()
+            .GetColorValue(Windows.UI.ViewManagement.UIColorType.Foreground)) : skin.TextBrush();
+        var secondary = !ShadowMenu ? Muted : preset || contrast ? tone : Brush(dark ? "CFDBE6" : "536675");
         var selectedText = ShadowMenu ? tone : Teal;
-        var swatch = Palette[Math.Clamp(style.Color, 0, Palette.Length - 1)];
-        var selectedFill = ShadowMenu ? Brush(swatch, dark ? (byte)110 : (byte)52) : AccentTint;
-        var openedFill = ShadowMenu ? Brush(swatch, dark ? (byte)54 : (byte)26) : Themed("E5EBEE", "343C40");
-        double fontSize = preset ? skin.FontSize : 15;
-        double inset = preset ? skin.RowInset : 12;
-        var marker = !ShadowMenu ? Teal : Brush(preset ? dark ? "60CDFF" : "0067C0" :
-            Palette[Math.Clamp(style.Color, 0, Palette.Length - 1)]);
+        var selectedFill = ShadowMenu ? pressedFill : AccentTint;
+        var openedFill = ShadowMenu ? hoverFill : Themed("E5EBEE", "343C40");
+        double fontSize = ShadowMenu ? skin.FontSize : 15;
+        double inset = ShadowMenu ? skin.RowInset : 12;
+        bool icons = !ShadowMenu || skin.ShowIcons;
+        bool dividers = !ShadowMenu || skin.ShowDividers;
+        var marker = !ShadowMenu ? Teal : contrast ? tone : new SolidColorBrush(skin.ReadableAccent());
         Border Divider()
         {
             var line = Rule();
-            if (ShadowMenu) line.Background = Brush(skin.Stroke);
+            if (ShadowMenu) line.Background = contrast ? tone : Brush(skin.Stroke, skin.Glass ? (byte)130 : (byte)255);
             return line;
         }
         if (parent != null)
         {
             var back = Btn("TopLevel", () => { opened = selected = null; DrawMenu(); }, "\uE72B", small: true);
-            if (preset) back.Content = Icon("\uE72B", skin.IconSize, tone);
+            if (ShadowMenu) back.Content = Icon("\uE72B", Math.Min(skin.IconSize, 18), tone);
             panel.Children.Add(Row(Text(GroupName(parent), fontSize, true, tone), back));
-            panel.Children.Add(Divider());
+            if (dividers) panel.Children.Add(Divider());
             if (list.Count == 0)
             {
                 var empty = Text(T("EmptyGroup"), 14, false, tone, true);
@@ -345,39 +341,46 @@ public sealed partial class MainWindow
         foreach (var row in list)
         {
             nativeNodes.TryGetValue(row.Id, out var native);
-            if (parent == null && previous != null && native != null && nativeLines.Contains((previous.Token, native.Token)))
+            if (dividers && parent == null && previous != null && native != null && nativeLines.Contains((previous.Token, native.Token)))
                 panel.Children.Add(Divider());
             previous = native;
             bool focused = row.Id == selected;
             bool hidden = row.Hidden || hiddenGroups.Contains(row.ParentId);
             bool draggable = row.IsCustom || !row.Hidden && row.Kind == EntryKind.Static &&
                 editor.Imported(row, Surface.Classic) == null && ClassicMenus.TryCopyCommand(row, out _);
-            var content = new Grid { ColumnSpacing = preset ? skin.ColumnSpacing : 12 };
-            content.ColumnDefinitions.Add(new() { Width = new(preset ? skin.IconSize : 20) });
+            var content = new Grid { ColumnSpacing = ShadowMenu ? skin.ColumnSpacing : 12 };
+            if (icons) content.ColumnDefinitions.Add(new() { Width = new(ShadowMenu ? skin.IconColumnWidth : 20) });
+            int textColumn = content.ColumnDefinitions.Count;
             content.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
             content.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
             var title = row.Kind == EntryKind.Separator ? T("Separator") : row.Name;
-            if (row.Kind == EntryKind.Separator)
+            if (row.Kind == EntryKind.Separator && dividers)
             {
                 var line = Divider();
-                Grid.SetColumn(line, 1);
+                Grid.SetColumn(line, textColumn);
                 content.Children.Add(line);
             }
             else
             {
-                content.Children.Add(native != null ? ShellIcon.Native(native, preset ? skin.IconSize : 18) :
-                    ShellIcon.Create(row, preset ? skin.IconSize : 18));
-                var label = Text(title, fontSize, focused, focused && !preset ? selectedText : hidden ? secondary : tone);
+                // Keep a user-created separator editable even when its line
+                // is suppressed by the style. Do not synthesize a menu action.
+                bool suppressed = row.Kind == EntryKind.Separator;
+                double size = ShadowMenu ? skin.IconSize : 18;
+                if (icons && !suppressed)
+                    content.Children.Add(native != null ? ShellIcon.Native(native, size) : ShellIcon.Create(row, size));
+                var label = Text(title, suppressed ? 12 : fontSize, focused || ShadowMenu && skin.Bold,
+                    focused && !preset ? selectedText : hidden || suppressed ? secondary : tone);
                 MenuSkin.ShowFullTitleWhenTrimmed(label);
-                Grid.SetColumn(label, 1);
+                Grid.SetColumn(label, textColumn);
                 content.Children.Add(label);
             }
             string suffix = hidden ? "\uED1A" : row.Kind == EntryKind.Group || native?.Submenu == true ? "\uE76C" :
+                !icons && native?.Checked == true ? "\uE73E" :
                 draggable ? "\uE700" : row.Caps == Capability.None ? "\uE72E" : row.Can(Capability.Block) ? "\uE71B" : "";
             if (suffix != "")
             {
                 var symbol = Icon(suffix, 13, secondary);
-                Grid.SetColumn(symbol, 2);
+                Grid.SetColumn(symbol, textColumn + 1);
                 content.Children.Add(symbol);
             }
             var button = new RightKitButton
@@ -387,18 +390,14 @@ public sealed partial class MainWindow
                 BorderBrush = marker,
                 Padding = new(focused ? Math.Max(0, inset - 3) : inset, 0, inset, 0),
                 CornerRadius = ShadowMenu ? new(skin.RowRadius) : ControlCorners,
-                Height = row.Kind == EntryKind.Separator ? 21 : preset ? skin.RowHeight : ShadowMenu ? 31 + style.Gap : 38
+                Height = row.Kind == EntryKind.Separator ? 21 : ShadowMenu ? skin.RowHeight : 38
             };
-            if (preset)
+            if (ShadowMenu)
             {
                 button.MinHeight = 0;
                 button.Foreground = tone;
-                button.Background = focused ? pressedFill : row.Id == opened ? hoverFill : Brush("000000", 0);
             }
-            else
-            {
-                button.Background = focused ? selectedFill : row.Id == opened ? openedFill : Brush("000000", 0);
-            }
+            button.Background = focused ? selectedFill : row.Id == opened ? openedFill : Brush("000000", 0);
             if (!contrast)
             {
                 // Preserve the current selection and drag marker while hovering.
@@ -477,13 +476,15 @@ public sealed partial class MainWindow
                 if (filter.Length == 0) navigation.RememberOffset(scope, verticalOffset);
             };
         }
-        var frame = Card(scroll, preset ? skin.Padding : 7);
+        var frame = Card(scroll, ShadowMenu ? skin.Padding : 7);
         frame.VerticalAlignment = VerticalAlignment.Center;
         frame.MaxWidth = parent != null || !string.IsNullOrEmpty(opened) ? narrow ? 294 : 300 : narrow ? 315 : 387;
         if (ShadowMenu)
         {
-            skin.ApplyFrame(frame, true, contrast);
-            if (preset && !contrast) frame.Background = Brush(skin.Fill, 235);
+            if (!preset) frame.MaxWidth = skin.MaxWidth;
+            frame.MaxHeight = skin.MaxHeight;
+            skin.FitEndRows(panel);
+            skin.ApplyFrame(frame, true, contrast, preview: true);
         }
         else frame.Background = Themed("FCFDFE", "242424", 249);
         frame.Shadow = new ThemeShadow();

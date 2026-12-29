@@ -112,8 +112,9 @@ internal static class EditorTests
             var missing = required.Except(language.Strings.Keys).Order(StringComparer.Ordinal).ToList();
             Check(missing.Count == 0, tag + " missing keys: " + string.Join(", ", missing));
             Check(english.Strings.Keys.ToHashSet().SetEquals(language.Strings.Keys), tag + " keys");
+            var looks = Enum.GetNames<MenuLook>();
             Check(language["LookWindows11"] == "Windows 11" &&
-                new[] { language["LookWindows11"], language["LookClassic"], language["LookCustom"] }.Distinct().Count() == 3,
+                looks.Select(look => language.Strings["Look" + look]).Distinct().Count() == looks.Length,
                 tag + " distinct menu styles");
             Check(new[] { language["FollowTheme"], language["Light"], language["Dark"] }.Distinct().Count() == 3,
                 tag + " distinct app theme choices");
@@ -154,8 +155,9 @@ internal static class EditorTests
             "InheritNative", "RestoreNative", "RestoreNativeHint", "NativeHint", "NativeSubmenu", "NativeSample",
             "NativeSelected", "NativeUnavailable", "NativeChoose", "NativeOverrides", "NativeOrder", "ViewRefresh",
             "EditSubmenu", "ParentMenu", "ResetSubmenu", "ResetSubmenuHint", "OpenFolderTab", "OpenFolderWindow",
-            "MenuLook", "LookWindows11", "LookClassic", "LookCustom", "LookHint"
+            "MenuLook", "LookHint"
         };
+        keys.UnionWith(Enum.GetNames<MenuLook>().Select(look => "Look" + look));
         keys.UnionWith(Enum.GetNames<Scene>());
         keys.UnionWith(Enum.GetNames<Surface>());
         keys.UnionWith(Enum.GetNames<EntryKind>());
@@ -295,10 +297,23 @@ internal static class EditorTests
         var custom = new Appearance(2, 3, 21, 10, 37);
         var modern = custom with { Look = MenuLook.Windows11 };
         var classic = custom with { Look = MenuLook.Classic };
+        var tuned = custom with
+        {
+            Width = 431, FontSize = 20, IconSize = 27, ShowIcons = false,
+            RowRadius = 14, Padding = 17, Bold = true, ShowDividers = false,
+            AccentHex = "015c7D", TintHex = "A0B5CF", Glass = true, BorderWidth = 3, MaxHeight = 678, RowSpacing = 9
+        };
         Check(Layout.Parse(legacy).Style == custom && new Appearance().ActiveLook == MenuLook.Custom,
             "existing layouts retain their custom appearance");
-        foreach (var style in new[] { custom, modern, classic })
+        Check(custom is { Width: 342, FontSize: 15, IconSize: 18, ShowIcons: true, RowRadius: -1,
+            Padding: 7, Bold: false, ShowDividers: true, AccentHex: "", TintHex: "", Glass: false,
+            BorderWidth: 1, MaxHeight: 0, RowSpacing: 0 },
+            "legacy geometry and colors");
+        Check((int)MenuLook.Custom == 0 && (int)MenuLook.Windows11 == 1 && (int)MenuLook.Classic == 2,
+            "existing numeric presets keep their IDs");
+        foreach (var look in Enum.GetValues<MenuLook>())
         {
+            var style = tuned with { Look = look };
             var serialized = JsonSerializer.SerializeToElement(style);
             Check(!serialized.TryGetProperty("ActiveLook", out _) &&
                 serialized.GetProperty("Look").GetInt32() == (int)style.Look &&
@@ -309,6 +324,24 @@ internal static class EditorTests
         Check(future.Style.ActiveLook == MenuLook.Custom && future.Style.Radius == 17 &&
             (int)Layout.Parse(JsonSerializer.Serialize(future)).Style.Look == 99,
             "unknown numeric look is preserved but renders as custom");
+        var unsafeStyle = Layout.Parse("""
+            {"Style":{"Look":99,"Theme":-1,"Color":6,"Radius":-3,"Gap":44,"Transparency":100,
+            "Width":-2147483648,"FontSize":11,"IconSize":29,"RowRadius":-3,"Padding":88,
+            "AccentHex":"#abcde","TintHex":null,"BorderWidth":-5,"MaxHeight":-1,"RowSpacing":17}}
+            """).Style;
+        Check(unsafeStyle is { Theme: 0, Color: 5, Radius: 0, Gap: 24, Transparency: 60,
+            Width: 240, FontSize: 12, IconSize: 28, RowRadius: -1, Padding: 18, AccentHex: "",
+            TintHex: "", BorderWidth: 0, MaxHeight: 0, RowSpacing: 16 } &&
+            (int)unsafeStyle.Look == 99, "guard local appearance");
+        Check(new Appearance(MaxHeight: 159, Gap: 15, RowSpacing: -1).Sanitized() is
+            { MaxHeight: 160, Gap: 15, RowSpacing: 0 }, "automatic height and independent row spacing");
+        var repaired = Layout.Parse("""
+            {"Style":{"Look":4,"Width":"wide","TintHex":true,"Glass":{},"FontSize":19,"Padding":2147483648},
+             "Items":[{"Id":"group","Name":"Tools","Kind":7,"Surface":2}]}
+            """);
+        Check(repaired.Style == new Appearance(Look: MenuLook.Minimal, FontSize: 19) &&
+            repaired.Items.Single().Name == "Tools", "bad local field types cannot disable saved menus");
+        Throws<JsonException>(() => Layout.Parse("""{"Style":{"Glass":{}},"Items":"invalid"}"""));
         foreach (var invalid in new[] { "-1", "2147483648", "null", "true", "\"unknown\"", """{"id":7}""" })
         {
             var layout = Layout.Parse("{\"Style\":{\"Look\":" + invalid + ",\"Gap\":14}}");
@@ -336,6 +369,24 @@ internal static class EditorTests
         reopened.Reload();
         Check(store.ReadLayout() == legacy && reopened.Applied.Style == custom,
             "history restores the exact pre-preset layout");
+        var glass = tuned with { Look = MenuLook.LiquidGlass };
+        reopened.SetStyle(glass);
+        reopened.SetStyle(glass with { Width = int.MaxValue, FontSize = 23, IconSize = 2, RowRadius = 40,
+            Padding = 0, BorderWidth = 4, AccentHex = "１２３４５６", MaxHeight = 1201 });
+        Check(reopened.Current.Layout.Style is { Width: 520, FontSize: 22, IconSize: 14, RowRadius: 20,
+            Padding: 4, BorderWidth: 3, AccentHex: "", MaxHeight: 1200, RowSpacing: 9 }, "guard edited appearance");
+        reopened.Undo();
+        Check(reopened.Current.Layout.Style == glass, "undo restores all glass options");
+        reopened.SetStyle(glass with { Look = MenuLook.Minimal });
+        reopened.SetStyle(glass with { Look = MenuLook.Aurora });
+        reopened.Apply();
+        reopened.Reload();
+        Check(reopened.Applied.Style == (tuned with { Look = MenuLook.Aurora }), "extended style survives restart");
+        reopened.SetStyle(reopened.Applied.Style with { Look = MenuLook.Custom });
+        Check(reopened.Current.Layout.Style == tuned, "switching presets preserves custom options");
+        store.Undo(store.History().First().Id);
+        reopened.Reload();
+        Check(store.ReadLayout() == legacy && reopened.Applied.Style == custom, "undo extended style from history");
     }
 
     private static void LayoutRoundTrip(TransactionStore store)

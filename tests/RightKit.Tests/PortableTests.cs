@@ -26,12 +26,24 @@ internal static class PortableTests
         var source = new Layout
         {
             Items = [command, divider, group, classic], Launcher = "launcher-private",
-            Style = new(2, 3, 20, 9, 5, MenuLook.Windows11)
+            Style = new(2, 3, 20, 9, 5, MenuLook.LiquidGlass, Width: 520, FontSize: 22, IconSize: 14,
+                ShowIcons: false, RowRadius: 20, Padding: 4, Bold: true, ShowDividers: false,
+                AccentHex: "00abCd", TintHex: "EADB00", Glass: true, BorderWidth: 0,
+                MaxHeight: 1200, RowSpacing: 16)
         };
         var bytes = PortableLayout.Export(source);
         Check(!Encoding.UTF8.GetString(bytes).Contains("-private"));
         var backup = PortableLayout.Parse(bytes);
         Check(backup.Items.Count == 3 && backup.Style == source.Style);
+        Check(PortableLayout.Parse("""
+            {"format":"RightKit.Menu","version":1,"items":[],"style":{"look":"Windows11",
+            "theme":2,"color":3,"radius":20,"gap":9,"transparency":5}}
+            """u8).Style == new Appearance(2, 3, 20, 9, 5, MenuLook.Windows11));
+        foreach (var preset in Enum.GetValues<MenuLook>())
+        {
+            var style = source.Style with { Look = preset };
+            Check(PortableLayout.Parse(PortableLayout.Export(new() { Style = style })).Style == style);
+        }
         var item = backup.Items[0];
         Check(item.Hidden && item.Program == command.Program && item.Arguments == command.Arguments &&
             item.Icon == command.Icon && item.WorkingDirectory == command.WorkingDirectory);
@@ -43,6 +55,26 @@ internal static class PortableTests
         Reject(data => data["launcher"] = "fake.exe");
         Reject(data => data["style"]!["radius"] = 33);
         Reject(data => data["style"]!["look"] = "1");
+        foreach (var (field, low, high) in new[]
+        {
+            ("width", 240, 520), ("fontSize", 12, 22), ("iconSize", 14, 28), ("rowRadius", -1, 20),
+            ("padding", 4, 18), ("borderWidth", 0, 3), ("rowSpacing", 0, 16)
+        })
+        {
+            Reject(data => data["style"]![field] = low - 1);
+            Reject(data => data["style"]![field] = high + 1);
+        }
+        foreach (int value in new[] { -1, 1, 159, 1201 }) Reject(data => data["style"]!["maxHeight"] = value);
+        foreach (int value in new[] { 0, 160, 1200 })
+        {
+            var style = new Appearance(MaxHeight: value, Gap: 1, RowSpacing: 10);
+            Check(PortableLayout.Parse(PortableLayout.Export(new() { Style = style })).Style == style);
+        }
+        foreach (string field in new[] { "showIcons", "bold", "showDividers", "glass" })
+            Reject(data => data["style"]![field] = "true");
+        foreach (string field in new[] { "accentHex", "tintHex" })
+            foreach (string? invalid in new[] { null, "#AABBCC", "AABB", "12345X", "１23456", "12345678" })
+                Reject(data => data["style"]![field] = invalid);
         Reject(data => data["items"]![1] = null);
         Reject(data => data["items"]![0]!["source"] = "HKCU");
         Reject(data => data["items"]![0]!["surface"] = "Classic");

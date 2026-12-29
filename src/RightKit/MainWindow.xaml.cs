@@ -99,8 +99,8 @@ public sealed partial class MainWindow : Window
             args.Cancel = true;
             DispatcherQueue.TryEnqueue(() => ExitManager());
         };
-        Shortcut(VirtualKey.Z, true, () => { if (editor.Dirty) { editor.Undo(); Navigate("Editor"); } });
-        Shortcut(VirtualKey.Y, true, () => { editor.Redo(); Navigate("Editor"); });
+        Shortcut(VirtualKey.Z, true, () => { if (editor.Dirty) { editor.Undo(); Navigate(screen == "Appearance" ? screen : "Editor"); } });
+        Shortcut(VirtualKey.Y, true, () => { editor.Redo(); Navigate(screen == "Appearance" ? screen : "Editor"); });
         Shortcut(VirtualKey.F5, false, Refresh);
         Shortcut(VirtualKey.F, true, () => Navigate("FindMenus"));
         Shortcut(VirtualKey.O, true, () => PickTarget(screen == "FindMenus"));

@@ -1,4 +1,3 @@
-using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Windows.UI;
@@ -26,20 +25,11 @@ public sealed partial class MainWindow
 
         bool dark = DarkMenu;
         var skin = new MenuSkin(editor.Current.Layout.Style, dark);
-        card.CornerRadius = new(skin.Radius);
-        card.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
-        // Cap translucency over the landscape so small, selectable paths stay legible.
-        card.Background = Brush(skin.Fill, Math.Max(skin.FillAlpha, (byte)246));
-        card.BorderBrush = Brush(skin.Stroke, dark ? (byte)132 : (byte)196);
-        var secondary = Brush(dark ? "CFDBE6" : "536675");
+        skin.ApplyFrame(card, true, false, inspector: true);
+        var secondary = Brush(dark ? "DDE8F2" : "374B5C");
         var divider = Brush(skin.Stroke, dark ? (byte)96 : (byte)158);
 
-        // Menu swatches are translucent hover fills. Lift them for dark surfaces
-        // or deepen them for light ones before using them for text and buttons.
-        var swatch = skin.Highlight().Color;
-        byte Tone(byte value) => (byte)Math.Round(dark ? Math.Min(255, 82 + value * .92) : value * .73);
-        var color = skin.Native ? Rgb(dark ? "60CDFF" : "00599D") :
-            Color.FromArgb(255, Tone(swatch.R), Tone(swatch.G), Tone(swatch.B));
+        var color = skin.ReadableAccent();
         SolidColorBrush Tint(byte alpha) => new(Color.FromArgb(alpha, color.R, color.G, color.B));
         var accent = new SolidColorBrush(color);
         var note = Tint(28);
@@ -52,7 +42,7 @@ public sealed partial class MainWindow
         resources["AccentButtonBackgroundPressed"] = Tint(220);
         resources["AccentButtonForeground"] = resources["AccentButtonForegroundPointerOver"] =
             resources["AccentButtonForegroundPressed"] = Brush(dark ? "151515" : "FFFFFF");
-        resources["ComboBoxBorderBrush"] = card.BorderBrush;
+        resources["ComboBoxBorderBrush"] = Brush(skin.Stroke, dark ? (byte)132 : (byte)196);
         resources["ComboBoxBorderBrushPointerOver"] = accent;
         resources["ComboBoxDropDownGlyphForeground"] = secondary;
         resources["ComboBoxDropDownBackground"] = Brush(skin.Fill);
@@ -76,7 +66,8 @@ public sealed partial class MainWindow
         {
             Background = caution ? Brush(DarkMenu ? "43331C" : "FFF3DD") : colors.Note,
             CornerRadius = PanelCorners, Padding = new(16, 12, 16, 12),
-            Child = WithHistoryIcon(Icon(warning ? "\uE7BA" : "\uE81C", 18, ink), Text(message, 14, false, ink, true))
+            Child = WithHistoryIcon(Icon(warning ? "\uE7BA" : "\uE81C", 18, ink),
+                Text(message, 14, false, caution ? ink : colors.Text, true))
         };
     }
 }

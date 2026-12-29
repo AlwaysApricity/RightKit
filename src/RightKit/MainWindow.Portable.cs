@@ -78,14 +78,7 @@ public sealed partial class MainWindow
     {
         var panel = Stack(spacing: 12);
         panel.Children.Add(DialogText(T("PortableWarn")));
-        var style = backup.Style;
-        var look = style.Look switch
-        {
-            MenuLook.Windows11 => T("LookWindows11"), MenuLook.Classic => T("LookClassic"), _ => T("LookCustom")
-        };
-        var theme = style.Theme switch { 1 => T("Light"), 2 => T("Dark"), _ => T("FollowTheme") };
-        panel.Children.Add(DialogText($"{look} · {theme} · #{Palette[style.Color]} · {T("Radius")} {style.Radius} px · " +
-            $"{T("Gap")} {style.Gap} px · {T("Transparency")} {style.Transparency}%", color: Muted));
+        panel.Children.Add(DialogText(StyleSummary(backup.Style), color: Muted));
         panel.Children.Add(DialogText($"{T("InheritNative")} · {T(backup.InheritNative ? "Enabled" : "Disabled")}"));
         panel.Children.Add(DialogText($"{T("NativeOverrides")} · {backup.NativeRules.Count}   {T("NativeOrder")} · {backup.NativeOrder.Count}"));
         if (backup.Items.Count == 0 && backup.NativeRules.Count == 0 && backup.NativeOrder.Count == 0)

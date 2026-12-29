@@ -19,7 +19,11 @@ public sealed class PortableLayout
     private sealed record Rule(string Scene, string Extension, string Id, string Name, bool Hidden, int? Parent,
         string Branch = "");
     private sealed record Order(string Scene, string Extension, string[] Ids, string Branch = "");
-    private sealed record Skin(string Look, int Theme, int Color, int Radius, int Gap, int Transparency);
+    private sealed record Skin(string Look, int Theme, int Color, int Radius, int Gap, int Transparency,
+        int Width = 342, int FontSize = 15, int IconSize = 18, bool ShowIcons = true,
+        int RowRadius = -1, int Padding = 7, bool Bold = false, bool ShowDividers = true,
+        string AccentHex = "", string TintHex = "", bool Glass = false, int BorderWidth = 1,
+        int MaxHeight = 0, int RowSpacing = 0);
     // Parent is a zero-based row index. Group children need not be contiguous.
     private sealed record Row(string Scene, string Extension, string Kind, int? Parent, string Name,
         bool Hidden, string Icon, string Program, string Arguments, string WorkingDirectory, string Branch = "");
@@ -44,11 +48,12 @@ public sealed class PortableLayout
     private PortableLayout(Document data)
     {
         var s = data.Style;
-        if (data.Format != Format || data.Version != 1 || data.Items.Length > MaxItems ||
-            s.Theme is < 0 or > 2 || s.Color is < 0 or > 5 || s.Radius is < 0 or > 32 ||
-            s.Gap is < 0 or > 24 || s.Transparency is < 0 or > 60)
+        if (data.Format != Format || data.Version != 1 || data.Items.Length > MaxItems)
             throw new InvalidDataException();
-        Style = new(s.Theme, s.Color, s.Radius, s.Gap, s.Transparency, Named<MenuLook>(s.Look));
+        Style = new(s.Theme, s.Color, s.Radius, s.Gap, s.Transparency, Named<MenuLook>(s.Look),
+            s.Width, s.FontSize, s.IconSize, s.ShowIcons, s.RowRadius, s.Padding, s.Bold, s.ShowDividers,
+            s.AccentHex, s.TintHex, s.Glass, s.BorderWidth, s.MaxHeight, s.RowSpacing);
+        if (Style != Style.Sanitized()) throw new InvalidDataException("Appearance");
 
         var ids = data.Items.Select(_ => Guid.NewGuid().ToString("N")).ToArray();
         var entries = new List<MenuEntry>(ids.Length);
@@ -140,7 +145,9 @@ public sealed class PortableLayout
                 "@" + ids.GetValueOrDefault(id, -1).ToString(CultureInfo.InvariantCulture)).ToArray(),
             o.Scope.Branch)).ToArray();
         var data = new Document(Format, 1,
-            new(s.Look.ToString(), s.Theme, s.Color, s.Radius, s.Gap, s.Transparency), rows,
+            new(s.Look.ToString(), s.Theme, s.Color, s.Radius, s.Gap, s.Transparency,
+                s.Width, s.FontSize, s.IconSize, s.ShowIcons, s.RowRadius, s.Padding, s.Bold, s.ShowDividers,
+                s.AccentHex, s.TintHex, s.Glass, s.BorderWidth, s.MaxHeight, s.RowSpacing), rows,
             layout.InheritNative, rules, order);
         _ = new PortableLayout(data);
         var bytes = JsonSerializer.SerializeToUtf8Bytes(data, Options);

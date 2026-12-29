@@ -19,18 +19,25 @@ Under **Settings → Interface and backup → App theme**, choose **System**, **
 
 **Appearance → Right-click menu source** saves your choice immediately. Enable **Open on right-click** to use the selected source.
 
-- **RightKit layout** shows available Windows commands alongside your own commands and groups. Only this source offers three visual styles. **Windows 11** and **Windows Classic** mimic the corresponding Windows menus. Choose **Custom** to adjust individual settings. All three styles support **System**, **Light**, and **Dark** themes.
+- **RightKit layout** combines Windows commands with your commands and groups. Only this source lets you choose a menu style. **Windows 11** and **Windows Classic** approximate the look of the corresponding Windows menus. You can also choose **Liquid Glass**, **Minimal**, **Aurora**, or **Custom**. All six styles support **System**, **Light**, and **Dark** themes.
 - **Windows 11 · System default** lets Explorer show its own menu and dynamic submenus. Windows and StartAllBack settings determine whether the native Windows 11 top-level menu appears.
 - **Classic · File Explorer** uses Explorer’s classic menu. If the Windows 11 top-level menu appears first, RightKit tries to expand **Show more options** automatically.
 - **Classic · Separate host** (experimental) uses Explorer’s menu if RightKit recently confirmed that this window shows the classic menu. Otherwise, a separate process uses Windows Shell and `IContextMenu2/3` to display the menu and dynamic submenus. Choose one local file, folder, or drive, or select several files or a mix of files and folders in the same directory. Other selections fall back to the original menu. Commands and appearance may differ from Explorer.
 
-By default, you can preview style changes before choosing **Apply changes**. Switching back to **Custom** restores your corner radius, spacing, accent color, and transparency. Changing the style leaves StartAllBack unchanged.
+Choose **Try style** to open a sample menu in the actual popup. You can explore groups safely. Choosing a command closes the preview without running it. By default, choose **Apply changes** to save your style. StartAllBack settings stay unchanged.
+
+- Switching presets preserves your **Custom** settings. Choose **Customize this preset** to copy the current preset over those settings. Undo before applying, or restore the previous settings from History afterward.
+- In **Custom**, use the WinUI color picker for the accent color and background tint. Adjust the padding, corners, border, and transparency. You can also change text size and weight, resize or hide icons, and show or hide dividers.
+- Set **Menu width** and **Max height** independently. **Auto** (far left) uses the available screen space. To set your own limit, choose 160–1200 device-independent pixels (DIPs). **Row padding** adds space inside each row. **Item spacing** adds space between commands.
+- **Liquid Glass** combines Windows acrylic, a translucent gradient, and a highlighted edge. Background blur depends on the Windows transparency settings.
 
 **Organize inherited commands**
 
 **Appearance → Inherit system menu** is on by default. RightKit reads the classic Windows menu for your selection and adds available Windows 11 top-level commands. Extensions supply dynamic entries as you open each submenu. Some commands require a specific Explorer view or custom drawing and may be missing. Choose **Show original menu** when available, or use **Shift + right-click**.
 
 1. Choose **Open editor** in the RightKit menu. If the preview uses a sample, press **Ctrl+O**, select a file or folder and switch to **RightKit menu**. The **Properties** pane follows the preview’s theme and accent color. The rest of the app keeps its own theme.
+
+   Drag the divider beside **Properties** to resize the pane, or focus the divider and press **←** or **→**. Double-click the divider to restore the default width.
 2. Select an expandable item and choose **Edit submenu** in Properties or press **Right Arrow**. Repeat to go deeper, for example into **7-Zip → CRC SHA** if available. You can also right-click in Explorer, open a RightKit submenu and choose **Edit submenu** at the bottom to start at that level.
 3. On the main menu or within a submenu, drag commands to reorder or group them. Press **F2** to change a display name or choose **Hide**. Inside a native submenu you can add groups and separators, but you can’t add programs or move commands between native levels. Choose **Back to parent menu** to go up one level.
 4. By default, preview your edits and choose **Review changes → Apply changes**. Use **History** to undo applied changes.
@@ -66,18 +73,25 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 
 「菜单外观」→「右键菜单来源」中的选择**立即保存**。开启「直接右键弹出」后，右键使用选定的来源。
 
-- **RightKit 独立布局**　将可用的系统命令与自定义命令、分组一起显示。只有此来源支持 「Windows 11」和「Windows 经典」两种仿 Windows 样式，以及「自定义」样式，三者均可跟随系统或选用浅色、深色。
+- **RightKit 独立布局**　将可用的系统命令与自定义命令、分组一起显示。只有此来源可选菜单样式。「Windows 11」和「Windows 经典」模仿相应的系统菜单，另有「液态玻璃」「极简」「极光」和「自定义」。六种样式均可跟随系统或选用浅色、深色。
 - **Windows 11 · 跟随系统**　由资源管理器显示原菜单和动态子菜单。是否显示 Windows 11 原生首层菜单取决于系统和 StartAllBack 设置。
 - **经典菜单 · 资源管理器**　沿用资源管理器的经典菜单。如果先出现 Windows 11 首层菜单，RightKit 会尝试自动展开「显示更多选项」。
 - **经典菜单 · 独立宿主**（实验性）　若最近已确认当前窗口使用经典菜单，RightKit 会优先沿用。否则由独立进程通过 Windows Shell 和 `IContextMenu2/3` 显示菜单及动态子菜单。支持单个本地文件、文件夹或驱动器，以及同一目录内的多文件选择、文件与文件夹混选。其他情况回退到原菜单。命令和外观可能与资源管理器不同。
 
-独立布局的样式更改默认先预览，再点「应用更改」。切回「自定义」会保留圆角、间距、强调色和透明度。切换样式不会修改 StartAllBack。
+点击「试用样式」，用示例命令查看菜单的实际弹出效果。可以展开分组，点击命令只会关闭预览，不会执行操作。默认需点「应用更改」保存样式。切换样式不会修改 StartAllBack 的设置。
+
+- 切换预设会保留「自定义」设置。点击「基于此预设自定义」会将当前预设复制到「自定义」并覆盖原有设置。应用前可以撤销，应用后可在「历史记录」中恢复。
+- 在「自定义」中，可用 WinUI 颜色选择器设置强调色和背景色调，调整内边距、圆角、边框和透明度。还可调整字号、加粗文字、改变图标大小，以及显示或隐藏图标和分隔线。
+- 「菜单宽度」和「最大高度」可分别设置。最大高度选「自动」（滑块最左端）时，菜单按屏幕可用空间限制高度，也可手动设为 160–1200 个逻辑像素（DIP）。「行内留白」增加每行文字上下的空白，「菜单项间距」增加相邻命令之间的空隙。
+- 「液态玻璃」将 Windows 亚克力效果与半透明渐变、高光描边结合。背景模糊效果取决于 Windows 的透明效果设置。
 
 **在原有菜单上整理命令**
 
 「菜单外观」中的「继承系统菜单」默认开启。RightKit 会查询当前选区的 Windows 经典菜单，补充可用的 Windows 11 首层命令。展开子菜单时，扩展会根据选区生成子项。部分命令需要特定的资源管理器视图，或由扩展自行绘制，可能不会显示。此时可选「打开系统原菜单」或按住 **Shift 再右键**。
 
 1. 在独立菜单中点「打开菜单编辑器」。如果预览显示的是示例，按 **Ctrl+O** 选择实际文件或文件夹，切到「RightKit 菜单」。右侧「命令属性」跟随菜单预览的明暗和强调色，管理器其他区域保留原主题。
+
+   拖动「命令属性」旁的分隔条可调整属性栏宽度，也可将焦点移到分隔条后按 **←** 或 **→**。双击分隔条恢复默认宽度。
 2. 选中可展开的项，在属性栏点「编辑子菜单」或按 **→**，逐层进入。例如，若 7-Zip 提供「CRC SHA」，可依次进入这两层。也可以在直接右键弹出的子菜单底部点「编辑子菜单」，从该层开始。
 3. 在主菜单或当前子菜单内拖动命令排序、移入分组，按 **F2** 改显示名，或点「隐藏」。子菜单内可新建分组和分隔线，不能添加程序或把命令移到其他原生层级。点「返回上一级」回到父菜单。
 4. 默认先预览，再点「查看更改」→「应用更改」。已应用的更改可在「历史记录」中撤销。
@@ -113,18 +127,25 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 
 「選單外觀」→「右鍵選單來源」中的選擇會**立即儲存**。啟用「直接按右鍵開啟」後，按右鍵會使用所選來源。
 
-- **RightKit 獨立配置**　同時顯示可用的系統命令、自訂命令和群組。只有這個來源提供「Windows 11」和「Windows 經典」兩種仿 Windows 樣式，以及「自訂」樣式，三者皆可跟隨系統或選用淺色、深色。
+- **RightKit 獨立配置**　同時顯示可用的系統命令、自訂命令和群組。只有這個來源可選擇選單樣式。「Windows 11」和「Windows 經典」模仿對應的系統選單，另有「液態玻璃」、「極簡」、「極光」和「自訂」。六種樣式皆可跟隨系統或選用淺色、深色。
 - **Windows 11 · 跟隨系統**　由檔案總管顯示原始選單和動態子選單。是否顯示 Windows 11 原生第一層選單取決於系統與 StartAllBack 設定。
 - **傳統選單 · 檔案總管**　沿用檔案總管的傳統選單。若先出現 Windows 11 第一層選單，RightKit 會嘗試自動展開「顯示其他選項」。
 - **傳統選單 · 獨立主機**（實驗性）　若最近已確認目前視窗使用傳統選單，RightKit 會優先沿用。否則由獨立處理程序透過 Windows Shell 和 `IContextMenu2/3` 顯示選單與動態子選單。支援單一本機檔案、資料夾或磁碟機，以及同一資料夾內的多個檔案或檔案與資料夾混合選取。其他情況會使用原始選單。命令與外觀可能和檔案總管不同。
 
-獨立配置的樣式變更預設會先預覽，再按「套用變更」。切回「自訂」會保留圓角、間距、輔色和透明度。切換樣式不會修改 StartAllBack。
+按一下「試用樣式」，用範例命令查看選單實際彈出的效果。您可以展開群組，按一下命令只會關閉預覽，不會執行操作。預設需按「套用變更」儲存樣式。切換樣式不會修改 StartAllBack 的設定。
+
+- 切換預設樣式會保留「自訂」設定。按一下「以此樣式自訂」會將目前的樣式複製到「自訂」並覆寫原有設定。套用前可以復原，套用後可在「歷程記錄」中還原。
+- 在「自訂」中，可使用 WinUI 色彩選擇器設定輔色與背景色調，調整內距、圓角、框線與透明度。也可調整字型大小、套用粗體、變更圖示大小，以及顯示或隱藏圖示和分隔線。
+- 「選單寬度」與「最大高度」可分別設定。最大高度選擇「自動」（滑桿最左側）時，選單會依螢幕可用空間限制高度，也可手動設為 160–1200 個邏輯像素（DIP）。「列內留白」增加每列文字上下的空白，「選單項目間距」增加相鄰命令之間的空隙。
+- 「液態玻璃」結合 Windows 壓克力效果、半透明漸層與亮色邊線。背景模糊程度取決於 Windows 的透明效果設定。
 
 **在原有選單上整理命令**
 
 「選單外觀」中的「繼承系統選單」預設開啟。RightKit 會查詢目前選取項目的 Windows 傳統選單，並補上可用的 Windows 11 第一層命令。展開子選單時，擴充功能會根據選取的項目產生子項目。部分命令需要特定的檔案總管檢視，或由擴充功能自行繪製，可能不會顯示。此時可選擇「開啟系統原始選單」或按住 **Shift 再按右鍵**。
 
 1. 在獨立選單中按「開啟選單編輯器」。如果預覽顯示的是範例，按 **Ctrl+O** 選取實際檔案或資料夾，切換到「RightKit 選單」。右側「命令屬性」會配合選單預覽的明暗和輔色，管理器其他區域保留原本的佈景主題。
+
+   拖曳「命令屬性」旁的分隔線可調整屬性窗格寬度，也可將焦點移到分隔線後按 **←** 或 **→**。按兩下分隔線可還原預設寬度。
 2. 選取可展開的項目，在屬性欄按「編輯子選單」或按 **→**，逐層進入。例如，若 7-Zip 提供「CRC SHA」，可依序進入這兩層。也可以在按右鍵叫出的子選單底部按「編輯子選單」，從該層開始。
 3. 在主選單或目前的子選單內拖曳命令來排序或移入群組，按 **F2** 變更顯示名稱，或按「隱藏」。子選單內可以新增群組和分隔線，無法加入程式或將命令移到其他原生層級。按「返回上一層」回到父選單。
 4. 預設先預覽，再按「檢視變更」→「套用變更」。已套用的變更可在「歷程記錄」中復原。
@@ -162,18 +183,25 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 
 **メニューの外観 → 右クリックメニューの種類** での選択はすぐに保存されます。**右クリックで開く** を有効にすると、選んだメニューが開きます。
 
-- **RightKit レイアウト** は利用可能な Windows のコマンドと、独自のコマンドやグループをまとめて表示します。スタイルを選べるのはこのモードだけです。Windows の外観を模した **Windows 11** と **クラシック** のほか、**カスタム** で個別に調整できます。どのスタイルも **システム**、**ライト**、**ダーク** に対応します。
+- **RightKit レイアウト** は利用可能な Windows のコマンドと、独自のコマンドやグループをまとめて表示します。スタイルを選べるのはこのモードだけです。Windows の外観を模した **Windows 11** と **クラシック** のほか、**リキッドガラス**、**ミニマル**、**オーロラ**、**カスタム** から選べます。どのスタイルも **システム**、**ライト**、**ダーク** に対応します。
 - **Windows 11 · システム既定** はエクスプローラーのメニューと動的なサブメニューを表示します。Windows 11 標準の最上位メニューが開くかどうかは、Windows と StartAllBack の設定によります。
 - **クラシック · エクスプローラー** はエクスプローラーのクラシックメニューを開きます。Windows 11 の最上位メニューが先に開く場合は「その他のオプションを確認」の自動展開を試みます。
 - **クラシック · 別プロセス**（試験機能）は、そのウィンドウで最近確認できたクラシックメニューを優先します。それ以外では、別プロセスで Windows Shell と `IContextMenu2/3` を使い、従来のメニューと動的なサブメニューを表示します。ローカルのファイル、フォルダー、ドライブの単独選択のほか、同じフォルダー内の複数ファイルやファイルとフォルダーの混在選択に対応します。それ以外は元のメニューに戻ります。項目や外観はエクスプローラーと異なる場合があります。
 
-既定ではスタイルの変更をプレビューしてから **変更を適用** で反映します。**カスタム** に戻すと角の丸み、間隔、アクセントカラー、透明度が復元されます。スタイルを変更しても StartAllBack の設定は変わりません。
+**スタイルを試す** を選ぶと、サンプルのメニューが実際のポップアップで開きます。グループを展開できます。コマンドを選んでも実行されず、プレビューが閉じます。既定では **変更を適用** でスタイルを保存します。StartAllBack の設定は変わりません。
+
+- プリセットを切り替えても **カスタム** の設定は残ります。**この設定からカスタマイズ** を選ぶと、現在のプリセットで **カスタム** の設定を上書きします。適用前は取り消せます。適用後は「履歴」から元の設定に戻せます。
+- **カスタム** では、WinUI のカラー ピッカーでアクセント カラーと背景の色合いを選べます。内側の余白、角の丸み、枠線、透明度を調整できます。文字の大きさや太さ、アイコンのサイズを変更したり、アイコンや区切り線の表示を切り替えたりすることもできます。
+- **メニューの幅** と **最大の高さ** は個別に設定できます。最大の高さを **自動**（スライダーの左端）にすると、画面の作業領域に合わせて高さが制限されます。手動では 160～1200 DIP の範囲で指定できます。**項目内の上下の余白** は各行の文字の上下に、**項目の間隔** は隣り合うコマンドの間に空きを設けます。
+- **リキッドガラス** は Windows のアクリル効果に半透明のグラデーションと明るい縁取りを組み合わせたスタイルです。背景のぼかしは Windows の透明効果の設定によって変わります。
 
 **既存のコマンドを整理する**
 
 **メニューの外観 → システムメニューを引き継ぐ** は既定でオンです。RightKit は選択対象の従来の Windows メニューを取得し、利用できる Windows 11 の最上位コマンドを追加します。動的なサブメニューの項目は、開くたびに拡張機能が選択内容に応じて生成します。エクスプローラーの特定のビューが必要な項目や、拡張機能が独自に描画する項目は表示されないことがあります。その場合は **元のメニューを表示** を選ぶか、**Shift キーを押しながら右クリック** します。
 
 1. RightKit メニューで **エディターを開く** を選びます。サンプルが表示された場合は、**Ctrl+O** で実際のファイルやフォルダーを選択し、**RightKit メニュー** に切り替えます。右側の **プロパティ** はプレビューのテーマとアクセントカラーに合わせて表示されます。アプリのほかの部分のテーマは変わりません。
+
+   **プロパティ** の横にある境界線をドラッグすると、ペインの幅を変更できます。境界線にフォーカスを移して **←** または **→** を押すこともできます。境界線をダブルクリックすると既定の幅に戻ります。
 2. 展開できる項目を選び、プロパティの **サブメニューを編集** をクリックするか、**→** キーを押します。たとえば 7-Zip に「CRC SHA」があれば、**7-Zip → CRC SHA** と順に開けます。右クリックで開いた RightKit のサブメニューの末尾から **サブメニューを編集** を選ぶと、その階層から編集できます。
 3. メインメニューや各サブメニューで、コマンドをドラッグして並べ替えたりグループに移したりできます。表示名は **F2** で変更し、項目を隠すには **非表示にする** を選びます。標準のサブメニュー内にはグループや区切り線を追加できます。プログラムの追加や、標準メニューの階層をまたぐ移動はできません。**上の階層に戻る** で親メニューに戻ります。
 4. 既定ではプレビュー後に **変更を確認 → 変更を適用** で反映します。適用した変更は **履歴** で元に戻せます。

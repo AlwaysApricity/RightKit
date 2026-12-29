@@ -121,14 +121,45 @@
   <data name="MenuLook" xml:space="preserve"><value>Menu style</value></data>
   <data name="LookWindows11" xml:space="preserve"><value>Windows 11</value></data>
   <data name="LookClassic" xml:space="preserve"><value>Windows Classic</value></data>
+  <data name="LookLiquidGlass" xml:space="preserve"><value>Liquid Glass</value></data>
+  <data name="LookMinimal" xml:space="preserve"><value>Minimal</value></data>
+  <data name="LookAurora" xml:space="preserve"><value>Aurora</value></data>
   <data name="LookCustom" xml:space="preserve"><value>Custom</value></data>
-  <data name="LookHint" xml:space="preserve"><value>Presets only change how the RightKit menu looks. Switch back to Custom to edit your previous settings.</value></data>
+  <data name="LookHint" xml:space="preserve"><value>Switching presets keeps your custom settings. Choose Custom to edit them.</value></data>
+  <data name="CustomizeLook" xml:space="preserve"><value>Customize this preset</value></data>
+  <data name="CustomizeHint" xml:space="preserve"><value>This preset will replace your Custom settings. Undo before applying, or restore the previous settings from History afterward.</value></data>
+  <data name="TryLook" xml:space="preserve"><value>Try style</value></data>
+  <data name="TryLookHint" xml:space="preserve"><value>Preview the popup with sample commands. Choosing a command closes the preview without running it.</value></data>
+  <data name="GlassHint" xml:space="preserve"><value>A translucent gradient with a bright edge. Blur depends on the Windows transparency settings.</value></data>
+  <data name="StyleColors" xml:space="preserve"><value>Colors and materials</value></data>
+  <data name="StyleGeometry" xml:space="preserve"><value>Layout and corners</value></data>
+  <data name="StyleContent" xml:space="preserve"><value>Text and icons</value></data>
+  <data name="MenuWidth" xml:space="preserve"><value>Menu width</value></data>
+  <data name="MenuFontSize" xml:space="preserve"><value>Font size</value></data>
+  <data name="MenuIconSize" xml:space="preserve"><value>Icon size</value></data>
+  <data name="MenuIcons" xml:space="preserve"><value>Show icons</value></data>
+  <data name="MenuRowRadius" xml:space="preserve"><value>Item corner radius</value></data>
+  <data name="MenuPadding" xml:space="preserve"><value>Padding</value></data>
+  <data name="MenuBold" xml:space="preserve"><value>Bold text</value></data>
+  <data name="MenuDividers" xml:space="preserve"><value>Show dividers</value></data>
+  <data name="GlassEffect" xml:space="preserve"><value>Glass effect</value></data>
+  <data name="MenuBorder" xml:space="preserve"><value>Border width</value></data>
+  <data name="MenuTint" xml:space="preserve"><value>Background tint</value></data>
+  <data name="AutoRadius" xml:space="preserve"><value>Auto</value></data>
+  <data name="PickColor" xml:space="preserve"><value>Choose color</value></data>
+  <data name="DefaultTint" xml:space="preserve"><value>Reset tint</value></data>
+  <data name="StyleSource" xml:space="preserve"><value>Menu source and content</value></data>
   <data name="Theme" xml:space="preserve"><value>Theme</value></data>
   <data name="Light" xml:space="preserve"><value>Light</value></data>
   <data name="Dark" xml:space="preserve"><value>Dark</value></data>
   <data name="Accent" xml:space="preserve"><value>Accent color</value></data>
-  <data name="Radius" xml:space="preserve"><value>Corner radius</value></data>
-  <data name="Gap" xml:space="preserve"><value>Item spacing</value></data>
+  <data name="Radius" xml:space="preserve"><value>Menu corner radius</value></data>
+  <data name="Gap" xml:space="preserve"><value>Row padding</value></data>
+  <data name="MenuRowSpacing" xml:space="preserve"><value>Item spacing</value></data>
+  <data name="MenuMaxHeight" xml:space="preserve"><value>Max height</value></data>
+  <data name="AutoHeight" xml:space="preserve"><value>Auto</value></data>
+  <data name="ResizeInspector" xml:space="preserve"><value>Resize Properties pane</value></data>
+  <data name="ResizeInspectorHint" xml:space="preserve"><value>Drag or press the Left or Right Arrow key to resize the Properties pane. Double-click to restore the default width.</value></data>
   <data name="Transparency" xml:space="preserve"><value>Background transparency</value></data>
   <data name="Reset" xml:space="preserve"><value>Reset style</value></data>
   <data name="StyleHint" xml:space="preserve"><value>Applies only to the RightKit menu. Windows and StartAllBack keep their appearance.</value></data>

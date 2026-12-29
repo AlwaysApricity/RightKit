@@ -36,6 +36,7 @@ internal sealed partial class PopupWindow : Window
     private readonly nint _hwnd;
     private readonly PointInt32 _anchor;
     private readonly SolidColorBrush _hover;
+    private readonly SolidColorBrush _pressed;
     private PointInt32? _keyboardCursor;
     private readonly RectInt32 _workArea;
     private bool _active;
@@ -46,8 +47,9 @@ internal sealed partial class PopupWindow : Window
 
     public PopupWindow(Layout layout, Language language, Scene scene, string[] paths,
         PointInt32? anchor = null, Action? edit = null, Action<Scene, string[], NativeNode[]>? remember = null,
-        Action? original = null, ExplorerTarget? viewTarget = null)
+        Action? original = null, ExplorerTarget? viewTarget = null, bool sample = false)
     {
+        _sample = sample;
         _edit = edit;
         _original = original;
         _viewTarget = viewTarget;
@@ -59,7 +61,7 @@ internal sealed partial class PopupWindow : Window
         _paths = [.. paths];
         _custom = MenuTarget.PopupItems(layout, scene, _paths);
         if (layout.InheritNative) _nativeStatus = "NativeLoading";
-        Title = language["RightKit"] + " · " + language[scene.ToString()];
+        Title = language["RightKit"] + " · " + language[sample ? "SampleMenu" : scene.ToString()];
         _hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
         GetCursorPos(out var origin);
         _anchor = anchor ?? origin;
@@ -73,6 +75,14 @@ internal sealed partial class PopupWindow : Window
             presenter.IsAlwaysOnTop = true;
         }
         AppWindow.IsShownInSwitchers = false;
+        // The XAML frame owns the outline. A second DWM radius or stroke
+        // would leave a light arc on dark menus and round square presets.
+        if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
+        {
+            uint noRounding = 1, noBorder = 0xFFFFFFFE;
+            _ = DwmSetWindowAttribute(_hwnd, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, in noRounding, sizeof(uint));
+            _ = DwmSetWindowAttribute(_hwnd, 34 /* DWMWA_BORDER_COLOR */, in noBorder, sizeof(uint));
+        }
         // Enter the cursor's monitor before asking Windows for this HWND's DPI.
         AppWindow.Move(new PointInt32(_workArea.X, _workArea.Y));
         bool dark = style.Theme switch
@@ -82,17 +92,17 @@ internal sealed partial class PopupWindow : Window
             _ => Application.Current.RequestedTheme == ApplicationTheme.Dark
         };
         _skin = new MenuSkin(style, dark);
+        _list.Spacing = _skin.RowSpacing;
         _hover = _skin.Highlight();
-        bool acrylic = !_highContrast && _skin.FillAlpha < 255 &&
-            Microsoft.UI.Composition.SystemBackdrops.DesktopAcrylicController.IsSupported();
-        if (acrylic) SystemBackdrop = new DesktopAcrylicBackdrop();
-        _skin.ApplyFrame(_frame, acrylic, _highContrast);
+        _pressed = _skin.Highlight(pressed: true);
+        bool acrylic = TryAcrylic();
 
         _scroll.HorizontalScrollMode = ScrollMode.Disabled;
         _scroll.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
         _scroll.Content = _list;
         MenuSkin.ReserveScrollBar(_scroll);
         _frame.Child = _scroll;
+        _skin.ApplyFrame(_frame, acrylic, _highContrast);
         _frame.PreviewKeyDown += OnKey;
         _frame.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, _) => ResumeHover()), true);
         _frame.Loaded += Loaded;
@@ -104,7 +114,10 @@ internal sealed partial class PopupWindow : Window
             FocusRow(0);
             if (_layout.InheritNative) await LoadNative(remember);
         }
-        Content = _frame;
+        // Outside a rounded XAML border the HWND can expose a sliver of
+        // white before its pixel-aligned region is applied. Match the fallback.
+        Content = !acrylic && _skin.Radius > 0
+            ? new Grid { Background = _frame.Background, Children = { _frame } } : _frame;
         RenderPage();
         Activated += async (_, args) =>
         {
@@ -132,6 +145,7 @@ internal sealed partial class PopupWindow : Window
 
     private void RenderPage(PageStep? returning = null, bool failed = false)
     {
+        if (_sample) { RenderSample(returning); return; }
         _pages.TryPeek(out var page);
         var menu = page == null ? _inherited : page.Menu;
         bool branch = page?.Item.Kind == EntryKind.Native;
@@ -229,6 +243,7 @@ internal sealed partial class PopupWindow : Window
 
     private void FinishPage(int index, double? offset = null)
     {
+        _skin.FitEndRows(_list);
         FitWindow();
         if (!_frame.IsLoaded) return;
         if (offset == null) _scroll.ChangeView(null, 0, null, true);
@@ -246,17 +261,37 @@ internal sealed partial class PopupWindow : Window
         }
     }
 
+    private bool TryAcrylic()
+    {
+        if (_highContrast || _skin.FillAlpha == 255 || !new UISettings().AdvancedEffectsEnabled) return false;
+        try
+        {
+            if (!Microsoft.UI.Composition.SystemBackdrops.DesktopAcrylicController.IsSupported()) return false;
+            SystemBackdrop = new DesktopAcrylicBackdrop();
+            return true;
+        }
+        catch (Exception e) when (e is COMException or InvalidOperationException or NotSupportedException)
+        {
+            // A remote desktop or graphics device transition can invalidate
+            // the backdrop after the capability check. Keep the opaque menu.
+            return false;
+        }
+    }
+
     private FontIcon Glyph(string glyph) => new()
     {
-        Glyph = glyph, FontSize = _skin.Native ? _skin.IconSize : 17, FontFamily = new FontFamily("Segoe Fluent Icons")
+        Glyph = glyph, FontSize = _skin.IconSize, FontFamily = new FontFamily("Segoe Fluent Icons")
     };
 
-    private void Separator() => _list.Children.Add(_skin.Separator(_frame.BorderBrush));
+    private void Separator()
+    {
+        if (_skin.ShowDividers) _list.Children.Add(_skin.Separator(_frame.BorderBrush));
+    }
 
     private void AddAction(string name, FrameworkElement icon, MenuEntry? item, Action run, NativeNode? node = null)
     {
         bool submenu = item?.Kind == EntryKind.Group || node?.Submenu == true;
-        var content = _skin.Row(name, icon, submenu);
+        var content = _skin.Row(name, icon, submenu, node?.Checked == true, icon is FontIcon { Glyph: "\uE72B" });
         var button = new RightKitButton
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -275,7 +310,7 @@ internal sealed partial class PopupWindow : Window
             button.Foreground = _skin.TextBrush();
             button.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
             button.Resources["ButtonBackgroundPointerOver"] = _hover;
-            button.Resources["ButtonBackgroundPressed"] = _skin.Highlight(pressed: true);
+            button.Resources["ButtonBackgroundPressed"] = _pressed;
             button.PointerMoved += OnRowMouseMove;
         }
         if (button.IsEnabled)
@@ -421,22 +456,49 @@ internal sealed partial class PopupWindow : Window
     {
         var placement = PopupPlacement.ForWindow(_hwnd);
         double scale = placement.Scale;
-        double chrome = 2 * (_skin.Padding + 1);
+        // Windows may retain a nonclient inset on a borderless presenter.
+        // XAML rounds padding and border separately at fractional DPI.
+        var outer = AppWindow.Size;
+        var client = AppWindow.ClientSize;
+        double extraX = Math.Max(0, outer.Width - client.Width) / scale;
+        double extraY = Math.Max(0, outer.Height - client.Height) / scale;
+        double chrome = 2 * (Math.Ceiling(_skin.Padding * scale) + Math.Ceiling(_frame.BorderThickness.Left * scale)) / scale;
         _list.Measure(new Windows.Foundation.Size(_skin.MaxWidth - chrome, double.PositiveInfinity));
         double naturalWidth = _list.DesiredSize.Width + chrome;
         int width = placement.Extent(Math.Clamp(naturalWidth, _skin.MinWidth, _skin.MaxWidth), _workArea.Width);
-        _list.Measure(new Windows.Foundation.Size(Math.Max(1, width / scale - chrome), double.PositiveInfinity));
-        double height = _list.DesiredSize.Height + chrome;
-        double desired = placement.MenuWidth(naturalWidth, height, _workArea.Height, _skin.MinWidth, _skin.MaxWidth);
-        var bounds = placement.Fit(_anchor, _workArea, desired, height, _frame.CornerRadius.TopLeft);
+        // Rounded frames and their template insets also consume space.
+        // Measure the composed frame so short submenus fit without scrolling.
+        _frame.Measure(new Windows.Foundation.Size(width / scale, double.PositiveInfinity));
+        double height = Math.Max(_frame.DesiredSize.Height, _list.DesiredSize.Height + chrome);
+        int limit = double.IsInfinity(_skin.MaxHeight) ? _workArea.Height :
+            placement.Extent(_skin.MaxHeight + extraY, _workArea.Height);
+        double desired = placement.MenuWidth(naturalWidth, height + extraY, limit, _skin.MinWidth, _skin.MaxWidth);
+        var bounds = placement.Fit(_anchor, _workArea, desired + extraX, Math.Min(height, _skin.MaxHeight) + extraY,
+            _frame.CornerRadius.TopLeft);
         AppWindow.MoveAndResize(bounds);
-        int diameter = (int)Math.Round(_frame.CornerRadius.TopLeft * 2 * scale);
-        if (diameter == 0) return;
-        var region = CreateRoundRectRgn(0, 0, bounds.Width + 1, bounds.Height + 1, diameter, diameter);
+        ClipToFrame(scale);
+    }
+
+    private void ClipToFrame(double scale)
+    {
+        // SetWindowRgn expects window-relative pixels. On Windows 11 the
+        // client origin can be inset even with SetBorderAndTitleBar(false, false).
+        PointInt32 origin = default;
+        if (!GetWindowRect(_hwnd, out var window) || !ClientToScreen(_hwnd, ref origin)) return;
+        var client = AppWindow.ClientSize;
+        var region = PopupRegion.Create(origin.X - window.Left, origin.Y - window.Top,
+            client.Width, client.Height, _frame.CornerRadius.TopLeft * scale);
         // Windows assumes ownership of the clipping region on success.
         if (region != 0 && SetWindowRgn(_hwnd, region, true) == 0) DeleteObject(region);
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WindowRect { public int Left, Top, Right, Bottom; }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(nint window, uint attribute, in uint value, uint size);
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(nint window, out WindowRect rect);
+    [DllImport("user32.dll")] private static extern bool ClientToScreen(nint window, ref PointInt32 point);
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out PointInt32 point);
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(nint window);
     private delegate nint PopupProc(nint hwnd, uint message, nuint w, nint l, nuint id, nuint data);
@@ -448,6 +510,5 @@ internal sealed partial class PopupWindow : Window
     [DllImport("user32.dll", ExactSpelling = true, CharSet = CharSet.Unicode)]
     private static extern nint FindWindowExW(nint parent, nint after, string name, string? title);
     [DllImport("user32.dll")] private static extern int SetWindowRgn(nint hwnd, nint region, bool redraw);
-    [DllImport("gdi32.dll")] private static extern nint CreateRoundRectRgn(int left, int top, int right, int bottom, int w, int h);
     [DllImport("gdi32.dll")] private static extern bool DeleteObject(nint obj);
 }
