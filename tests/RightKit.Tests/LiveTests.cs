@@ -125,6 +125,20 @@ internal static class LiveTests
             row.Can(Capability.Rename | Capability.Hide | Capability.Icon),
             "Scanner failed to recognize the static user verb.");
         Expect("initial", original);
+        // Measure the same isolated Shell association on every run. This
+        // excludes Explorer animation, pointer input and third-party handlers.
+        var durations = new double[41];
+        for (int i = -3; i < durations.Length; i++)
+        {
+            cancel.ThrowIfCancellationRequested();
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            var sample = QueryShell(root, file);
+            var elapsed = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            Require(sample.Count == 1 && sample[0].Text == original, "Shell timing fixture changed.");
+            if (i >= 0) durations[i] = elapsed;
+        }
+        Array.Sort(durations);
+        Console.WriteLine($"Isolated Shell query n={durations.Length} median={durations[20]:F3} ms p95={durations[38]:F3} ms");
         editor.Update(row, row with { Name = renamed }, "Rename");
         Require(Snapshot(root) == initial, "Preview changed registry.");
         Apply();

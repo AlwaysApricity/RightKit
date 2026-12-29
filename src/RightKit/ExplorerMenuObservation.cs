@@ -1,6 +1,5 @@
 using System.Drawing;
 using System.Runtime.InteropServices;
-using System.Text;
 using Windows.Graphics;
 
 namespace RightKit;
@@ -15,9 +14,20 @@ internal enum ExplorerMenuKind { Unknown, Classic, Modern }
 internal sealed record ExplorerMenuObservation(nint Root, nint View, uint ProcessId,
     ExplorerMenuKind Kind, long At)
 {
+    private const string Classic = "#32768";
+    private const string Bridge = "Microsoft.UI.Content.PopupWindowSiteBridge";
+    private const string Xaml = "Xaml_WindowedPopupClass";
+    private static readonly string[] PopupClasses = [Classic, Bridge, Xaml];
+
     internal bool MatchesClassic(nint root, nint view, uint pid, long now) =>
         Kind == ExplorerMenuKind.Classic && pid != 0 && root == Root && view == View &&
         pid == ProcessId && now - At is >= 0 and < 60000;
+
+    // A classic popup can be tracked by another UI thread in the same
+    // Explorer process. A WinUI bridge must belong to this specific view.
+    internal static bool CandidateThread(string name, uint rootThread, uint thread) =>
+        rootThread != 0 && thread != 0 &&
+        (name == Classic || name is Bridge or Xaml && thread == rootThread);
 
     internal static ExplorerMenuKind Classify(string className, bool sameProcess, bool sameOwner,
         bool menuMode, bool nearClick)
@@ -25,8 +35,8 @@ internal sealed record ExplorerMenuObservation(nint Root, nint View, uint Proces
         if (!sameProcess || !sameOwner || !nearClick) return ExplorerMenuKind.Unknown;
         return className switch
         {
-            "#32768" when menuMode => ExplorerMenuKind.Classic,
-            "Microsoft.UI.Content.PopupWindowSiteBridge" or "Xaml_WindowedPopupClass" => ExplorerMenuKind.Modern,
+            Classic when menuMode => ExplorerMenuKind.Classic,
+            Bridge or Xaml => ExplorerMenuKind.Modern,
             _ => ExplorerMenuKind.Unknown
         };
     }
@@ -64,49 +74,44 @@ internal sealed record ExplorerMenuObservation(nint Root, nint View, uint Proces
         Popup result = default;
         int modernParts = 0;
         int dpi = (int)Math.Clamp(GetDpiForWindow(root), 96u, 480u);
-        // A popup must be local to this click. Examine window identity only,
-        // off the low-level callback. Do not read UI names or load handlers.
-        bool Visit(nint window, nint unused)
+        // Filter by class in User32 instead of calling managed code and
+        // querying the owner of every top-level window on each sample.
+        // Track a modal HMENU first, even on a separate Explorer UI thread
+        // or while a WinUI bridge is fading after "Show more options".
+        foreach (var name in PopupClasses)
         {
-            uint thread = GetWindowThreadProcessId(window, out uint owner);
-            if (owner != pid || thread == 0 || !IsWindowVisible(window) || !GetWindowRect(window, out var r) ||
-                r.Right <= r.Left || r.Bottom <= r.Top ||
-                anchor.X < r.Left - dpi / 2 || anchor.X > r.Right + dpi / 2 ||
-                anchor.Y < r.Top - dpi || anchor.Y > r.Bottom + dpi) return true;
-            var text = new StringBuilder(96);
-            if (GetClassNameW(window, text, text.Capacity) == 0) return true;
-            string name = text.ToString();
-            if (name is not ("#32768" or "Microsoft.UI.Content.PopupWindowSiteBridge" or "Xaml_WindowedPopupClass"))
-                return true;
-            var info = new GuiThread { Size = (uint)Marshal.SizeOf<GuiThread>() };
-            bool menuMode = name == "#32768" && GetGUIThreadInfo(thread, ref info) &&
-                (info.Flags & 0x14) != 0 && info.MenuOwner != 0;
-            bool sameOwner = menuMode ? GetAncestor(info.MenuOwner, 2) == root :
-                GetAncestor(window, 3) == root || GetAncestor(GetWindow(window, 4), 2) == root;
-            if (DwmGetWindowAttribute(window, 14, out uint cloaked, 4) == 0 && cloaked != 0) return true;
-            var kind = Classify(name, owner == pid, sameOwner, menuMode, true);
-            // The toolbar can be a separate, shorter bridge. Only query the
-            // command pane in this Explorer UI thread. A tracked HMENU wins
-            // while XAML is fading away after "Show more options".
-            var candidate = new Popup(kind, window, Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom),
-                GetDpiForWindow(window));
-            if (kind == ExplorerMenuKind.Classic)
+            nint after = 0;
+            // The Z order can change during the scan. Bound each sample and
+            // leave the menu alone if the window list cannot be trusted.
+            for (int count = 0; ; count++)
             {
-                result = candidate;
-                return false;
+                nint window = FindWindowExW(0, after, name, null);
+                if (window == 0) break;
+                if (window == after || count >= 512) return default;
+                after = window;
+                uint thread = GetWindowThreadProcessId(window, out uint owner);
+                if (owner != pid || !CandidateThread(name, rootThread, thread) ||
+                    !IsWindowVisible(window) || !GetWindowRect(window, out var r) ||
+                    r.Right <= r.Left || r.Bottom <= r.Top ||
+                    anchor.X < r.Left - dpi / 2 || anchor.X > r.Right + dpi / 2 ||
+                    anchor.Y < r.Top - dpi || anchor.Y > r.Bottom + dpi) continue;
+                var info = new GuiThread { Size = (uint)Marshal.SizeOf<GuiThread>() };
+                bool menuMode = name == Classic && GetGUIThreadInfo(thread, ref info) &&
+                    (info.Flags & 0x14) != 0 && info.MenuOwner != 0;
+                bool sameOwner = menuMode ? GetAncestor(info.MenuOwner, 2) == root :
+                    GetAncestor(window, 3) == root || GetAncestor(GetWindow(window, 4), 2) == root;
+                var kind = Classify(name, owner == pid, sameOwner, menuMode, true);
+                if (kind == ExplorerMenuKind.Unknown ||
+                    DwmGetWindowAttribute(window, 14, out uint cloaked, 4) == 0 && cloaked != 0) continue;
+                var candidate = new Popup(kind, window, Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom),
+                    GetDpiForWindow(window));
+                if (kind == ExplorerMenuKind.Classic) return candidate;
+                // Classic candidates have already been checked. A third
+                // visible bridge makes the command pane ambiguous.
+                if (++modernParts > 2) return default;
+                result = modernParts == 1 ? candidate : result.Combine(candidate);
             }
-            if (kind == ExplorerMenuKind.Modern && thread == rootThread)
-            {
-                result = ++modernParts switch
-                {
-                    1 => candidate,
-                    2 => result.Combine(candidate),
-                    _ => default
-                };
-            }
-            return true;
         }
-        EnumWindows(Visit, 0);
         return result;
     }
 
@@ -119,16 +124,14 @@ internal sealed record ExplorerMenuObservation(nint Root, nint View, uint Proces
         public Rect CaretRect;
     }
 
-    private delegate bool Visitor(nint window, nint unused);
     [DllImport("user32.dll")] private static extern uint GetDpiForWindow(nint window);
     [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(nint hwnd, uint attr, out uint value, uint size);
-    [DllImport("user32.dll")] private static extern bool EnumWindows(Visitor visitor, nint value);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern nint FindWindowExW(nint parent, nint after, string className, string? title);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint window);
     [DllImport("user32.dll")] private static extern bool GetWindowRect(nint window, out Rect rect);
     [DllImport("user32.dll")] private static extern bool GetGUIThreadInfo(uint thread, ref GuiThread info);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint window, out uint pid);
     [DllImport("user32.dll")] private static extern nint GetAncestor(nint window, uint flag);
     [DllImport("user32.dll")] private static extern nint GetWindow(nint window, uint command);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
-    private static extern int GetClassNameW(nint window, StringBuilder name, int capacity);
 }

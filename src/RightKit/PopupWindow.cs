@@ -463,13 +463,15 @@ internal sealed partial class PopupWindow : Window
         double extraX = Math.Max(0, outer.Width - client.Width) / scale;
         double extraY = Math.Max(0, outer.Height - client.Height) / scale;
         double chrome = 2 * (Math.Ceiling(_skin.Padding * scale) + Math.Ceiling(_frame.BorderThickness.Left * scale)) / scale;
+        // A group can replace a screenful of commands inside a Click handler.
+        // The existing ScrollViewer still reports the previous viewport until
+        // the next layout pass. Size this window from its new rows instead.
+        _list.InvalidateMeasure();
         _list.Measure(new Windows.Foundation.Size(_skin.MaxWidth - chrome, double.PositiveInfinity));
         double naturalWidth = _list.DesiredSize.Width + chrome;
         int width = placement.Extent(Math.Clamp(naturalWidth, _skin.MinWidth, _skin.MaxWidth), _workArea.Width);
-        // Rounded frames and their template insets also consume space.
-        // Measure the composed frame so short submenus fit without scrolling.
-        _frame.Measure(new Windows.Foundation.Size(width / scale, double.PositiveInfinity));
-        double height = Math.Max(_frame.DesiredSize.Height, _list.DesiredSize.Height + chrome);
+        _list.Measure(new Windows.Foundation.Size(Math.Max(1, width / scale - chrome), double.PositiveInfinity));
+        double height = _list.DesiredSize.Height + chrome;
         int limit = double.IsInfinity(_skin.MaxHeight) ? _workArea.Height :
             placement.Extent(_skin.MaxHeight + extraY, _workArea.Height);
         double desired = placement.MenuWidth(naturalWidth, height + extraY, limit, _skin.MinWidth, _skin.MaxWidth);

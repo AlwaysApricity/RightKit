@@ -6,6 +6,14 @@ internal static class NativeMenuTests
 {
     internal static void Run()
     {
+        var candidate = ExplorerMenuObservation.CandidateThread;
+        Check(candidate("#32768", 40, 41) && !candidate("#32768", 40, 0),
+            "classic menus may use another valid Explorer UI thread");
+        foreach (var bridge in new[] { "Microsoft.UI.Content.PopupWindowSiteBridge", "Xaml_WindowedPopupClass" })
+            Check(candidate(bridge, 40, 40) && !candidate(bridge, 40, 41) && !candidate(bridge, 0, 0),
+                "ignore WinUI surfaces from other Explorer views");
+        Check(!candidate("OtherPopup", 40, 40), "ignore non-menu windows");
+
         // Split XAML menu, measured in physical pixels at 150% scaling.
         var list = new Popup(ExplorerMenuKind.Modern, 10, new(-890, 345, 527, 741), 144);
         var bar = new Popup(ExplorerMenuKind.Modern, 20, new(-890, 254, 527, 122), 144);

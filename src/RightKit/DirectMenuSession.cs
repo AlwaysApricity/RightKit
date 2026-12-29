@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
-using System.Text;
 using Windows.Graphics;
 using Presentation = RightKit.DirectMenuRequest.Presentation;
 
@@ -65,7 +64,7 @@ internal sealed class DirectMenuSession : IDisposable
         Interlocked.Exchange(ref _shellPopup, null)?.CancelUnlessInside(0);
     }
     private Click? _press;
-    private Click? _nativePress;
+    private NativePress? _nativePress;
     private ExplorerMenuObservation? _lastOriginal;
     private int _expanding;
     private volatile ExplorerMenuObservation.Measurement? _lastShown;
@@ -80,18 +79,19 @@ internal sealed class DirectMenuSession : IDisposable
         MenuObserved?.Invoke();
     }
 
-    private async Task ObserveOriginal(Click click, bool expand)
+    private async Task ObserveOriginal(NativePress click, bool expand)
     {
         var start = Environment.TickCount64;
-        var transition = new NativeMenuTransition(expand, start);
         bool Current() => !_stopping && click.Id == Interlocked.Read(ref _sequence) &&
             GetAncestor(click.View, 2) == click.Root;
+        // Yield before setting up the observer. A pass-through gesture never
+        // needs to allocate a presentation request or run a window search.
+        await Task.Delay(32).ConfigureAwait(false);
+        if (!Current()) return;
+        var transition = new NativeMenuTransition(expand, start);
         try
         {
-            // No process inspection, UIA or window enumeration in the hook.
-            await Task.Delay(32).ConfigureAwait(false);
-            if (!Current()) return;
-            GetWindowThreadProcessId(click.Root, out uint pid);
+            uint pid = click.ProcessId;
             ExplorerMenuObservation.Popup settled = default;
             var input = new LastInput { Size = (uint)Marshal.SizeOf<LastInput>() };
             if (expand && !GetLastInputInfo(ref input)) transition.Cancel();
@@ -167,7 +167,9 @@ internal sealed class DirectMenuSession : IDisposable
     private int _resolving;
     private long _sequence;
 
-    private sealed record Click(nint View, nint Root, PointInt32 Point, long Id)
+    private readonly record struct NativePress(nint View, nint Root, PointInt32 Point, long Id, uint ProcessId);
+
+    private sealed record Click(nint View, nint Root, PointInt32 Point, long Id, uint ProcessId)
     {
         public DirectMenuRequest Request { get; } = new();
     }
@@ -213,20 +215,26 @@ internal sealed class DirectMenuSession : IDisposable
         {
             try
             {
-                var point = Marshal.PtrToStructure<PointInt32>(data);
-                if (message is Down or 0x201 or 0x207)
+                bool pressed = message is Down or 0x201 or 0x207;
+                if (pressed) Interlocked.Increment(ref _sequence);
+                var native = pressed ? Volatile.Read(ref _shellPopup) : null;
+                var popup = pressed ? Volatile.Read(ref _popup) : null;
+                if (message is Down or Up or Move || native != null || popup != null)
                 {
-                    // WinUI activation is not guaranteed when Explorer remains
-                    // in the foreground. Never consume an outside left click.
-                    // Invalidate pending activation before looking up the popup.
-                    Interlocked.Increment(ref _sequence);
-                    Volatile.Read(ref _shellPopup)?.CancelUnlessInside(WindowFromPoint(point));
-                    var popup = Volatile.Read(ref _popup);
-                    if (popup != null && GetAncestor(WindowFromPoint(point), 2) != popup.Handle) _dismiss(popup);
+                    var point = Marshal.PtrToStructure<PointInt32>(data);
+                    // Outside clicks must still invalidate pending activation.
+                    // Only hit-test them if a visible popup needs dismissal.
+                    nint hit = 0;
+                    if (native != null || popup != null)
+                    {
+                        hit = WindowFromPoint(point);
+                        native?.CancelUnlessInside(hit);
+                        if (popup != null && GetAncestor(hit, 2) != popup.Handle) _dismiss(popup);
+                    }
+                    if (message is Down or Up or Move && Handle((uint)message, point, hit)) return 1;
                 }
-                if (message is Down or Up or Move && Handle((uint)message, point)) return 1;
             }
-            catch { _nativePress = _press = null; } // Always pass through on a failed hit test.
+            catch { _nativePress = null; _press = null; } // Always pass through on a failed hit test.
         }
         return CallNextHookEx(0, code, message, data);
     }
@@ -235,31 +243,31 @@ internal sealed class DirectMenuSession : IDisposable
         GetAsyncKeyState(0x12) < 0 || GetAsyncKeyState(1) < 0 ||
         GetAsyncKeyState(0x5b) < 0 || GetAsyncKeyState(0x5c) < 0; // Preserve shell hotkeys with either Windows key.
 
-    private bool Handle(uint message, PointInt32 point)
+    private bool Handle(uint message, PointInt32 point, nint hit)
     {
         if (message == Down)
         {
-            _nativePress = _press = null;
+            _nativePress = null;
+            _press = null;
             var sequence = Interlocked.Read(ref _sequence);
             // Explorer mode passes through the complete original gesture. Do not
             // reconstruct the selection, menus, handlers or modifier state.
             if (Modified() || Volatile.Read(ref _resolving) != 0) return false;
-            var view = WindowFromPoint(point);
+            var view = hit != 0 ? hit : WindowFromPoint(point);
             var root = GetAncestor(view, 2);
-            if (!FileView(view, root)) return false;
-            var observed = Volatile.Read(ref _lastOriginal);
-            GetWindowThreadProcessId(root, out uint pid);
-            if (Provider is MenuProvider.Explorer or MenuProvider.ExplorerClassic || Provider == MenuProvider.Classic &&
-                observed?.MatchesClassic(root, view, pid, Environment.TickCount64) == true)
+            if (!FileView(view, root, out var pid)) return false;
+            var provider = Provider;
+            if (provider is MenuProvider.Explorer or MenuProvider.ExplorerClassic || provider == MenuProvider.Classic &&
+                Volatile.Read(ref _lastOriginal)?.MatchesClassic(root, view, pid, Environment.TickCount64) == true)
             {
                 // Preserve the complete menu supplied by Explorer/StartAllBack,
                 // including actions that require an actual Explorer view.
-                _nativePress = new(view, root, point, sequence);
+                _nativePress = new(view, root, point, sequence, pid);
                 return false;
             }
             // Explorer can enter a modal menu loop on the press alone (also
             // with StartAllBack). Never deliver half of an owned click.
-            _press = new(view, root, point, sequence);
+            _press = new(view, root, point, sequence, pid);
             return true;
         }
         if (_nativePress is { } original)
@@ -316,25 +324,33 @@ internal sealed class DirectMenuSession : IDisposable
         }
     }
 
-    private static bool FileView(nint view, nint root)
+    // Reuse one small Unicode buffer for the view and its ancestors. Never
+    // retain a window-class result across input events (HWNDs are recycled).
+    [ThreadStatic] private static char[]? _className;
+
+    private static bool FileView(nint view, nint root, out uint pid)
     {
+        pid = 0;
         if (view == 0 || root == 0 || ClassOf(root) is not ("CabinetWClass" or "ExploreWClass" or "Progman" or "WorkerW"))
             return false;
-        GetWindowThreadProcessId(root, out uint pid);
+        GetWindowThreadProcessId(root, out pid);
         GetWindowThreadProcessId(GetShellWindow(), out uint shell);
         if (shell == 0 || pid == 0) return false;
         // Explorer may be configured to run folders in separate processes.
         // Verify the image outside the hook, on the resolution thread.
-        if (ClassOf(view) is not ("SysListView32" or "DirectUIHWND" or "SHELLDLL_DefView")) return false;
         for (int i = 0; i < 12 && view != 0 && view != root; i++, view = GetAncestor(view, 1))
-            if (ClassOf(view) == "SHELLDLL_DefView") return true;
+        {
+            var name = ClassOf(view);
+            if (name is "SHELLDLL_DefView") return true;
+            if (i == 0 && name is not ("SysListView32" or "DirectUIHWND")) return false;
+        }
         return false;
     }
 
-    private static string ClassOf(nint hwnd)
+    private static ReadOnlySpan<char> ClassOf(nint hwnd)
     {
-        var name = new StringBuilder(96);
-        return GetClassNameW(hwnd, name, name.Capacity) == 0 ? "" : name.ToString();
+        var name = _className ??= new char[32];
+        return name.AsSpan(0, GetClassNameW(hwnd, name, name.Length));
     }
 
     private async Task Deadline(Click click)
@@ -363,7 +379,7 @@ internal sealed class DirectMenuSession : IDisposable
         void Restore()
         {
             if (PostButton(click, Down) && PostButton(click, Up) && Provider == MenuProvider.Classic && !Modified())
-                _ = ObserveOriginal(click, false);
+                _ = ObserveOriginal(new(click.View, click.Root, click.Point, click.Id, click.ProcessId), false);
         }
         try
         {
@@ -383,13 +399,13 @@ internal sealed class DirectMenuSession : IDisposable
     {
         var view = WindowFromPoint(point);
         var root = GetAncestor(view, 2);
-        var click = new Click(view, root, point, 0);
         GetWindowThreadProcessId(view, out uint process);
+        var click = new Click(view, root, point, 0, process);
         return () =>
         {
             if (_stopping || process == 0 || WindowFromPoint(point) != view ||
                 GetWindowThreadProcessId(view, out uint current) == 0 || current != process ||
-                GetAncestor(view, 2) != root || !FileView(view, root)) return;
+                GetAncestor(view, 2) != root || !FileView(view, root, out _)) return;
             if (PostButton(click, Down)) PostButton(click, Up);
         };
     }
@@ -446,5 +462,6 @@ internal sealed class DirectMenuSession : IDisposable
     [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
     [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int key);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint window, out uint pid);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassNameW(nint window, StringBuilder name, int max);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int GetClassNameW(nint window, [Out] char[] name, int max);
 }
