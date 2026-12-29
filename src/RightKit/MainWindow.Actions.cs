@@ -1,0 +1,330 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using RightKit.Core;
+using Windows.Storage.Pickers;
+using static Microsoft.UI.Xaml.HorizontalAlignment;
+using Launcher = RightKit.Core.Launcher;
+
+namespace RightKit;
+
+public sealed partial class MainWindow
+{
+    private void Footer()
+    {
+        Bottom.Children.Clear();
+        Bottom.Visibility = Visibility.Visible;
+        var left = Stack(true, 10);
+        if (!narrow) left.Children.Add(Text(T("ApplyMode"), 14, false, Muted));
+        left.Children.Add(Combo([T("Staged"), T("Instant")], prefs.Instant ? 1 : 0, async index =>
+        {
+            if (index == 1 && !await ResolveDraft()) { Footer(); return; }
+            prefs.Instant = index == 1;
+            Attempt(prefs.Save);
+            Navigate(screen == "Review" ? "Editor" : screen);
+        }));
+        if (!narrow || !editor.Dirty)
+        {
+            string status = editor.Dirty ? lang.Count(editor.Current.Steps.Count) :
+                tools.Count > 0 ? tools[0].Name + " " + tools[0].Version + (compact ? "" : "   ·   " + T("Keep")) : T("Clean");
+            var label = Text(status, 13, false, Teal);
+            label.MaxWidth = compact ? 220 : 375;
+            Describe(label, status);
+            left.Children.Add(label);
+        }
+        var right = Stack(true, 7);
+        if (editor.Dirty || editor.CanRedo)
+        {
+            var undoButton = Btn("Undo", () => { editor.Undo(); Navigate(screen); }, "\uE7A7", small: true);
+            undoButton.IsEnabled = editor.Dirty;
+            right.Children.Add(undoButton);
+            var redoButton = Btn("Redo", () =>
+            {
+                editor.Redo();
+                if (prefs.Instant) ApplyChanges();
+                Navigate(screen);
+            }, "\uE7A6", small: true);
+            redoButton.IsEnabled = editor.CanRedo;
+            right.Children.Add(redoButton);
+        }
+        if (editor.Dirty)
+        {
+            right.Children.Add(Btn("Discard", () => { editor.Discard(); ResetSelection(); Navigate(screen); }));
+            right.Children.Add(Btn("Review", () => Navigate("Review"), primary: true));
+        }
+        else if (!compact && tools.Count > 0)
+        {
+            right.Children.Add(Icon("\uE73E", 15, Teal));
+            right.Children.Add(Text(T("Clean"), 14, false, Muted));
+        }
+        Bottom.Children.Add(Row(left, right));
+    }
+
+    private bool ApplyChanges()
+    {
+        bool ok = Attempt(editor.Apply);
+        if (ok)
+        {
+            ModernMenus.Invalidate();
+            Alert(T("Applied"));
+        }
+        return ok;
+    }
+
+    private void CommitEdit(Action operation)
+    {
+        Notice.IsOpen = false;
+        if (!Attempt(operation)) return;
+        if (prefs.Instant) ApplyChanges();
+        Navigate(screen);
+    }
+
+    private async Task<bool> ResolveDraft()
+    {
+        if (!editor.Dirty) return true;
+        if (busy) return false;
+        busy = true;
+        try
+        {
+            var dialog = new ContentDialog
+            {
+                XamlRoot = Root.XamlRoot, Title = T("DraftPrompt"),
+                Content = lang.Count(editor.Current.Steps.Count) + "\n" + T("Safety"),
+                PrimaryButtonText = T("Apply"), SecondaryButtonText = T("Discard"), CloseButtonText = T("Cancel")
+            };
+            var result = await dialog.ShowAsync();
+            if (result == ContentDialogResult.Primary) return ApplyChanges();
+            if (result != ContentDialogResult.Secondary) return false;
+            editor.Discard();
+            return true;
+        }
+        catch (Exception e) { Fail(e); return false; }
+        finally { busy = false; }
+    }
+
+    private FrameworkElement Inspector(MenuEntry item)
+    {
+        var panel = Stack(false, 13);
+        panel.Children.Add(Row(Text(T("Properties"), 19, true), Btn("Close", () =>
+        {
+            selected = null;
+            DrawMenu();
+        }, "\uE8BB", small: true)));
+        panel.Children.Add(Rule());
+        var name = Text(item.Kind == EntryKind.Separator ? T("Separator") : item.Name, 17, true, Ink, true);
+        var title = new Grid { ColumnSpacing = 12 };
+        title.ColumnDefinitions.Add(new() { Width = new(28) });
+        title.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
+        title.Children.Add(ShellIcon.Create(item, 25));
+        Grid.SetColumn(name, 1);
+        title.Children.Add(name);
+        panel.Children.Add(title);
+        panel.Children.Add(Text(T(item.Kind.ToString()) + "   ·   " + T(item.Surface.ToString()), 13, false, Teal, true));
+
+        void Info(string key, string value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return;
+            var block = Stack(false, 4);
+            block.Children.Add(Text(T(key), 13, false, Muted));
+            var valueText = Text(value, 14, false, Ink, true);
+            valueText.IsTextSelectionEnabled = true;
+            block.Children.Add(valueText);
+            panel.Children.Add(block);
+        }
+
+        if (item.Can(Capability.Block) || item.Kind == EntryKind.OpenWith && item.Can(Capability.Hide))
+        {
+            var notice = Card(Text(T(item.Kind == EntryKind.OpenWith ? "OpenWithWarning" : "Shared"), 14, false, "714E16", true), 12);
+            notice.Background = Brush("FFF2DC");
+            panel.Children.Add(notice);
+        }
+        Info("Locations", string.Join("、", item.Locations.Select(T)));
+        if (item.Can(Capability.Hide) || item.Can(Capability.Block))
+        {
+            var key = item.Can(Capability.Block) ? item.Hidden ? "Unblock" : "Block" : item.Hidden ? "Reveal" : "Hide";
+            var toggle = Btn(key, () =>
+            {
+                CommitEdit(() => editor.Update(item, item with { Hidden = !item.Hidden }, key));
+            }, item.Hidden ? "\uE890" : "\uED1A");
+            toggle.HorizontalAlignment = HorizontalAlignment.Stretch;
+            panel.Children.Add(toggle);
+        }
+        if (item.Caps == Capability.None && !item.IsCustom)
+            panel.Children.Add(Text(T("Locked"), 14, false, Muted, true));
+        if (item.Can(Capability.Rename) || item.Can(Capability.Edit))
+        {
+            var edit = Btn("Edit", () => EditDialog(item, false), "\uE70F", true);
+            edit.HorizontalAlignment = HorizontalAlignment.Stretch;
+            panel.Children.Add(edit);
+        }
+        if (item.IsCustom)
+        {
+            var siblings = rows.Where(x => x.IsCustom && x.ParentId == item.ParentId).ToList();
+            int pos = siblings.IndexOf(item);
+            var bar = Stack(true, 8);
+            Button MoveBy(int delta)
+            {
+                var button = Btn(delta > 0 ? "Down" : "Up", () => CommitEdit(() =>
+                    editor.Move(item, item.ParentId, siblings[pos + delta].Id, delta > 0)),
+                    delta > 0 ? "\uE74B" : "\uE74A", small: true);
+                button.IsEnabled = pos + delta >= 0 && pos + delta < siblings.Count;
+                return button;
+            }
+            bar.Children.Add(MoveBy(-1));
+            bar.Children.Add(MoveBy(1));
+            bar.Children.Add(Btn("Remove", () => CommitEdit(() => editor.Remove(item)), "\uE74D"));
+            panel.Children.Add(bar);
+            var groups = rows.Where(x => x.Kind == EntryKind.Group).ToList();
+            if (groups.Count > 0 && item.Kind != EntryKind.Group)
+            {
+                var picker = Combo([T("TopLevel"), .. groups.Select(x => x.Name)], groups.FindIndex(g => g.Id == item.ParentId) + 1, i =>
+                {
+                    opened = i == 0 ? "" : groups[i - 1].Id;
+                    CommitEdit(() => editor.Move(item, opened));
+                });
+                picker.Header = T("Parent");
+                picker.HorizontalAlignment = HorizontalAlignment.Stretch;
+                panel.Children.Add(picker);
+            }
+        }
+        else if (ClassicMenus.TryCopyCommand(item, out var copy))
+        {
+            panel.Children.Add(Btn("Import", () => EditDialog(copy with { Surface = Surface.RightKit }, true, item), "\uE8C8"));
+            panel.Children.Add(Btn("CopyClassic", () => EditDialog(copy, true, item), "\uE8F4"));
+        }
+        Info("Program", item.Command.Length > 0 ? item.Command : item.Program);
+        Info("Arguments", item.Arguments);
+        Info("Source", item.Source);
+        Info("CLSID", item.Clsid);
+        return Card(Scroll(panel), 18);
+    }
+
+    private void AddItem(EntryKind kind)
+    {
+        var item = new MenuEntry
+        {
+            Id = Guid.NewGuid().ToString("N"), Scene = scene, Surface = surface,
+            Extension = CurrentScope.Extension, Kind = kind, Name = kind == EntryKind.Separator ? T("Separator") : "",
+            ParentId = kind == EntryKind.Group ? "" : opened ?? "",
+            Caps = Capability.Move | Capability.Hide | (kind == EntryKind.Separator ? Capability.None :
+                    Capability.Edit | Capability.Icon | Capability.Rename),
+            Arguments = kind != EntryKind.Custom ? "" : scene is Scene.Multi or Scene.Mixed ? "{paths}" : "{path}",
+            Locations = scene == Scene.Background && !ShadowMenu ? ["Background", "Desktop"] : [scene.ToString()]
+        };
+        if (kind != EntryKind.Separator) EditDialog(item, true);
+        else CommitEdit(() => editor.Add(item));
+    }
+
+    private async void EditDialog(MenuEntry item, bool adding, MenuEntry? source = null)
+    {
+        if (busy) return;
+        busy = true;
+        try
+        {
+            var panel = Stack(false, 12);
+            var heading = adding ? item.Kind == EntryKind.Group ? "NewGroup" : "AddCommand" : "Properties";
+            panel.MinWidth = 350;
+            panel.Children.Add(Text(T(item.Scene.ToString()) + "   /   " + T(item.Surface.ToString()), 14, true, Teal));
+            if (source != null) panel.Children.Add(Text(T("CopyCheck"), 14, false, Muted, true));
+            var name = new TextBox { Header = T("Name"), Text = item.Name, MaxLength = 256 };
+            panel.Children.Add(name);
+            var file = new TextBox { Header = T("Program"), Text = item.Program, PlaceholderText = @"C:\…\App.exe" };
+            var args = new TextBox { Header = T("Arguments"), Text = item.Arguments };
+            var icon = new TextBox { Header = T("Icon"), Text = item.Icon };
+            void FileField(TextBox target, bool exe)
+            {
+                var button = Btn("Choose", async () =>
+                {
+                    try
+                    {
+                        var picker = new FileOpenPicker();
+                        WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(this));
+                        picker.FileTypeFilter.Add(".exe");
+                        if (!exe) { picker.FileTypeFilter.Add(".ico"); picker.FileTypeFilter.Add(".dll"); }
+                        var choice = await picker.PickSingleFileAsync();
+                        if (choice != null)
+                        {
+                            target.Text = choice.Path;
+                            if (exe && name.Text.Length == 0) name.Text = Path.GetFileNameWithoutExtension(choice.Path);
+                        }
+                    }
+                    catch (Exception error) { Fail(error); }
+                }, "\uE8B7", small: true);
+                button.VerticalAlignment = VerticalAlignment.Bottom;
+                panel.Children.Add(Row(target, button));
+            }
+            if (item.Kind == EntryKind.Custom)
+            {
+                FileField(file, true);
+                panel.Children.Add(args);
+                panel.Children.Add(Text(T(item.Scene is Scene.Multi or Scene.Mixed ? "PathsHint" : "PathHint"), 13, false, Muted, true));
+            }
+            if (item.Can(Capability.Icon)) FileField(icon, false);
+            var groups = editor.Current.Layout.Entries(Scope.Of(item)).Where(x => x.Kind == EntryKind.Group).ToList();
+            ComboBox? parent = null;
+            if (item.Kind == EntryKind.Custom && groups.Count > 0)
+            {
+                parent = Combo([T("TopLevel"), .. groups.Select(x => x.Name)], groups.FindIndex(g => g.Id == item.ParentId) + 1, _ => { });
+                parent.Header = T("Parent");
+                parent.HorizontalAlignment = HorizontalAlignment.Stretch;
+                panel.Children.Add(parent);
+            }
+            var hideOriginal = new CheckBox { Content = T("HideOriginal") };
+            if (source is { Hidden: false, Locations.Length: 1 } && parent != null && item.Surface == Surface.Classic)
+            {
+                void Sync()
+                {
+                    hideOriginal.IsEnabled = parent.SelectedIndex > 0 && !groups[parent.SelectedIndex - 1].Hidden;
+                    if (!hideOriginal.IsEnabled) hideOriginal.IsChecked = false;
+                }
+                parent.SelectionChanged += (_, _) => Sync();
+                Sync();
+                panel.Children.Add(hideOriginal);
+            }
+            var error = Text("", 14, false, "9F3D19", true);
+            panel.Children.Add(error);
+            var dialog = new ContentDialog { XamlRoot = Root.XamlRoot, Title = T(heading), Content = panel,
+                PrimaryButtonText = T("Save"), CloseButtonText = T("Cancel") };
+            dialog.Opened += (_, _) => { name.Focus(FocusState.Programmatic); name.SelectAll(); };
+            MenuEntry? result = null;
+            dialog.PrimaryButtonClick += (_, e) =>
+            {
+                try
+                {
+                    if (string.IsNullOrWhiteSpace(name.Text)) throw new ArgumentException();
+                    var updated = item with
+                    {
+                        Name = name.Text.Trim(), Icon = icon.Text.Trim(), Program = file.Text.Trim().Trim('"'),
+                        Arguments = args.Text.Trim(), ParentId = parent?.SelectedIndex > 0 ? groups[parent.SelectedIndex - 1].Id : ""
+                    };
+                    if (updated.Kind == EntryKind.Custom)
+                    {
+                        if (!Launcher.SafeProgram(updated.Program)) throw new ArgumentException();
+                        if (updated.Surface == Surface.RightKit)
+                            Launcher.Prepare(updated with { Hidden = false }, updated.Scene is Scene.Multi or Scene.Mixed
+                                ? [@"C:\a", @"C:\b"] : [@"C:\a"]);
+                    }
+                    if (source != null && hideOriginal.IsChecked == true) editor.CopyAndHide(source, updated);
+                    else if (adding) editor.Add(updated);
+                    else editor.Update(item, updated, "Edit");
+                    result = updated;
+                }
+                catch (Exception ex)
+                {
+                    error.Text = T(ex is ArgumentException ? "BadInput" : "Conflict");
+                    e.Cancel = true;
+                }
+            };
+            await dialog.ShowAsync();
+            if (result != null)
+            {
+                filter = "";
+                surface = result.Surface;
+                selected = result.Id;
+                opened = result.Kind == EntryKind.Group ? result.Id : result.ParentId;
+                CommitEdit(() => { });
+            }
+        }
+        catch (Exception e) { Fail(e); }
+        finally { busy = false; }
+    }
+}

@@ -1,0 +1,373 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using RightKit.Core;
+using System.Globalization;
+using System.Text.Json;
+using static Microsoft.UI.Xaml.HorizontalAlignment;
+
+namespace RightKit;
+
+public sealed partial class MainWindow
+{
+    private string? historySelection;
+
+    private void Review()
+    {
+        var back = Btn("Back", () => Navigate("Editor"), "\uE72B");
+        back.HorizontalAlignment = Right;
+        PageTitle.Children.Add(back);
+
+        var draft = editor.Current;
+        var main = Stack(false, 16);
+        var changes = Stack(false, 12);
+        var undo = Btn("Undo", () =>
+        {
+            editor.Undo();
+            Navigate(editor.Dirty ? "Review" : "Editor");
+        }, "\uE7A7");
+        undo.IsEnabled = editor.Dirty;
+        changes.Children.Add(Row(Text(T("ChangeList"), 19, true), undo));
+        foreach (var step in draft.Steps)
+        {
+            changes.Children.Add(Rule());
+            changes.Children.Add(ChangeRow(step));
+        }
+
+        // The steps are the editing gestures. The writes are the smaller set
+        // of final physical changes after repeated edits have been combined.
+        var writes = draft.Writes.Select(edit => new HistoryValue(edit.Path, edit.Name,
+            edit.Expected ?? new(null), edit.Value == null ? new(null) :
+                new(edit.Value, edit.Expand, edit.DWord), null))
+            .Where(w => w.Before != w.After).ToArray();
+        var summary = Stack(false, 13);
+        summary.Children.Add(Text(T("Locations"), 18, true));
+        var locations = draft.Steps.Where(s => s.Scene.HasValue).Select(s => T(s.Scene.ToString()!))
+            .Concat(draft.Changes.Values.SelectMany(p => p.Before.Locations).Select(T))
+            .Distinct().ToArray();
+        if (locations.Length > 0)
+            summary.Children.Add(Text(string.Join("  /  ", locations), 14, false, Muted, true));
+        if (draft.Changes.Values.Any(p => p.Before.Can(Capability.Block)))
+            summary.Children.Add(HistoryNote(T("Shared"), true));
+        if (draft.Changes.Values.Any(p => p.Before.Kind == EntryKind.OpenWith))
+            summary.Children.Add(HistoryNote(T("OpenWithWarning"), true));
+        if (draft.Layout.Style != editor.Applied.Style)
+        {
+            var style = draft.Layout.Style;
+            summary.Children.Add(Text(T("Appearance"), 15, true));
+            summary.Children.Add(Text($"{T("Radius")} {style.Radius} px  ·  {T("Gap")} {style.Gap} px  ·  " +
+                $"{T("Transparency")} {style.Transparency}%", 14, false, Muted, true));
+        }
+        foreach (var scope in draft.Layout.Items.Concat(editor.Applied.Items).Select(Scope.Of).Distinct())
+        {
+            var updated = draft.Layout.Entries(scope).ToArray();
+            if (updated.SequenceEqual(editor.Applied.Entries(scope))) continue;
+            summary.Children.Add(Rule());
+            summary.Children.Add(Text($"{T(scope.Surface.ToString())}  /  {T(scope.Scene.ToString())} {scope.Extension}",
+                14, true, Teal, true));
+            var children = updated.ToLookup(i => i.ParentId);
+            foreach (var item in children[""])
+            {
+                summary.Children.Add(SummaryItem(item, false));
+                if (item.Kind == EntryKind.Group)
+                    foreach (var sub in children[item.Id]) summary.Children.Add(SummaryItem(sub, true));
+            }
+        }
+        summary.Children.Add(Row(Text(T("Changes"), 14, false, Muted, true), Text($"{writes.Length}", 16, true, Teal)));
+
+        if (narrow)
+        {
+            main.Children.Add(Card(changes, 15));
+            main.Children.Add(Card(summary, 15));
+        }
+        else main.Children.Add(HistoryColumns(Card(changes), Card(summary), .60));
+        if (writes.Length != 0) main.Children.Add(RegistryDetails(writes, false));
+        main.Children.Add(HistoryNote(T("Safety"), false));
+        Body.Children.Add(Scroll(main));
+
+        Bottom.Visibility = Visibility.Visible;
+        var buttons = Stack(true, 10);
+        buttons.Children.Add(Btn("Cancel", () => Navigate("Editor")));
+        var apply = Btn("Apply", () => { if (ApplyChanges()) Navigate("Editor"); }, primary: true);
+        apply.IsEnabled = editor.Dirty;
+        buttons.Children.Add(apply);
+        Bottom.Children.Add(Row(Text(editor.Dirty ? lang.Count(draft.Steps.Count) : T("Clean"), 15, false, Teal, true), buttons));
+    }
+
+    private static Grid HistoryColumns(FrameworkElement first, FrameworkElement second, double ratio)
+    {
+        var grid = new Grid { ColumnSpacing = 16 };
+        grid.ColumnDefinitions.Add(new() { Width = new(ratio, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new() { Width = new(1 - ratio, GridUnitType.Star) });
+        grid.Children.Add(first);
+        Grid.SetColumn(second, 1);
+        grid.Children.Add(second);
+        return grid;
+    }
+
+    private static Grid WithHistoryIcon(FrameworkElement icon, FrameworkElement body)
+    {
+        var grid = new Grid { ColumnSpacing = 13 };
+        grid.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
+        grid.Children.Add(icon);
+        Grid.SetColumn(body, 1);
+        grid.Children.Add(body);
+        return grid;
+    }
+
+    private FrameworkElement SummaryItem(MenuEntry item, bool nested)
+    {
+        if (item.Kind == EntryKind.Separator) return Rule();
+        var row = WithHistoryIcon(ShellIcon.Create(item), Text(item.Name, 14, item.Kind == EntryKind.Group, Ink, true));
+        if (nested) row.Margin = new(24, 0, 0, 0);
+        if (item.Hidden) { row.Opacity = .55; return Row(row, Text(T("Hidden"), 12, false, Muted)); }
+        return row;
+    }
+
+    private string ChangeLabel(Change step) =>
+        string.IsNullOrEmpty(step.Name) ? T(step.Action) : $"{T(step.Action)}  ·  {step.Name}";
+
+    private Grid ChangeRow(Change step)
+    {
+        var glyph = step.Action switch
+        {
+            "Move" or "Up" or "Down" => "\uE8CB",
+            "Add" or "Import" or "EnableLauncher" => "\uE710",
+            "Appearance" => "\uE790",
+            "Hide" or "Block" => "\uED1A",
+            "Remove" or "DisableLauncher" => "\uE74D",
+            "Reveal" or "Unblock" => "\uE890",
+            _ => "\uE8AC"
+        };
+        var image = new Border
+        {
+            Width = 44, Height = 44, Background = Brush("E9F4F3"),
+            CornerRadius = new(8), Child = Icon(glyph, 20, Teal)
+        };
+        var info = Stack(false, 4);
+        info.VerticalAlignment = VerticalAlignment.Center;
+        info.Children.Add(Text(ChangeLabel(step), 16, true, Ink, true));
+        if (step.Scene is { } location) info.Children.Add(Text(T(location.ToString()), 14, false, Muted, true));
+        return WithHistoryIcon(image, info);
+    }
+
+    private static Border HistoryNote(string message, bool warning)
+    {
+        string color = warning ? "855214" : Teal;
+        return new Border
+        {
+            Background = Brush(warning ? "FFF3DD" : "E8F4F2"),
+            CornerRadius = new(8), Padding = new(16, 14, 16, 14),
+            Child = WithHistoryIcon(Icon(warning ? "\uE7BA" : "\uE81C", 18, color),
+                Text(message, 14, false, color, true))
+        };
+    }
+
+    private Expander RegistryDetails(IReadOnlyList<HistoryValue> edits, bool showCurrent)
+    {
+        var details = new Expander
+        {
+            Header = Text($"{T("Changes")}  ·  {edits.Count}", 14, true),
+            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch
+        };
+        details.Expanding += (_, _) =>
+        {
+            if (details.Content != null) return;
+            var group = Stack(false, 9);
+            foreach (var edit in edits)
+            {
+                if (group.Children.Count > 0) group.Children.Add(Rule());
+                bool sendTo = edit.Path == SendToTargets.EditPath;
+                string location = sendTo ? $"{T("SendTo")}  ·  {edit.Name}" :
+                    $@"HKCU\{edit.Path}" + (edit.Name.Length == 0 ? "  ·  \"\"" : "  ·  " + edit.Name);
+                var header = Text(location, 13, true, Ink, true);
+                header.IsTextSelectionEnabled = true;
+                group.Children.Add(header);
+                State("BeforeValue", edit.Before, sendTo);
+                State("AfterValue", edit.After, sendTo);
+                if (showCurrent) State("CurrentValue", edit.Current, sendTo);
+            }
+            details.Content = group;
+
+            void State(string key, RegistrySnapshot? snapshot, bool sendTo)
+            {
+                string value = snapshot switch
+                {
+                    null => T("Error"),
+                    { Value: null } => T("NotPresent"),
+                    _ when sendTo => T(SendToTargets.IsHidden(snapshot.Value) ? "Hidden" : "Visible"),
+                    { DWord: true } => "REG_DWORD  " + snapshot.Value,
+                    { Expand: true } => $"REG_EXPAND_SZ  \"{snapshot.Value}\"",
+                    _ => $"REG_SZ  \"{snapshot.Value}\""
+                };
+                var line = Text($"{T(key)}   {value}", 13, false, Muted, true);
+                line.IsTextSelectionEnabled = true;
+                group.Children.Add(line);
+            }
+        };
+        return details;
+    }
+
+    private static List<Change> HistorySteps(HistoryItem item)
+    {
+        try { return JsonSerializer.Deserialize<List<Change>>(item.Label) ?? []; }
+        catch (JsonException) { return []; }
+    }
+
+    private string HistoryTime(HistoryItem item) =>
+        item.Time.ToLocalTime().ToString("g", CultureInfo.GetCultureInfo(lang.Code switch
+        {
+            "zh-Hans" => "zh-CN", "zh-Hant" => "zh-TW", _ => "en-US"
+        }));
+
+    private void History()
+    {
+        var records = store.History();
+        var restoreAll = Btn("RestoreAll", () => RestoreHistory(null), "\uE72C");
+        restoreAll.HorizontalAlignment = Right;
+        restoreAll.IsEnabled = records.Any(record => !record.Undone);
+        PageTitle.Children.Add(restoreAll);
+        if (records.Count == 0)
+        {
+            var empty = Stack(false, 15);
+            empty.HorizontalAlignment = Center;
+            empty.VerticalAlignment = VerticalAlignment.Center;
+            empty.Children.Add(Icon("\uE81C", 38, Muted));
+            empty.Children.Add(Text(T("EmptyHistory"), 17, true, Muted, true));
+            Body.Children.Add(empty);
+            return;
+        }
+
+        var batches = new ListView
+        {
+            SelectionMode = ListViewSelectionMode.Single, HorizontalContentAlignment = HorizontalAlignment.Stretch
+        };
+        var left = new Grid { RowSpacing = 10 };
+        left.RowDefinitions.Add(new() { Height = GridLength.Auto });
+        left.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) });
+        left.Children.Add(Text(T("Records"), 18, true));
+        Grid.SetRow(batches, 1);
+        left.Children.Add(batches);
+        int selectedIndex = 0;
+        foreach (var record in records)
+        {
+            var steps = HistorySteps(record);
+            string title = steps.Count == 0 ? record.Label : ChangeLabel(steps[0]);
+            var label = Stack(false, 6);
+            label.Margin = new(0, 8, 0, 8);
+            label.Children.Add(Text(HistoryTime(record), 13, false, Muted));
+            var titleText = Text(title, 15, true, record.Undone ? Muted : Ink, true);
+            titleText.MaxLines = 2;
+            label.Children.Add(titleText);
+            string message = record.Undone ? T("Undone") :
+                $"{T("Records")}  ·  {(steps.Count == 0 ? record.Count : steps.Count)}";
+            label.Children.Add(Text(message, 13, false, record.Undone ? Muted : Teal));
+            var item = new ListViewItem { Content = label, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+            Describe(item, $"{title}  ·  {HistoryTime(record)}  ·  {message}");
+            if (historySelection == record.Id) selectedIndex = batches.Items.Count;
+            batches.Items.Add(item);
+        }
+        var pane = Card(new Grid(), narrow ? 14 : 22);
+        Body.Children.Add(HistoryColumns(Card(left, narrow ? 10 : 16), pane, narrow ? .38 : .33));
+        batches.SelectionChanged += (_, _) =>
+        {
+            int index = batches.SelectedIndex;
+            if (index >= 0 && index < records.Count)
+            {
+                var record = records[index];
+                historySelection = record.Id;
+                pane.Child = null;
+                Attempt(() => pane.Child = Scroll(HistoryDetail(record)));
+            }
+        };
+        batches.SelectedIndex = selectedIndex;
+        batches.Loaded += (_, _) => batches.ScrollIntoView(batches.SelectedItem);
+        Bottom.Visibility = Visibility.Visible;
+        Bottom.Children.Add(WithHistoryIcon(Icon("\uE946", 16, Muted), Text(T("RestoreHint"), 14, false, Muted, true)));
+    }
+
+    private StackPanel HistoryDetail(HistoryItem record)
+    {
+        var edits = store.Describe(record.Id);
+        var body = Stack(false, 15);
+        var steps = HistorySteps(record);
+        body.Children.Add(Text(HistoryTime(record), 18, true));
+        if (record.Undone) body.Children.Add(Text(T("Undone"), 14, true, Teal));
+        if (steps.Count == 0) body.Children.Add(Text(record.Label, 15, true, Ink, true));
+        foreach (var step in steps)
+        {
+            body.Children.Add(Rule());
+            body.Children.Add(ChangeRow(step));
+        }
+        bool conflict = !record.Undone && edits.Any(e => e.Current != e.After);
+        if (conflict) body.Children.Add(HistoryNote(T("Conflict"), true));
+        if (edits.Count > 0) body.Children.Add(RegistryDetails(edits, true));
+        if (!record.Undone)
+        {
+            var button = conflict
+                ? Btn("Refresh", Refresh, "\uE72C", primary: true)
+                : Btn("Restore", () => RestoreHistory(record.Id), "\uE7A7", primary: true);
+            button.HorizontalAlignment = Right;
+            body.Children.Add(button);
+        }
+        return body;
+    }
+
+    private async void RestoreHistory(string? id)
+    {
+        if (busy) return;
+        try
+        {
+            if (!await ResolveDraft()) return;
+            busy = true;
+            var targets = store.History().Where(record => !record.Undone && (id == null || record.Id == id)).ToArray();
+            if (targets.Length == 0) { Navigate("History"); return; }
+            string title = T(id == null ? "RestoreAll" : "Restore");
+            var first = targets[0];
+            string what = id == null ? $"{T("Records")}  ·  {targets.Length}" :
+                $"{HistoryTime(first)}\n{(HistorySteps(first).FirstOrDefault() is { } step ? ChangeLabel(step) : first.Label)}";
+            var dialog = new ContentDialog
+            {
+                XamlRoot = Root.XamlRoot, RequestedTheme = Root.RequestedTheme, Title = title,
+                Content = Text($"{what}\n\n{T("RestoreHint")}", 15, false, Ink, true),
+                PrimaryButtonText = title, CloseButtonText = T("Cancel"), DefaultButton = ContentDialogButton.Close
+            };
+            Exception? problem = null;
+            string? lastAttempt = null;
+            dialog.PrimaryButtonClick += async (_, args) =>
+            {
+                var deferral = args.GetDeferral();
+                try
+                {
+                    dialog.IsPrimaryButtonEnabled = false;
+                    dialog.Content = new ProgressRing { IsActive = true, Width = 30, Height = 30 };
+                    await Task.Run(() =>
+                    {
+                        foreach (var record in targets)
+                        {
+                            lastAttempt = record.Id;
+                            store.Undo(record.Id);
+                        }
+                    });
+                }
+                catch (Exception e) { problem = e; }
+                finally { deferral.Complete(); }
+            };
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+            {
+                Navigate("History");
+                return;
+            }
+            // Even a partial multi-batch undo must refresh the live layout and history.
+            editor.Reload();
+            historySelection = lastAttempt;
+            ModernMenus.Invalidate();
+            ResetSelection();
+            Navigate("History");
+            if (problem != null) Fail(problem);
+            else Alert(T("Applied"));
+        }
+        catch (Exception e) { Fail(e); }
+        finally { busy = false; }
+    }
+}
