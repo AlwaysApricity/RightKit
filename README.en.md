@@ -45,6 +45,14 @@ By default, Windows or StartAllBack handles right-clicks. To use your chosen men
 
 Click the tray icon or run `RightKit.exe` again to reopen the main window. Right-click the icon to switch menus for this session or quit RightKit. Quitting restores the original menu immediately.
 
+## Find an app across menus
+
+Press **Ctrl+F** and enter `Git`, an executable path or a CLSID. Filter by menu, visibility or editability. Select a location on the right to inspect the entry in its editor. File type and Open with use the extension at the top right. Press **F5** after installing an app.
+
+Choose **Hide or restore in bulk** and check the classic static commands you want to change. A single command can affect both the desktop and folder backgrounds. Review every listed location. Bulk edits and imports require review and confirmation even with **Apply immediately** enabled.
+
+Use **Settings → RightKit menu backup** to export or import JSON. Import replaces the RightKit menu in all locations and its appearance. It preserves system menus, sign-in preferences and history. Backups support up to 256 items and 1 MiB. Programs and working directories must exist on a local fixed drive. Only import trusted files. Check paths and arguments before sharing.
+
 ## What you can change
 
 | Menu | Controls and limitations |
@@ -68,7 +76,7 @@ On Windows x64, install the .NET 10 SDK, Windows SDK, and WinUI 3 build tools. R
 .\build.ps1
 ```
 
-The script restores dependencies, builds Release, runs seven test suites, and writes a self-contained folder, ZIP, and SHA-256 checksum to `artifacts`. Use `-Offline` with cached dependencies. Add `-Scan` for a read-only count of registrations across 13 local contexts.
+The script restores dependencies, builds Release, runs twelve test suites, and writes a self-contained folder, ZIP, and SHA-256 checksum to `artifacts`. Use `-Offline` with cached dependencies. Add `-Scan` for a read-only count of registrations across 13 local contexts.
 
 The optional integration test `dotnet run --project tests/RightKit.Tests -c Release -- --live-test` creates temporary associations for a random file extension in the current user's registry, checks menu contents through the Windows Shell, and cleans up its test data.
 

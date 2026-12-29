@@ -1,0 +1,59 @@
+# 右键菜单项目调研与集成记录
+
+从 43 个本地 Git 目录清点文件，在与 RightKit 有关的模块查阅源码、清单或配置。部分项目是分支或同源实现，目录数不代表独立方案数。参考时没有运行这些仓库中的程序、安装组件或复制实现。RightKit 沿用 WinUI 3 和现有事务存储，构建和测试都不依赖旁边的参考目录。
+
+## 从实际操作看改动
+
+以整理 Git 为例。按 **Ctrl+F** 输入 `git`，选择「经典菜单」后检查右侧各个入口。两个不同的注册项可能同名，同一注册项也可能同时作用于桌面和文件夹背景。「批量隐藏或恢复」逐项显示来源和已知位置，默认不勾选。选择两条命令后可先查看两处实际写入，撤销一次就能放弃整个批次。要调整名称、图标或分组，点结果右侧的位置进入编辑器。全局查找保留本次会话内的查询与筛选。
+
+| 模块 | 更新方式 | 验证重点 |
+| --- | --- | --- |
+| [MenuInventory](../src/RightKit.Core/MenuInventory.cs) | 每个窗口共用未叠加草稿的扫描结果。同一范围只启动一个工作任务，最多并行 3 个，保留至多 48 份已完成快照，每份 5 秒。F5、应用和历史恢复使快照及包清单失效。 | 一个页面离开时取消自身等待。新一轮扫描完成后，迟到的旧结果不能覆盖它。包清单单独缓存，装卸软件后按 F5。 |
+| [MenuSearch](../src/RightKit.Core/MenuSearch.cs) 和 [查找页](../src/RightKit/MainWindow.Search.cs) | 对 13 个经典场景、8 个适用的现代场景及当前本地布局进行查询。文件类型和打开方式使用指定扩展名。按空白分词，所有词需命中同一个入口。列表虚拟化，输入停止 125 毫秒后筛选。 | 先筛选位置再按写入身份合并，保留各入口自己的权限。草稿叠加在读取结果上。部分位置无法访问时保留其他结果。 |
+| [Editor](../src/RightKit.Core/Editor.cs) | 批量隐藏和恢复只接受有隐藏权限的经典静态命令。相同注册路径只产生一次变更，保留之前草拟的名称和图标。整批只占一个撤销步骤。 | 排除扩展、特殊子菜单、只读项及独立布局。写入前后复核实际命令。导入或批量操作存在时暂停自动应用。 |
+| [ModernMenus](../src/RightKit.Core/ModernMenus.cs) | 按 CLSID 关联声明、COM 类和安装包索引。多个包共用同一 CLSID 时合并来源并锁定开关。批量读取整机和当前用户的禁用状态。 | 包归属缺失、有歧义、受保护或不可访问时保留只读状态。计划禁用及提交前均核对归属。多选和混选显示可能适用的声明，实际显示还取决于具体选区和扩展。 |
+| [PortableLayout](../src/RightKit.Core/PortableLayout.cs) | 设置页导出当前草稿的独立菜单、分组、顺序、分隔线、图标、命令和外观。导入前可逐项查看程序、参数与工作目录，导入后进入审核。 | 导入替换所有位置的独立布局。经典菜单、已有注册表写入计划、登录启动、托盘、语言及菜单来源保持原样。空备份会清空独立菜单。 |
+
+### 备份边界
+
+`RightKit.Menu` 第 1 版使用 UTF-8 JSON，最多 1 MiB、256 项。只读取已定义的字段，拒绝额外或重复的属性、跨位置分组和不支持的参数。导入和导出都要求程序是本机固定盘上现存的 EXE，工作目录也需可用。路径不允许指向网络共享或通过重解析点跳转。跨电脑使用前请核对这些路径。文件含明文参数，分享前应移除敏感内容。
+
+导入时重新分配内部标识与权限，不携带来源绑定、脚本引擎、注册表快照或历史记录。文件中的命令不会在预览期间运行。只导入可信备份，应用后点击菜单项仍会运行它指定的程序。恢复系统菜单修改请使用历史记录。
+
+本机 WinUI 检查覆盖导出、回读空布局提示、含分组样本的路径和参数预览、零注册表写入的审核页，以及一步撤销。导入后的实际保存和历史还原另用临时目录测试。
+
+## 参考依据
+
+以下路径相对于对应仓库。表中分开记录本轮采用的做法、已有实现的验证依据及未引入的机制。原先五个项目的提交与文件索引见[早期调研](references.md)。
+
+| 本地项目与查阅入口 | 在 RightKit 中的取舍 |
+| --- | --- |
+| ContextMenuManager 的 `ShellList.cs`、`ShellNewList.cs`，OpenShellMenu 的 `src/scanner.rs`，ContextMenuManager-win11 的 `src/app.rs` | 保持菜单位置分开扫描。打开方式的缓存键包含扩展名，特殊子菜单沿用专用读写规则。 |
+| RCConfigurator 的 `MenuMerge.cs` 和 `Services.cs`，context-menu-manager 的 `MenuQueryService.cs`，medallyon-ContextMenuManager 的 `ContextMenuRegistry.cs` | 保留合并前的各个来源和位置。在快照上筛选，查找列表不逐行加载图标。 |
+| ContextMenuMgr 的 `BackendRequestDispatcher.cs`，SmartRename 的 `SmartRenameManager.cpp`，OpenHashTab 的 `MainDialog.cpp` | 将耗时扫描与窗口分开，取消过期等待，合并连续输入的更新。 |
+| windows-11-context-menu-manager 和 zetaloop-windows-11-context-menu-manager 的 `Packages.cs`，ModernContextMenuManager 的 `PackagedAppModel.cs` | CLSID 决定整体开关，保留跨位置的影响范围。额外验证已安装类的唯一归属。 |
+| IExplorerCommand-Examples、IExplorerCommand-Template、GenericShellEx、7zipExplorerExtension 的包清单 | 覆盖共享类、同名命令不同类、缺少 COM 注册和混合 XML 命名空间。 |
+| ContextMenu-mklink、refresh-unbound、RunOnce 的包清单 | 目录背景与选中目录分开匹配。没有把目录背景注册自动推断成 Windows 11 桌面首层命令。 |
+| ShellMenu 的 `menu.default.json`，peazip-modern-shell-extension 的 `PeaZipMenuConfig.cpp`，ContextMenuForWindows11 的 `menuSample` | 独立备份有明确版本、体积限制、程序与参数字段，整份校验通过后才进入草稿。 |
+| ContextBackup 的 `Util.cpp`，Windows-ContextMenuManager 的 `Resource/context-menu-items.json` | 可分享的布局文件与专用于还原本机改动的事务历史分开存储。 |
+| Shell、nilesoft-shell、ContextShell 的 `src/bin/shell.nss`，breeze-shell 的 `src/shell/config.h`，LynxMenu 的 `src/config.rs` | 菜单层级、外观和语言分别处理。读取已知安装名称，保护菜单提供程序。未引入第三方脚本解释器或装载其 DLL。 |
+| shell-x 的 `Program.cs`，OpenWithPlusPlus 的 `OpenWithPPShellExtension/Main.cpp`，ShellExtensions 的 `FolderOperation/ContextMenu.cs` | 混选、单选与特定类型的适用性分开判断。静态分析结果用于查找，真实可见性仍需由 Shell 验证。 |
+| sharpshell 的 `SharpContextMenu.cs`，ShellExtension 的 `ContextMenuExt.cpp`，ShellExtensionCopyFilePath 的 `CM.pas`，Open-Shell-Menu 的扩展注册代码 | 沿用发现、显示、调用分离的边界。查找时不激活 COM 命令，动态子菜单由独立的经典菜单探针验证。 |
+| SmartContextMenu 的 `Forms/MainForm.cs`，WSL-Context-Menu-Manager 的 `add_builder.cpp`，windowsterminal-shell 的安装与卸载脚本 | 参考进程范围、文件与背景参数及用户级安装的区别。保留现有启动器的参数限制，不对任意窗口接管右键。 |
+| Windows-11-Context-Menu-Switch、Windows-11-Context-Menu-Debloat-Registry-file 的正向与撤销配置，RemoveThatShittyContextMenu 的 `RTSCM.cpp` | 避免为单项整理切换全局菜单或重启 Explorer。恢复时使用事务记录保存的原值。 |
+| Files2Folder | 本地清单仅有可执行文件和说明，无源码可核对，未运行或集成二进制。 |
+
+## 验证方式
+
+```powershell
+dotnet build RightKit.sln -c Release
+dotnet run --project tests/RightKit.Tests -c Release --no-build -- --scan
+dotnet run --project tests/RightKit.Tests -c Release --no-build -- --live-test
+dotnet run --project tests/ClassicProbe -c Release -- code terminal chatgpt git trae idea huorong
+```
+
+`--scan` 只读扫描，计时不含 WinUI 渲染。一次本机 Release 运行中，以 `.md` 为文件类型取得 359 条入口、168 组结果，首次读取约 703 毫秒，紧接着复用快照约 0.37 毫秒。该数据仅适用于这次运行。受控并发测试还验证了重复读取、主动失效、失败重试和取消。
+
+`--live-test` 在当前用户的随机测试扩展名下创建临时注册，核对 Windows Shell 的实际结果，最后清理。新增用例通过查找取得两个测试命令，验证批量隐藏、恢复、逐批撤销、完整原值及 StartAllBack 设置和用户扩展禁用列表不变。探针枚举经典菜单和 7-Zip 动态子菜单，不执行命令。
+
+识别安装记录不等于验证了每个工具与 RightKit 同时运行。原生外观和独立调用仍按[菜单实测记录](menu-validation.md)单独验收。
