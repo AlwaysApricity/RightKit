@@ -8,20 +8,23 @@ RightKit is a Windows context menu manager built with C# and WinUI 3. Group Git 
 
 Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
 
-## Download and install · [v0.3.0-preview.1](https://github.com/AlwaysApricity/RightKit/releases/tag/v0.3.0-preview.1)
+## Download and install · [v0.3.0-preview.2](https://github.com/AlwaysApricity/RightKit/releases/tag/v0.3.0-preview.2)
 
 | Version | Download | Checksum | How to use it |
 | --- | --- | --- | --- |
-| Installer (recommended) | [RightKit-Setup-win-x64.exe](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-Setup-win-x64.exe) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-Setup-win-x64.exe.sha256) | Run the installer for your Windows account. No administrator rights are required. |
-| Portable ZIP | [RightKit-win-x64.zip](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-win-x64.zip) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-win-x64.zip.sha256) | Extract the entire archive to a permanent folder and run `RightKit.exe`. |
+| Installer (recommended) | [RightKit-Setup-win-x64.exe](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-Setup-win-x64.exe) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-Setup-win-x64.exe.sha256) | Run the installer for your Windows account. No administrator rights are required. |
+| Portable ZIP | [RightKit-win-x64.zip](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-win-x64.zip) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-win-x64.zip.sha256) | Extract the entire archive to a permanent folder and run `RightKit.exe`. |
 
 Both versions include the required runtimes and share settings, layouts, and history in `%LOCALAPPDATA%\RightKit`.
 
 This preview is unsigned. Before running it, open PowerShell in the download folder, run `Get-FileHash .\RightKit-Setup-win-x64.exe`, and compare the result with the matching SHA-256 checksum above. For the portable version, replace the filename in the command with `RightKit-win-x64.zip`.
 
-If RightKit is running, review pending changes before installing or switching versions. Right-click the tray icon and choose **Exit RightKit**.
+If RightKit is running, resolve any pending changes before installing, updating, or switching versions. Right-click the RightKit icon in the system tray and choose **Exit RightKit**.
 
-[Portable guide](docs/portable.md) · [WinUI app](src/RightKit) · [Core library](src/RightKit.Core) · [Tests](tests/RightKit.Tests)
+- **First install** Keep `%LOCALAPPDATA%\Programs\RightKit` or choose a new or empty folder on a local fixed drive, such as `C:\APP\RightKit`. Your account needs write access to that folder.
+- **Update an installed copy** Run the new installer without uninstalling the previous version. Setup automatically uses the folder registered for your account. You can’t change it during an update. Your saved settings, menu layouts, history, and **Start at sign-in** preference carry over.
+
+[Installation and usage guide](docs/portable.md) · [WinUI app](src/RightKit) · [Core library](src/RightKit.Core) · [Tests](tests/RightKit.Tests)
 
 ## Try a group without changing the original menu
 
@@ -157,7 +160,7 @@ On Windows x64, install the .NET 10 SDK, Windows SDK, and WinUI 3 build tools. R
 
 The script restores dependencies, builds Release, runs 18 test suites, and writes a self-contained folder, ZIP, and SHA-256 checksum to `artifacts`. Use `-Offline` with cached dependencies. Add `-Scan` for a read-only count of registrations across 13 local contexts.
 
-To build the installer and its SHA-256 checksum, install NSIS 3.13 and run `.\build.ps1 -Installer -Output .\artifacts\release-0.3.0-preview.1`. Use `-MakeNSIS` to specify the full path to `makensis.exe` if needed.
+To build the installer and its SHA-256 checksum, install NSIS 3.13 and run `.\build.ps1 -Installer -Output .\artifacts\release-0.3.0-preview.2`. Use `-MakeNSIS` to specify the full path to `makensis.exe` if needed.
 
 The optional integration test `dotnet run --project tests/RightKit.Tests -c Release -- --live-test` creates temporary associations for a random file extension in the current user's registry, checks menu contents through the Windows Shell, and cleans up its test data.
 

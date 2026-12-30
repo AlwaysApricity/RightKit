@@ -114,6 +114,18 @@ try {
             'RMDir "$INSTDIR' + $dir.FullName.Substring($destination.Length) + '"'
         }
         Set-Content -LiteralPath $include -Encoding utf8 -Value $lines
+        # Keep the directory page and the silent installer within MAX_PATH for
+        # the longest payload filename. Check exactly the paths we will touch.
+        $paths = @($directories | Sort-Object { $_.FullName.Length }) + @($files)
+        $maxSuffix = ($paths | ForEach-Object { $_.FullName.Length - $destination.Length } | Measure-Object -Maximum).Maximum
+        $checks = @("!define MaxInstallPath $(259 - $maxSuffix)", '!macro CheckPayload prefix')
+        $checks += foreach ($entry in $paths) {
+            $kind = if ($entry.PSIsContainer) { 'Directory' } else { 'File' }
+            '  StrCpy $R0 "$INSTDIR' + $entry.FullName.Substring($destination.Length) + '"'
+            '  Call ${prefix}Check' + $kind
+        }
+        $checks += @('  StrCpy $R0 "$INSTDIR\Uninstall.exe"', '  Call ${prefix}CheckFile', '!macroend')
+        Set-Content -LiteralPath (Join-Path $Output 'check-files.nsh') -Encoding utf8 -Value $checks
         $size = [math]::Ceiling(($files | Measure-Object -Property Length -Sum).Sum / 1KB)
         & $MakeNSIS /V2 /WX /INPUTCHARSET UTF8 "/DReleaseDir=$Output" "/DVersion=$version" "/DFileVersion=$numericVersion" "/DSizeKiB=$size" (Join-Path $PSScriptRoot 'installer\RightKit.nsi')
         if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $setup)) { throw "Installer build failed." }

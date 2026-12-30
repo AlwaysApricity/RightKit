@@ -8,20 +8,23 @@ RightKit は C# と WinUI 3 で開発した Windows 用の右クリックメニ�
 
 Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
 
-## ダウンロードとインストール · [v0.3.0-preview.1](https://github.com/AlwaysApricity/RightKit/releases/tag/v0.3.0-preview.1)
+## ダウンロードとインストール · [v0.3.0-preview.2](https://github.com/AlwaysApricity/RightKit/releases/tag/v0.3.0-preview.2)
 
 | 種類 | ダウンロード | チェックサム | 使い方 |
 | --- | --- | --- | --- |
-| インストーラー版（推奨） | [RightKit-Setup-win-x64.exe](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-Setup-win-x64.exe) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-Setup-win-x64.exe.sha256) | 現在のユーザーだけにインストールします。管理者権限は不要です。 |
-| ポータブル版 | [RightKit-win-x64.zip](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-win-x64.zip) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-win-x64.zip.sha256) | 保存先を決めて ZIP ファイルをすべて展開し、`RightKit.exe` を実行します。 |
+| インストーラー版（推奨） | [RightKit-Setup-win-x64.exe](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-Setup-win-x64.exe) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-Setup-win-x64.exe.sha256) | 現在のユーザーだけにインストールします。管理者権限は不要です。 |
+| ポータブル版 | [RightKit-win-x64.zip](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-win-x64.zip) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-win-x64.zip.sha256) | 保存先を決めて ZIP ファイルをすべて展開し、`RightKit.exe` を実行します。 |
 
 どちらの版にも必要なランタイムが含まれています。設定、レイアウト、履歴は `%LOCALAPPDATA%\RightKit` で共有されます。
 
 このプレビュー版は未署名です。実行前にダウンロード先のフォルダーで PowerShell を開き、`Get-FileHash .\RightKit-Setup-win-x64.exe` の結果を上の表の SHA-256 チェックサムと照合してください。ポータブル版の場合は、コマンド内のファイル名を `RightKit-win-x64.zip` に置き換えます。
 
-インストール前や別の版に切り替える前に、起動中の RightKit で未適用の変更を確認し、通知領域のアイコンを右クリックして **RightKit を終了** を選びます。
+インストールや更新、別の版への切り替えの前に、起動中の RightKit で未適用の変更を確認してください。通知領域の RightKit アイコンを右クリックし、**RightKit を終了** を選びます。
 
-[ポータブル版ガイド](docs/portable.md) · [アプリ本体](src/RightKit) · [コアライブラリ](src/RightKit.Core) · [テスト](tests/RightKit.Tests)
+- **初回インストール**　既定の `%LOCALAPPDATA%\Programs\RightKit` を使うか、ローカルの固定ドライブに新規または空のフォルダー（例 `C:\APP\RightKit`）を指定します。現在のユーザーに書き込み権限が必要です。
+- **インストーラー版の更新**　旧版をアンインストールせずに、新しいインストーラーを実行します。インストーラーは、現在のユーザーに登録されたインストール先を自動で検出して使います。更新中にインストール先は変更できません。保存済みの設定、メニューのレイアウト、履歴、**サインイン時に起動** の設定は引き継がれます。
+
+[インストールと使い方](docs/portable.md) · [アプリ本体](src/RightKit) · [コアライブラリ](src/RightKit.Core) · [テスト](tests/RightKit.Tests)
 
 ## グループを作ってみる
 
@@ -157,7 +160,7 @@ Windows x64 に .NET 10 SDK、Windows SDK、WinUI 3 のビルドツールを用�
 
 依存関係を復元し、Release ビルドと 18 組のテストを実行した後、`artifacts` にランタイムを含むフォルダー、ZIP、SHA-256 チェックサムが出力されます。依存関係がキャッシュ済みであれば `-Offline` を指定できます。`-Scan` を追加すると、13 種類の状況ごとに登録項目を読み取り専用で集計します。
 
-インストーラーと SHA-256 チェックサムを作成するには、NSIS 3.13 をインストールし、`.\build.ps1 -Installer -Output .\artifacts\release-0.3.0-preview.1` を実行します。必要に応じて `-MakeNSIS` で `makensis.exe` のフルパスを指定できます。
+インストーラーと SHA-256 チェックサムを作成するには、NSIS 3.13 をインストールし、`.\build.ps1 -Installer -Output .\artifacts\release-0.3.0-preview.2` を実行します。必要に応じて `-MakeNSIS` で `makensis.exe` のフルパスを指定できます。
 
 任意の実機テスト `dotnet run --project tests/RightKit.Tests -c Release -- --live-test` は、現在のユーザーのレジストリにランダムな拡張子の関連付けを一時的に作成します。Windows Shell を通じてメニューを確認した後、テストデータを削除します。
 

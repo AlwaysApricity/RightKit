@@ -8,20 +8,23 @@ RightKit 是以 C# 和 WinUI 3 開發的 Windows 右鍵選單管理器。你可�
 
 Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
 
-## 下載與安裝 · [v0.3.0-preview.1](https://github.com/AlwaysApricity/RightKit/releases/tag/v0.3.0-preview.1)
+## 下載與安裝 · [v0.3.0-preview.2](https://github.com/AlwaysApricity/RightKit/releases/tag/v0.3.0-preview.2)
 
 | 版本 | 下載 | 校驗檔 | 使用方式 |
 | --- | --- | --- | --- |
-| 安裝版（建議） | [RightKit-Setup-win-x64.exe](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-Setup-win-x64.exe) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-Setup-win-x64.exe.sha256) | 執行安裝程式，僅為目前的使用者安裝，不需要系統管理員權限。 |
-| 免安裝版 | [RightKit-win-x64.zip](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-win-x64.zip) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-win-x64.zip.sha256) | 完整解壓縮至固定的資料夾，執行 `RightKit.exe`。 |
+| 安裝版（建議） | [RightKit-Setup-win-x64.exe](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-Setup-win-x64.exe) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-Setup-win-x64.exe.sha256) | 執行安裝程式，僅為目前的使用者安裝，不需要系統管理員權限。 |
+| 免安裝版 | [RightKit-win-x64.zip](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-win-x64.zip) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-win-x64.zip.sha256) | 完整解壓縮至固定的資料夾，執行 `RightKit.exe`。 |
 
 兩種版本都包含所需的執行階段，並共用 `%LOCALAPPDATA%\RightKit` 中的設定、版面配置和歷程記錄。
 
 此預覽版未經數位簽署。執行前，請在下載資料夾開啟 PowerShell，執行 `Get-FileHash .\RightKit-Setup-win-x64.exe`，將結果與上表對應的 SHA-256 雜湊值比對。若下載的是免安裝版，請將指令中的檔名替換為 `RightKit-win-x64.zip`。
 
-安裝或切換版本前，若 RightKit 正在執行，請先處理尚未套用的變更，再以滑鼠右鍵按一下系統匣圖示，選擇「完全結束」。
+安裝、更新或切換版本前，若 RightKit 正在執行，請先處理尚未套用的變更，再以滑鼠右鍵按一下系統匣中的 RightKit 圖示，選擇「完全結束」。
 
-[免安裝版說明](docs/portable.md) · [管理器](src/RightKit) · [核心程式庫](src/RightKit.Core) · [測試](tests/RightKit.Tests)
+- **首次安裝**　保留預設資料夾 `%LOCALAPPDATA%\Programs\RightKit`，或在本機固定磁碟上選擇目前使用者可寫入的新資料夾或空資料夾，例如 `C:\APP\RightKit`。
+- **更新安裝版**　直接執行新版安裝程式，無須先解除安裝。安裝程式會自動偵測並沿用目前使用者原有的安裝資料夾，更新時無法變更路徑。已儲存的設定、選單配置、歷程記錄和「開機自動啟動」狀態都會保留。
+
+[安裝與使用說明](docs/portable.md) · [管理器](src/RightKit) · [核心程式庫](src/RightKit.Core) · [測試](tests/RightKit.Tests)
 
 ## 試著建立一個群組
 
@@ -157,7 +160,7 @@ Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
 
 指令碼會還原相依套件、建置 Release、執行 18 組測試，並在 `artifacts` 下產生包含執行階段的資料夾、ZIP 和 SHA-256 校驗檔。若已有相依套件快取，可加上 `-Offline`。加上 `-Scan` 可唯讀掃描本機 13 種情境，統計已註冊的項目數。
 
-若要產生安裝程式與 SHA-256 校驗檔，請先安裝 NSIS 3.13，再執行 `.\build.ps1 -Installer -Output .\artifacts\release-0.3.0-preview.1`。可用 `-MakeNSIS` 指定 `makensis.exe` 的完整路徑。
+若要產生安裝程式與 SHA-256 校驗檔，請先安裝 NSIS 3.13，再執行 `.\build.ps1 -Installer -Output .\artifacts\release-0.3.0-preview.2`。可用 `-MakeNSIS` 指定 `makensis.exe` 的完整路徑。
 
 選用的實機測試命令 `dotnet run --project tests/RightKit.Tests -c Release -- --live-test` 會在目前使用者的登錄中為隨機副檔名建立暫時的關聯，透過 Windows Shell 核對選單後清除測試資料。
 

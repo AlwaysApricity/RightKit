@@ -1,14 +1,22 @@
-# RightKit 0.3.0 Preview 1 · Windows 11 x64
+# RightKit · Windows 11 x64
 
-[English](#english) · [简体中文](#简体中文) · [繁體中文](#繁體中文) · [日本語](#日本語)
+[English](#english) · [简体中文](#简体中文) · [繁體中文](#繁體中文) · [日本語](#日本語) · [Tiếng Việt](#tiếng-việt) · [한국어](#한국어)
 
 [Source / 源码 / 原始碼 / ソース](https://github.com/AlwaysApricity/RightKit) · GNU Affero General Public License v3.0 only (`AGPL-3.0-only`) · `LICENSE`
 
 ## English
 
-**Native submenus (experimental)**. In Classic, select Coodesker on the desktop, 7-Zip or WPS Cloud. Drag it next to a command or press F2 to rename it, put it in a group or choose a position. Save and apply, then keep RightKit running. Explorer still draws the menu. A selected row or ambiguous match prevents changes. Moved icons may be missing. Reset the submenu and apply to remove its rule. Hiding an extension is a separate setting.
+This preview is unsigned. If RightKit is running, resolve any pending changes before installing, updating, or switching versions. Right-click the RightKit icon in the system tray and choose **Exit RightKit**.
 
-This preview is unsigned. Exit any running copy from the tray. Run `RightKit-Setup-win-x64.exe` for a per-user installation, or extract the entire ZIP to a stable folder and run `RightKit.exe`. Both versions share your settings and history. Before uninstalling, remove any optional RightKit menu shortcut in Settings and apply the change. Uninstalling leaves your menu edits and user data intact. In **Settings → Display language**, follow Windows or choose Simplified Chinese, Traditional Chinese, English, Japanese, Vietnamese, or Korean.
+- **First install** Run `RightKit-Setup-win-x64.exe`. Keep `%LOCALAPPDATA%\Programs\RightKit` or choose a new or empty folder on a local fixed drive, such as `C:\APP\RightKit`. Your account needs write access to that folder.
+- **Update an installed copy** Run the new installer without uninstalling the previous version. Setup automatically uses the folder registered for your account. You can’t change it during an update. Your saved settings, menu layouts, history, and **Start at sign-in** preference carry over.
+- **Portable ZIP** Extract the entire archive to a permanent folder and run `RightKit.exe`. Both versions share user data in `%LOCALAPPDATA%\RightKit`. If a portable copy already starts at sign-in, the installer keeps that path.
+
+For silent installation, run `RightKit-Setup-win-x64.exe /S /D=C:\APP\RightKit`. Put `/D=` last. It applies only to a first install.
+
+Uninstalling leaves your menu edits and user data intact. In **Settings → Display language**, follow Windows or choose Simplified Chinese, Traditional Chinese, English, Japanese, Vietnamese, or Korean.
+
+**Native submenus (experimental)**. In Classic, select Coodesker on the desktop, 7-Zip or WPS Cloud. Drag it next to a command or press F2 to rename it, put it in a group or choose a position. Save and apply, then keep RightKit running. Explorer still draws the menu. A selected row or ambiguous match prevents changes. Moved icons may be missing. Reset the submenu and apply to remove its rule. Hiding an extension is a separate setting.
 
 On a new installation, **Settings → Enable RightKit menu** is off. You can manage **Win 11 top level** and **Classic** directly. RightKit hides the **RightKit menu** tab, **Appearance**, and right-click controls. It installs no mouse hook, so Windows or StartAllBack handles right-clicks. If you previously turned on **Use RightKit menu by default**, the upgrade keeps that choice.
 
@@ -66,9 +74,17 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 
 ## 简体中文
 
-**原生子菜单整理（实验性）**　在经典菜单中选择桌面上的酷呆桌面、7-Zip 或 WPS 云盘，拖到目标命令旁边，或按 F2 设置名称、分组和位置。保存并确认应用后保持 RightKit 运行，菜单仍由资源管理器显示。已有选中项或无法唯一匹配时会跳过调整。移动后原图标可能不显示。选择「还原动态子菜单」并应用可删除规则。扩展显隐需单独设置。
+此预览版未签名。安装、更新或切换版本前，若 RightKit 正在运行，请先处理待应用的更改，再右键单击托盘中的 RightKit 图标，选择「完全退出」。
 
-此预览版未签名。请先从托盘完全退出已运行的版本。运行 `RightKit-Setup-win-x64.exe` 可为当前用户安装，也可将 ZIP 完整解压到固定目录后运行 `RightKit.exe`。两种版本共用设置和历史记录。卸载前，如添加过 RightKit 右键入口，请先在设置中移除并应用。卸载会保留菜单修改和用户数据。在「设置 → 界面语言」中可选择跟随系统、简体中文、繁體中文、English、日本語、Tiếng Việt 或 한국어。
+- **首次安装**　运行 `RightKit-Setup-win-x64.exe`，可保留默认目录 `%LOCALAPPDATA%\Programs\RightKit`，或在本机固定磁盘上选择当前用户可写的新目录或空目录，例如 `C:\APP\RightKit`。
+- **更新安装版**　直接运行新版安装程序，无需卸载旧版。安装程序会自动识别并沿用当前用户原来的安装目录，更新时不能更改路径。已保存的设置、菜单布局、历史记录和「开机自启动」状态都会保留。
+- **便携版**　将 ZIP 完整解压到固定目录后运行 `RightKit.exe`。两种版本共用 `%LOCALAPPDATA%\RightKit` 中的用户数据。如果已设置登录时启动便携版，安装程序会保留原来的启动路径。
+
+静默安装可用 `RightKit-Setup-win-x64.exe /S /D=C:\APP\RightKit`。将 `/D=` 放在最后，仅首次安装时生效。
+
+卸载会保留菜单修改和用户数据。在「设置 → 界面语言」中可选择跟随系统、简体中文、繁體中文、English、日本語、Tiếng Việt 或 한국어。
+
+**原生子菜单整理（实验性）**　在经典菜单中选择桌面上的酷呆桌面、7-Zip 或 WPS 云盘，拖到目标命令旁边，或按 F2 设置名称、分组和位置。保存并确认应用后保持 RightKit 运行，菜单仍由资源管理器显示。已有选中项或无法唯一匹配时会跳过调整。移动后原图标可能不显示。选择「还原动态子菜单」并应用可删除规则。扩展显隐需单独设置。
 
 首次使用时，「设置 → 启用 RightKit 独立菜单」默认关闭。你可以直接管理「Win 11 首层」和「经典菜单」。RightKit 隐藏独立菜单页签、「菜单外观」和右键接管选项，不安装鼠标钩子，右键由 Windows 或 StartAllBack 处理。升级时，已开启的「默认使用 RightKit 菜单」会保留。
 
@@ -126,9 +142,17 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 
 ## 繁體中文
 
-**原生子選單整理（實驗性）**　在傳統選單中選取桌面上的酷呆桌面、7-Zip 或 WPS 雲端硬碟，拖曳到目標命令旁，或按 F2 設定名稱、群組和位置。儲存並套用後保持 RightKit 執行，選單仍由檔案總管顯示。已有選取項目或無法唯一比對時會略過調整。移動後可能不會顯示原圖示。還原動態子選單並套用即可移除規則。擴充功能的顯示狀態需另外設定。
+此預覽版未經數位簽署。安裝、更新或切換版本前，若 RightKit 正在執行，請先處理尚未套用的變更，再以滑鼠右鍵按一下系統匣中的 RightKit 圖示，選擇「完全結束」。
 
-此預覽版未簽署。請先從系統匣完全結束執行中的版本。執行 `RightKit-Setup-win-x64.exe` 可為目前使用者安裝，也可將 ZIP 完整解壓縮到固定資料夾後執行 `RightKit.exe`。兩種版本共用設定和歷程記錄。解除安裝前，如曾新增 RightKit 右鍵捷徑，請先在設定中移除並套用。解除安裝會保留選單變更和使用者資料。在「設定 → 介面語言」可選擇跟隨系統、简体中文、繁體中文、English、日本語、Tiếng Việt 或 한국어。
+- **首次安裝**　執行 `RightKit-Setup-win-x64.exe`，可保留預設資料夾 `%LOCALAPPDATA%\Programs\RightKit`，或在本機固定磁碟上選擇目前使用者可寫入的新資料夾或空資料夾，例如 `C:\APP\RightKit`。
+- **更新安裝版**　直接執行新版安裝程式，無須先解除安裝。安裝程式會自動偵測並沿用目前使用者原有的安裝資料夾，更新時無法變更路徑。已儲存的設定、選單配置、歷程記錄和「開機自動啟動」狀態都會保留。
+- **免安裝版**　將 ZIP 完整解壓縮到固定資料夾，然後執行 `RightKit.exe`。兩種版本共用 `%LOCALAPPDATA%\RightKit` 中的使用者資料。若已設定登入時啟動免安裝版，安裝程式會保留原本的啟動路徑。
+
+無訊息安裝可使用 `RightKit-Setup-win-x64.exe /S /D=C:\APP\RightKit`。請將 `/D=` 放在最後，只有首次安裝時才會生效。
+
+解除安裝會保留選單變更和使用者資料。在「設定 → 介面語言」可選擇跟隨系統、简体中文、繁體中文、English、日本語、Tiếng Việt 或 한국어。
+
+**原生子選單整理（實驗性）**　在傳統選單中選取桌面上的酷呆桌面、7-Zip 或 WPS 雲端硬碟，拖曳到目標命令旁，或按 F2 設定名稱、群組和位置。儲存並套用後保持 RightKit 執行，選單仍由檔案總管顯示。已有選取項目或無法唯一比對時會略過調整。移動後可能不會顯示原圖示。還原動態子選單並套用即可移除規則。擴充功能的顯示狀態需另外設定。
 
 首次使用時，「設定 → 啟用 RightKit 獨立選單」預設為關閉。你可以直接管理「Win 11 第一層」和「傳統選單」。RightKit 會隱藏獨立選單索引標籤、「選單外觀」與接管右鍵的選項，不安裝滑鼠攔截程序，按右鍵時由 Windows 或 StartAllBack 顯示選單。升級時，已開啟的「預設使用 RightKit 選單」會保留。
 
@@ -186,11 +210,17 @@ Before moving or removing the program, turn off **Start at sign-in**. In **Setti
 
 ## 日本語
 
+このプレビュー版は未署名です。インストールや更新、別の版への切り替えの前に、起動中の RightKit で未適用の変更を確認してください。通知領域の RightKit アイコンを右クリックし、**RightKit を終了** を選びます。
+
+- **初回インストール**　`RightKit-Setup-win-x64.exe` を実行し、既定の `%LOCALAPPDATA%\Programs\RightKit` を使うか、ローカルの固定ドライブに新規または空のフォルダー（例 `C:\APP\RightKit`）を指定します。現在のユーザーに書き込み権限が必要です。
+- **インストーラー版の更新**　旧版をアンインストールせずに、新しいインストーラーを実行します。インストーラーは、現在のユーザーに登録されたインストール先を自動で検出して使います。更新中にインストール先は変更できません。保存済みの設定、メニューのレイアウト、履歴、**サインイン時に起動** の設定は引き継がれます。
+- **ポータブル版**　ZIP ファイルを固定のフォルダーにすべて展開し、`RightKit.exe` を実行します。どちらの版も `%LOCALAPPDATA%\RightKit` のユーザーデータを共有します。サインイン時にポータブル版を起動する設定は、インストール後もそのままです。
+
+サイレントインストールには `RightKit-Setup-win-x64.exe /S /D=C:\APP\RightKit` を使います。`/D=` は最後に指定してください。初回インストール時のみ有効です。
+
+アンインストール後もメニューの変更とユーザーデータは残ります。**設定 → 表示言語** で日本語、簡体字中国語、繁体字中国語、英語、ベトナム語、韓国語を選べます。**システムの言語を使用** を選ぶと Windows の表示言語に合わせ、未対応の言語では英語で表示します。
+
 **標準サブメニューの整理（試験機能）**　クラシックメニューでデスクトップの Coodesker、7-Zip、WPS Cloud を選択します。移動先のコマンドの横にドラッグするか、F2 キーで名前、グループ、位置を指定します。保存して適用した後も RightKit を起動しておいてください。表示はエクスプローラーが担当します。項目が選択済みの場合や対象を特定できない場合は変更しません。移動後に元のアイコンが表示されないことがあります。サブメニューを元に戻して適用するとルールが削除されます。拡張機能の表示と非表示は別に設定します。
-
-このプレビュー版は未署名です。実行中の RightKit はシステムトレイから完全に終了してください。`RightKit-Setup-win-x64.exe` で現在のユーザーにインストールするか、ZIP を固定のフォルダーにすべて展開して `RightKit.exe` を実行します。両方のバージョンで設定と履歴を共有します。右クリックメニューに RightKit のショートカットを追加した場合は、アンインストール前に設定で削除して適用してください。メニューの変更やユーザーデータは残ります。
-
-このブランチでは日本語、簡体字中国語、繁体字中国語、英語、ベトナム語、韓国語の 6 言語に対応しています。**設定 → 表示言語** で **日本語** を選べます。**システムの言語を使用** を選ぶと Windows の表示言語に合わせ、未対応の言語では英語で表示します。旧版では選べる言語が異なる場合があります。
 
 初回起動時は **設定 → RightKit メニューを有効にする** がオフです。**Win 11 最上位** と **クラシック** はそのまま管理できます。**RightKit メニュー** タブ、**メニューの外観**、右クリックの切り替え設定は表示されません。RightKit はマウスフックを登録せず、Windows または StartAllBack が右クリックメニューを表示します。旧版で **既定で RightKit メニューを使う** をオンにしていた場合、更新後もその設定が引き継がれます。
 
@@ -245,3 +275,27 @@ RightKit メニューのバックアップには引き継ぎ設定と場所ご�
 - **通知領域に最小化** をオンにすると、画面を最小化しても閉じても通知領域に常駐します。アイコンをクリックするか `RightKit.exe` を再実行すると、メイン画面が開きます。アイコンを右クリックすると終了できます。独自のメニューが有効な場合は、一時的にメニューを切り替えることもできます。
 
 移動や削除の前に、**サインイン時に起動** をオフにします。従来のメニューに追加した RightKit のショートカットがあれば **設定** で削除し、変更を適用します。その後、RightKit を終了してください。復元のため、`%LOCALAPPDATA%\RightKit` と `SendTo` と同じ階層の `RightKit.SendTo.Backup` を残してください。「送る」で対応するショートカットを非表示にすると、ショートカットだけが移動します。
+
+## Tiếng Việt
+
+Bản xem trước này chưa được ký số. Nếu RightKit đang chạy, hãy xử lý các thay đổi chưa áp dụng, nhấp chuột phải vào biểu tượng RightKit trên khay hệ thống và chọn **Thoát RightKit**.
+
+- **Cài đặt lần đầu** Chạy `RightKit-Setup-win-x64.exe` cho tài khoản hiện tại. Giữ thư mục mặc định `%LOCALAPPDATA%\Programs\RightKit` hoặc chọn thư mục mới hay thư mục trống trên ổ đĩa cố định của máy, chẳng hạn như `C:\APP\RightKit`. Tài khoản của bạn cần có quyền ghi vào thư mục đó.
+- **Cập nhật** Chạy trình cài đặt mới mà không cần gỡ bản cũ. Trình cài đặt tự động nhận diện và sử dụng thư mục đã đăng ký cho tài khoản của bạn. Bạn không thể đổi thư mục khi cập nhật. Các cài đặt đã lưu, bố cục menu, lịch sử và tùy chọn **Khởi động khi đăng nhập** đều được giữ nguyên.
+- **Bản di động** Giải nén toàn bộ tệp ZIP vào một thư mục cố định rồi chạy `RightKit.exe`. Hai phiên bản dùng chung dữ liệu trong `%LOCALAPPDATA%\RightKit`. Nếu bản di động đã được thiết lập để khởi động khi đăng nhập, trình cài đặt sẽ giữ nguyên đường dẫn đó.
+
+Để cài đặt ở chế độ im lặng, chạy `RightKit-Setup-win-x64.exe /S /D=C:\APP\RightKit`. Đặt `/D=` ở cuối lệnh. Tham số này chỉ có hiệu lực khi cài đặt lần đầu.
+
+Bạn có thể chọn Tiếng Việt trong **Cài đặt → Ngôn ngữ hiển thị**. Trước khi gỡ cài đặt, hãy xóa lối tắt RightKit khỏi menu chuột phải trong phần **Cài đặt** nếu đã thêm, áp dụng thay đổi và thoát RightKit. Việc gỡ cài đặt vẫn giữ lại các chỉnh sửa menu và dữ liệu người dùng.
+
+## 한국어
+
+이 미리 보기 버전은 디지털 서명이 없습니다. RightKit이 실행 중이면 적용하지 않은 변경 사항을 확인한 후 작업 표시줄 알림 영역에서 RightKit 아이콘을 마우스 오른쪽 단추로 클릭하고 **RightKit 종료**를 선택하세요.
+
+- **처음 설치할 때** 현재 사용자 계정으로 `RightKit-Setup-win-x64.exe`를 실행하세요. 기본 폴더인 `%LOCALAPPDATA%\Programs\RightKit`을 그대로 사용하거나 로컬 고정 드라이브에서 쓰기 권한이 있는 새 폴더 또는 빈 폴더를 지정하세요. 예를 들어 `C:\APP\RightKit`을 사용할 수 있습니다.
+- **업데이트할 때** 이전 버전을 제거할 필요 없이 새 설치 프로그램을 실행하세요. 현재 계정에 등록된 설치 폴더를 자동으로 찾아 같은 위치에 업데이트합니다. 업데이트 중에는 설치 폴더를 바꿀 수 없습니다. 저장한 설정, 메뉴 레이아웃, 기록과 **로그인할 때 시작** 설정이 유지됩니다.
+- **포터블 버전** ZIP 파일 전체를 고정된 폴더에 풀고 `RightKit.exe`를 실행하세요. 두 버전은 `%LOCALAPPDATA%\RightKit`의 사용자 데이터를 공유합니다. 로그인할 때 포터블 버전이 실행되도록 설정했다면 설치 후에도 해당 경로가 유지됩니다.
+
+자동 설치에는 `RightKit-Setup-win-x64.exe /S /D=C:\APP\RightKit`을 사용하세요. `/D=`는 명령의 맨 끝에 지정하며 처음 설치할 때만 적용됩니다.
+
+**설정 → 표시 언어**에서 한국어를 선택할 수 있습니다. 오른쪽 클릭 메뉴에 RightKit 바로 가기를 추가했다면 제거하기 전에 **설정**에서 바로 가기를 삭제하고 변경 사항을 적용한 후 RightKit을 종료하세요. 프로그램을 제거해도 메뉴 변경 사항과 사용자 데이터는 유지됩니다.
