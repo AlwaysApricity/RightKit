@@ -55,7 +55,7 @@ public sealed partial class MainWindow : Window
         if (prefs.MenuEnabled && prefs.Provider == MenuProvider.Layout && prefs.DefaultDirect)
             navigation.Open(Scene.Folder, Surface.RightKit);
         InitializeComponent();
-        if (!classicPopups.Configure(editor.Applied.ClassicPopups)) Alert(T("LiveError"), true);
+        if (!classicPopups.Configure(editor.Applied)) Alert(T("LiveError"), true);
         Root.Language = lang.Culture.Name;
         Workspace.CornerRadius = new(PanelCorners.TopLeft, 0, 0, 0);
         ExtendsContentIntoTitleBar = true;
@@ -232,7 +232,7 @@ public sealed partial class MainWindow : Window
         InvalidateMenuViews();
         Notice.IsOpen = false;
         if (!editor.Dirty) Attempt(editor.Reload);
-        classicPopups.Configure(editor.Applied.ClassicPopups, refresh: true);
+        classicPopups.Configure(editor.Applied, refresh: true);
         Navigate(screen);
         Detect();
     }

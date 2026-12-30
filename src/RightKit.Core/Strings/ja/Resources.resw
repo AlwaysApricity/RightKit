@@ -112,6 +112,14 @@
   <data name="LiveMatched" xml:space="preserve"><value>前回の確認で一致する標準メニューが見つかりました</value></data>
   <data name="LiveSkipped" xml:space="preserve"><value>安全に変更できなかったため、元のメニューを維持しました。</value></data>
   <data name="LiveStateHint" xml:space="preserve"><value>コマンドを使用できるかどうかは元のアプリが判断します。プログラムや引数は変更できません。</value></data>
+  <data name="OrderNative" xml:space="preserve"><value>標準メニューの並べ替え</value></data>
+  <data name="OrderReset" xml:space="preserve"><value>元の順序に戻す</value></data>
+  <data name="OrderNativeHint" xml:space="preserve"><value>別の項目の上半分または下半分にドロップすると、その前または後ろに移動します。クラシックメニューの並べ替えは RightKit の実行中のみ有効です。移動した項目のアイコンが表示されないことがあります。</value></data>
+  <data name="OrderUnsupported" xml:space="preserve"><value>ここには移動できません。名前が重複しないアプリのコマンドを選ぶか、両方の項目が標準メニューにあることを確認してください。</value></data>
+  <data name="OrderAmbiguous" xml:space="preserve"><value>同名のコマンドや識別できないコマンドは安全に並べ替えられません。エクスプローラーと同期してから再試行してください。</value></data>
+  <data name="OrderInactive" xml:space="preserve"><value>このメニューに一致する項目がないため、ルールはまだ適用されていません。</value></data>
+  <data name="OrderTarget" xml:space="preserve"><value>基準にするコマンド</value></data>
+  <data name="OrderNoTarget" xml:space="preserve"><value>基準にできるコマンドがありません。エクスプローラーと同期してください。</value></data>
   <data name="CoodeskerGuide" xml:space="preserve"><value>Shift を押しながらデスクトップの何もない場所を右クリックします。Coodesker → 設定センター → 詳細設定で「デスクトップの右クリックメニューに Coodesker を表示」を切り替えます。Shift を離して再度右クリックし、結果を確認してください。</value></data>
   <data name="CoodeskerGuideButton" xml:space="preserve"><value>手順を表示</value></data>
   <data name="CoodeskerVisibility" xml:space="preserve"><value>デスクトップの右クリックメニューに Coodesker を表示</value></data>

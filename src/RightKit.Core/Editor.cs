@@ -63,6 +63,7 @@ public sealed record Layout
     public List<NativeRule> NativeRules { get; init; } = [];
     public List<NativeOrder> NativeOrder { get; init; } = [];
     public List<ClassicPopupRule> ClassicPopups { get; init; } = [];
+    public List<ClassicOrder> ClassicOrders { get; init; } = [];
     public string Launcher { get; init; } = "";
 
     public static Layout Parse(string json)
@@ -70,7 +71,7 @@ public sealed record Layout
         if (string.IsNullOrEmpty(json)) return new();
         var layout = ReadSavedLayout(json);
         if (layout is not { Version: 1, Style: not null, Items: not null, NativeRules: not null, NativeOrder: not null } ||
-            !ClassicPopupRule.ValidSet(layout.ClassicPopups) ||
+            !ClassicPopupRule.ValidSet(layout.ClassicPopups) || !ClassicOrder.ValidSet(layout.ClassicOrders) ||
             layout.Items.Any(row => row == null || row.Kind is EntryKind.Native or EntryKind.External ||
                 row.Id == Coodesker.EntryId || !ClassicMenus.ValidStateBinding(row)))
             throw new InvalidDataException("Layout");
@@ -262,7 +263,10 @@ public sealed class Editor
         }
         var changes = new Dictionary<string, EditPair>(Current.Changes, StringComparer.OrdinalIgnoreCase);
         MergeUpdate(changes, before, after);
-        Stage(Current with { Changes = changes }, new(action, before.Name, before.Scene));
+        var layout = Current.Layout;
+        if (before.Name != after.Name && layout.ClassicOrders.Count > 0)
+            layout = layout with { ClassicOrders = layout.ClassicOrders.Select(r => r.Renamed(before.Id, after.Name)).ToList() };
+        Stage(Current with { Changes = changes, Layout = layout }, new(action, before.Name, before.Scene));
     }
 
     private static void MergeUpdate(Dictionary<string, EditPair> changes, MenuEntry before, MenuEntry after)
@@ -322,9 +326,55 @@ public sealed class Editor
         if (!rule.Original) rules.Add(rule);
         rules.Sort((a, b) => string.CompareOrdinal(a.Provider, b.Provider));
         var layout = Current.Layout with { ClassicPopups = rules };
+        if (layout.ClassicOrders.Any(o => o.AnchorId == entry.Id))
+        {
+            // A group replaces the provider at the root. Remember the Shell
+            // caption, even when a later reset comes from the inventory.
+            var replacement = rule.Group != "" ? rule.Group : rule.Name;
+            ClassicOrder UpdateAnchor(ClassicOrder order)
+            {
+                if (order.AnchorId != entry.Id) return order;
+                var original = order.OriginalAnchor != "" ? order.OriginalAnchor :
+                    rule.Matches(order.Anchor) ? order.Anchor : entry.Name;
+                if (!rule.Matches(original)) return order;
+                var revised = order.Renamed(entry.Id, replacement != "" ? replacement : original);
+                return revised with { OriginalAnchor = revised.Anchor == original ? "" : original };
+            }
+            layout = layout with { ClassicOrders = layout.ClassicOrders.Select(UpdateAnchor).ToList() };
+        }
         Push(Current with { Layout = layout }, new(rule.Original ? "LiveReset" : "LiveEdit",
             string.Join(" › ", new[] { rule.Group, rule.Name.Length > 0 ? rule.Name : entry.Name }
                 .Where(s => s.Length > 0)), entry.Scene));
+    }
+
+    public void OrderClassic(MenuEntry item, string title, MenuEntry anchor, string anchorTitle, bool after)
+    {
+        var order = new ClassicOrder(item.Scene, item.Extension, item.Id, title, anchor.Id, anchorTitle, after);
+        if (order.AnchorSubmenu && anchor.Name != anchorTitle && new ClassicPopupRule(anchor.Id).Matches(anchor.Name))
+            order = order with { OriginalAnchor = anchor.Name };
+        if (!ClassicOrder.Supports(item) || anchor.Hidden ||
+            !(order.AnchorSubmenu ? ClassicPopupRule.Supports(anchor) : ClassicOrder.Supports(anchor)) ||
+            !order.InScope(anchor.Scene, anchor.Extension) || !order.Valid)
+            throw new ArgumentException(nameof(order));
+        var existing = Current.Layout.ClassicOrders;
+        if (existing.LastOrDefault() == order) return;
+        // A reverse drag between the same two commands supersedes the
+        // previous relationship. Keep every unrelated scene intact.
+        var same = StringComparer.OrdinalIgnoreCase;
+        var next = existing.Where(r => !r.InScope(order.Scene, order.Extension) ||
+            !(same.Equals(r.SourceId, item.Id) || same.Equals(r.SourceId, anchor.Id) && same.Equals(r.AnchorId, item.Id))).ToList();
+        next.Add(order);
+        if (!ClassicOrder.ValidSet(next)) throw new ArgumentException(nameof(order));
+        Push(Current with { Layout = Current.Layout with { ClassicOrders = next } },
+            new("OrderNative", after ? $"{anchorTitle} → {title}" : $"{title} → {anchorTitle}", item.Scene));
+    }
+
+    public void ResetClassicOrder(ClassicOrder order)
+    {
+        var next = Current.Layout.ClassicOrders.Where(r => r != order).ToList();
+        if (next.Count == Current.Layout.ClassicOrders.Count) return;
+        Push(Current with { Layout = Current.Layout with { ClassicOrders = next } },
+            new("OrderReset", order.Source, order.Scene));
     }
 
     public void ImportPortable(PortableLayout backup)

@@ -17,6 +17,9 @@ internal sealed class ClassicPopupSession : IDisposable
     private readonly StringBuilder buffer = new(512);
     private readonly Dictionary<string, bool> matched = [];
     private ClassicPopupRule[] rules = [];
+    private ClassicOrder[] orders = [];
+    private CancellationTokenSource? ordering;
+    private nint orderingWindow;
     private nint active;
     private readonly List<ClassicPopupRule> activeRules = [];
     private readonly List<IDisposable> changes = [];
@@ -140,16 +143,20 @@ internal sealed class ClassicPopupSession : IDisposable
     internal string Status(string provider) => listener == 0 ? "LiveError" :
         matched.TryGetValue(provider, out var ok) ? ok ? "LiveMatched" : "LiveSkipped" : "LiveCheck";
 
-    internal bool Configure(IReadOnlyList<ClassicPopupRule> applied, bool refresh = false)
+    internal bool Configure(Layout layout, bool refresh = false)
     {
-        if (!refresh && rules.SequenceEqual(applied) && listener != 0) return true;
+        if (!refresh && rules.SequenceEqual(layout.ClassicPopups) &&
+            orders.SequenceEqual(layout.ClassicOrders) && listener != 0) return true;
         Dispose();
-        if (applied.Count == 0) return true;
-        if (!ClassicPopupRule.ValidSet(applied)) return false;
+        if (layout.ClassicPopups.Count == 0 && layout.ClassicOrders.Count == 0) return true;
+        if (!ClassicPopupRule.ValidSet(layout.ClassicPopups) || !ClassicOrder.ValidSet(layout.ClassicOrders)) return false;
         // Explorer can start a new process for each folder window. Verify its
         // image from a limited query handle before reading any menu captions.
         listener = SetWinEventHook(6, 7, 0, callback, 0, 0, 2 /* WINEVENT_SKIPOWNPROCESS */);
-        rules = [.. applied];
+        rules = [.. layout.ClassicPopups];
+        orders = [.. layout.ClassicOrders];
+        settle.Interval = TimeSpan.FromMilliseconds(rules.Length == 0 && orders.Length > 0 ? 12 : 40);
+        if (listener != 0 && orders.Length > 0) ExplorerTarget.PrepareOrderReader();
         return listener != 0;
     }
 
@@ -173,6 +180,7 @@ internal sealed class ClassicPopupSession : IDisposable
         {
             if (kind == 7)
             {
+                if (window == orderingWindow) ordering?.Cancel();
                 if (window == sampledWindow) sampledWindow = 0;
                 if (window == pending) { pending = 0; settle.Stop(); }
                 if (window == active) ReleaseMenu();
@@ -181,7 +189,7 @@ internal sealed class ClassicPopupSession : IDisposable
             if (kind != 6 || GetWindowThreadProcessId(window, out _) != thread ||
                 Class(window) != "#32768") return;
             if (active != 0 && !IsWindowVisible(active)) ReleaseMenu();
-            if (active != 0 || pending != 0) return;
+            if (active != 0 || pending != 0 || ordering is { IsCancellationRequested: false }) return;
             // Explorer may still be removing placeholder rows. Coalesce once
             // off the event callback, never wait on Explorer or poll a menu.
             pending = window;
@@ -210,7 +218,7 @@ internal sealed class ClassicPopupSession : IDisposable
             if (GetWindowThreadProcessId(root, out var owner) == 0 || owner != pid) return;
             var ownerClass = Class(root);
             if (ownerClass is not ("Progman" or "WorkerW" or "CabinetWClass" or "ExploreWClass")) return;
-            if (sample == null && ownerClass is ("CabinetWClass" or "ExploreWClass") &&
+            if (sample == null && orders.Length == 0 && ownerClass is ("CabinetWClass" or "ExploreWClass") &&
                 rules.All(r => r.Provider == Coodesker.EntryId)) return;
             using var process = OpenProcess(0x1000, false, pid);
             int size = buffer.Capacity;
@@ -226,9 +234,76 @@ internal sealed class ClassicPopupSession : IDisposable
                 TryArrange(window, menu, rule);
             }
             if (changes.Count > 0 && Menu(window) == menu) InvalidateRect(window, 0, false);
+            if (orders.Length > 0) OrderCommands(window, root, pid, menu, pendingTime);
         }
         catch (Exception) { /* The user may have dismissed the popup. */ }
         finally { updating = false; }
+    }
+
+    // Only an already visible classic popup with both captions warrants an
+    // async selection check. Never launch a preview host or load a provider
+    // on this path. A late answer must not change a newly opened menu.
+    private async void OrderCommands(nint window, nint root, uint pid, nint menu, uint opened)
+    {
+        using var pendingOrder = new CancellationTokenSource();
+        try
+        {
+            string Caption(int index)
+            {
+                buffer.Clear();
+                int length = GetMenuStringW(menu, index, buffer, buffer.Capacity, 0x400);
+                return length > 0 && length < buffer.Capacity - 1 ? buffer.ToString() : "";
+            }
+            int count = GetMenuItemCount(menu);
+            if (count is < 2 or > 128) return;
+            var labels = new string[count];
+            for (int i = 0; i < count; i++) labels[i] = ClassicPopupRule.Normalize(Caption(i));
+            if (!orders.Any(o => o.Locate(labels, out _, out _))) return;
+            orderingWindow = window;
+            ordering = pendingOrder;
+            var selected = await ExplorerTarget.SelectedScopeAsync(root, pid, pendingOrder.Token);
+            if (selected is not { } scope || pendingOrder.IsCancellationRequested ||
+                ordering != pendingOrder || listener == 0 || unchecked(GetTickCount() - opened) > 200 ||
+                !IsWindowVisible(window) || Menu(window) != menu ||
+                GetWindowThreadProcessId(window, out var current) == 0 || current != pid) return;
+
+            bool changed = false;
+            NativeNode[]? rows = null;
+            foreach (var rule in ClassicOrder.ForSelection(orders, scope.Scene, scope.Extension))
+            {
+                // Cross-process selection reads can outlive a menu update.
+                // Recheck the actual menu and refresh after each move only
+                // if another rule needs to run.
+                if (unchecked(GetTickCount() - opened) > 200 || Menu(window) != menu) break;
+                if (rows == null)
+                {
+                    rows = ReadPopup(window, menu);
+                    if (rows == null || rows.Length != GetMenuItemCount(menu)) break;
+                    labels = rows.Select(n => n.Name).ToArray();
+                }
+                if (!rule.Locate(labels, out int from, out int anchor, out int to)) continue;
+                matched[rule.Key] = false;
+                if (rows[from].Submenu || !rows[from].Enabled ||
+                    rows[anchor].Submenu != rule.AnchorSubmenu || !rows[anchor].Enabled) continue;
+                if (from == to) { matched[rule.Key] = true; continue; }
+                string caption = Caption(from), target = Caption(anchor);
+                if (ClassicPopupRule.Normalize(caption) != labels[from] ||
+                    ClassicPopupRule.Normalize(target) != labels[anchor]) break;
+                var edit = NativePopupEditor.MoveCommand(menu, from, anchor, caption, target, rule.After, rule.AnchorSubmenu);
+                if (edit == null) continue;
+                changes.Add(edit);
+                active = window;
+                matched[rule.Key] = true;
+                changed = true;
+                rows = null;
+            }
+            if (changed && Menu(window) == menu) InvalidateRect(window, 0, false);
+        }
+        catch (Exception) { /* Explorer closed the menu or changed its selection. */ }
+        finally
+        {
+            if (ordering == pendingOrder) { ordering = null; orderingWindow = 0; }
+        }
     }
 
     private void TryArrange(nint window, nint menu, ClassicPopupRule rule)
@@ -281,12 +356,14 @@ internal sealed class ClassicPopupSession : IDisposable
     public void Dispose()
     {
         capture?.Cancel();
+        ordering?.Cancel();
         pending = 0;
         settle.Stop();
         if (listener != 0) UnhookWinEvent(listener);
         listener = 0;
         ReleaseMenu();
         rules = [];
+        orders = [];
         matched.Clear();
     }
 

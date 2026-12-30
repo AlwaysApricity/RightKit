@@ -40,6 +40,7 @@ internal static class Program
             Run(nameof(FileMenuTests), FileMenuTests.Run);
             Run(nameof(NativePopupEditorTests), NativePopupEditorTests.Run);
             Run(nameof(ClassicPopupRuleTests), ClassicPopupRuleTests.Run);
+            Run(nameof(ClassicOrderTests), ClassicOrderTests.Run);
             Run(nameof(NativeLayoutTests), NativeLayoutTests.Run);
             if (args.Length != 0)
             {

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using RightKit.Core;
@@ -6,46 +7,90 @@ namespace RightKit;
 
 internal sealed partial record ExplorerTarget
 {
-    private static int readingSelection;
+    private sealed record SelectionSnapshot(string[] Paths, Scene Scene, string Extension);
 
-    // Only for an explicitly requested menu snapshot. Never block the popup
-    // event or accumulate workers if Explorer stops responding to COM calls.
-    internal static async Task<string[]?> SelectedPathsAsync(nint explorerRoot, uint pid, int maxItems, CancellationToken cancel)
+    // The on-demand editor sample must never hold up a live popup rule.
+    // Give each one reusable STA, with at most one pending request. Never
+    // cache a selection by HWND: a new popup can refer to a different file.
+    private static readonly Lazy<BlockingCollection<Action>> samples = new(StartReader);
+    private static readonly Lazy<BlockingCollection<Action>> rules = new(StartReader);
+
+    // Prepare COM on the background STA once, when the first position rule
+    // becomes active. Do not enumerate windows or cache a user's selection.
+    internal static void PrepareOrderReader()
+    {
+        if (rules.IsValueCreated) return;
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                rules.Value.TryAdd(() =>
+                {
+                    try { Release(new ShellWindows()); }
+                    catch (Exception ex) when (ex is not OutOfMemoryException) { /* Explorer may still be starting. */ }
+                });
+            }
+            catch (ThreadStateException) { /* A request can still time out safely. */ }
+        });
+    }
+
+    private static BlockingCollection<Action> StartReader()
+    {
+        var work = new BlockingCollection<Action>(1);
+        var worker = new Thread(() =>
+        {
+            foreach (var read in work.GetConsumingEnumerable()) read();
+        }) { IsBackground = true, Name = "RightKit Explorer selection" };
+        worker.SetApartmentState(ApartmentState.STA);
+        worker.Start();
+        return work;
+    }
+
+    internal static async Task<(Scene Scene, string Extension)?> SelectedScopeAsync(
+        nint explorerRoot, uint pid, CancellationToken cancel)
+    {
+        var selection = await QueryAsync(rules, explorerRoot, pid, MaxItems, 120, cancel).ConfigureAwait(false);
+        return selection == null ? null : (selection.Scene, selection.Extension);
+    }
+
+    internal static async Task<string[]?> SelectedPathsAsync(
+        nint explorerRoot, uint pid, int maxItems, CancellationToken cancel) =>
+        (await QueryAsync(samples, explorerRoot, pid, maxItems, 500, cancel).ConfigureAwait(false))?.Paths;
+
+    private static async Task<SelectionSnapshot?> QueryAsync(Lazy<BlockingCollection<Action>> reader,
+        nint explorerRoot, uint pid, int maxItems, int timeoutMs, CancellationToken cancel)
     {
         if (explorerRoot == 0 || pid == 0 || pid == Environment.ProcessId || cancel.IsCancellationRequested ||
-            maxItems is < 1 or > MaxItems || Interlocked.CompareExchange(ref readingSelection, 1, 0) != 0) return null;
+            maxItems is < 1 or > MaxItems) return null;
 
-        var result = new TaskCompletionSource<string[]?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var result = new TaskCompletionSource<SelectionSnapshot?>(TaskCreationOptions.RunContinuationsAsynchronously);
         long start = Stopwatch.GetTimestamp();
+        var budget = TimeSpan.FromMilliseconds(timeoutMs);
+        bool TimedOut() => cancel.IsCancellationRequested || Stopwatch.GetElapsedTime(start) >= budget;
+        void Read()
+        {
+            SelectionSnapshot? snapshot = null;
+            try { if (!TimedOut()) snapshot = ReadSelection(explorerRoot, pid, maxItems, TimedOut); }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { /* The tab may have closed. */ }
+            result.TrySetResult(TimedOut() ? null : snapshot);
+        }
         try
         {
-            var worker = new Thread(() =>
-            {
-                string[]? paths = null;
-                try { paths = ReadSelection(explorerRoot, pid, maxItems, start, cancel); }
-                catch (Exception ex) when (ex is not OutOfMemoryException) { /* The tab may have closed. */ }
-                finally
-                {
-                    Volatile.Write(ref readingSelection, 0);
-                    result.TrySetResult(cancel.IsCancellationRequested || Expired(start) ? null : paths);
-                }
-            }) { IsBackground = true };
-            worker.SetApartmentState(ApartmentState.STA);
-            worker.Start();
+            // Keep even first-use STA startup off the WinEvent/UI thread.
+            if (!reader.IsValueCreated) await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
+            if (TimedOut() || !reader.Value.TryAdd(Read)) return null;
+            var remaining = budget - Stopwatch.GetElapsedTime(start);
+            if (remaining <= TimeSpan.Zero) return null;
+            var selection = await result.Task.WaitAsync(remaining, cancel).ConfigureAwait(false);
+            return TimedOut() ? null : selection;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            Volatile.Write(ref readingSelection, 0);
-            return null;
-        }
-        try { return await result.Task.WaitAsync(TimeSpan.FromMilliseconds(500), cancel).ConfigureAwait(false); }
-        catch (Exception ex) when (ex is TimeoutException or OperationCanceledException) { return null; }
+        catch (Exception ex) when (ex is TimeoutException or OperationCanceledException or ThreadStateException) { return null; }
     }
 
     [DllImport("user32.dll", ExactSpelling = true)]
     private static extern nint GetForegroundWindow();
 
-    private static string[]? ReadSelection(nint root, uint pid, int maxItems, long start, CancellationToken cancel)
+    private static SelectionSnapshot? ReadSelection(nint root, uint pid, int maxItems, Func<bool> timedOut)
     {
         var rootClass = ClassName(root);
         bool desktop = rootClass is "Progman" or "WorkerW";
@@ -53,7 +98,7 @@ internal sealed partial record ExplorerTarget
 
         bool Current(nint hwnd)
         {
-            if (cancel.IsCancellationRequested || Expired(start) || !IsWindowVisible(hwnd) ||
+            if (timedOut() || !IsWindowVisible(hwnd) ||
                 GetWindowThreadProcessId(hwnd, out var owner) == 0 || owner != pid) return false;
             var parent = GetAncestor(hwnd, 2);
             // Explorer can put the icon view in WorkerW and own the menu
@@ -112,7 +157,7 @@ internal sealed partial record ExplorerTarget
                     paths = new string[length];
                     for (int j = 0; j < length; j++)
                     {
-                        if (cancel.IsCancellationRequested || Expired(start)) return null;
+                        if (timedOut()) return null;
                         var item = items.ItemAt(j);
                         try { paths[j] = item.GetDisplayName(FileSystemPath); }
                         finally { Release(item); }
@@ -122,23 +167,30 @@ internal sealed partial record ExplorerTarget
                 catch (COMException) when (selectedView == 0) { /* A different tab may have closed. */ }
                 finally { Release(items); Release(view); Release(browser); Release(dispatch); }
             }
-            if (paths == null || !Current(selectedView) || !ValidSelection(paths)) return null;
-            return Current(root) && Current(selectedView) && Foreground() ? paths : null;
+            if (paths == null || !Current(selectedView)) return null;
+            var snapshot = ValidateSelection(paths);
+            return Current(root) && Current(selectedView) && Foreground() ? snapshot : null;
         }
         finally { Release(windows); }
     }
 
-    private static bool ValidSelection(string[] paths)
+    private static SelectionSnapshot? ValidateSelection(string[] paths)
     {
         // Like GetUIObjectOf, the preview requires a single physical parent.
         // Reuse the locator's checks for devices, duplicate names, offline
         // placeholders and reparse points before opening any Shell session.
-        if (paths.Length is < 1 or > MaxItems || !IsLocal(paths[0])) return false;
+        if (paths.Length is < 1 or > MaxItems || !IsLocal(paths[0])) return null;
         if (paths.Length > 1)
         {
             var directory = Path.GetDirectoryName(paths[0]);
-            if (directory == null || paths.Any(p => Path.GetDirectoryName(p) != directory)) return false;
+            if (directory == null || paths.Any(p => Path.GetDirectoryName(p) != directory)) return null;
         }
-        return MenuTarget.FromPaths(paths, new Layout()) != null;
+        var target = MenuTarget.FromPaths(paths, new Layout());
+        if (target == null) return null;
+        // Use the locator's existing metadata pass. The menu concerns the
+        // selected object, never the editor's extension or background pages.
+        if (target.Scenes.Contains(Scene.File)) return new(paths, Scene.File, target.ShellExtension);
+        if (target.Scenes.Contains(Scene.Folder)) return new(paths, Scene.Folder, "");
+        return target.Scenes is [Scene.Drive or Scene.Multi or Scene.Mixed] ? new(paths, target.Scenes[0], "") : null;
     }
 }

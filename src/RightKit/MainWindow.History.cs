@@ -60,6 +60,14 @@ public sealed partial class MainWindow
             foreach (var rule in draft.Layout.ClassicPopups.Except(editor.Applied.ClassicPopups))
                 summary.Children.Add(Text(PopupDescription(rule), 14, true, Teal, true));
         }
+        if (!draft.Layout.ClassicOrders.SequenceEqual(editor.Applied.ClassicOrders))
+        {
+            summary.Children.Add(HistoryNote(T("OrderNativeHint"), false));
+            foreach (var order in draft.Layout.ClassicOrders.Except(editor.Applied.ClassicOrders))
+                summary.Children.Add(Text(OrderDescription(order), 14, true, Teal, true));
+            foreach (var old in editor.Applied.ClassicOrders.Where(r => !draft.Layout.ClassicOrders.Any(n => n.Key == r.Key)))
+                summary.Children.Add(Text(T("OrderReset") + " · " + old.Source, 14, true, Teal, true));
+        }
         if (draft.Layout.Style != editor.Applied.Style)
         {
             var style = draft.Layout.Style;
@@ -388,7 +396,7 @@ public sealed partial class MainWindow
             // Even a partial multi-batch undo must refresh the live layout and history.
             InvalidateMenuViews();
             editor.Reload();
-            bool active = classicPopups.Configure(editor.Applied.ClassicPopups);
+            bool active = classicPopups.Configure(editor.Applied);
             historySelection = lastAttempt;
             ResetSelection();
             Navigate("History");

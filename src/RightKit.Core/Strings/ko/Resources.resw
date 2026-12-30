@@ -112,6 +112,14 @@
   <data name="LiveMatched" xml:space="preserve"><value>지난번에 조건에 맞는 기본 메뉴를 찾았습니다</value></data>
   <data name="LiveSkipped" xml:space="preserve"><value>안전하게 조정할 수 없어 원래 메뉴를 유지했습니다.</value></data>
   <data name="LiveStateHint" xml:space="preserve"><value>사용할 수 있는 명령은 원래 앱에서 결정합니다. 프로그램과 인수는 변경할 수 없습니다.</value></data>
+  <data name="OrderNative" xml:space="preserve"><value>기본 메뉴 순서 변경</value></data>
+  <data name="OrderReset" xml:space="preserve"><value>원래 순서로 복원</value></data>
+  <data name="OrderNativeHint" xml:space="preserve"><value>다른 항목의 위쪽 또는 아래쪽 절반에 놓으면 해당 항목 앞이나 뒤로 이동합니다. 클래식 메뉴 순서는 RightKit 실행 중에만 적용됩니다. 이동한 명령의 아이콘이 표시되지 않을 수 있습니다.</value></data>
+  <data name="OrderUnsupported" xml:space="preserve"><value>여기로 이동할 수 없습니다. 이름이 중복되지 않는 앱 명령을 선택하거나 두 항목이 모두 기본 메뉴에 있는지 확인하세요.</value></data>
+  <data name="OrderAmbiguous" xml:space="preserve"><value>이름이 같거나 식별할 수 없는 명령은 순서를 안전하게 변경할 수 없습니다. 탐색기에서 동기화한 후 다시 시도하세요.</value></data>
+  <data name="OrderInactive" xml:space="preserve"><value>현재 메뉴에 일치하는 항목이 없어 규칙이 아직 적용되지 않았습니다.</value></data>
+  <data name="OrderTarget" xml:space="preserve"><value>기준 명령</value></data>
+  <data name="OrderNoTarget" xml:space="preserve"><value>기준으로 사용할 수 있는 명령이 없습니다. 탐색기에서 동기화하세요.</value></data>
   <data name="CoodeskerGuide" xml:space="preserve"><value>Shift 키를 누른 채 바탕 화면의 빈 곳을 마우스 오른쪽 버튼으로 클릭하세요. Coodesker → 설정 센터 → 고급 설정에서 ‘바탕 화면 오른쪽 클릭 메뉴에 Coodesker 표시’를 켜거나 끄세요. Shift 키를 놓고 다시 오른쪽 버튼을 클릭해 확인하세요.</value></data>
   <data name="CoodeskerGuideButton" xml:space="preserve"><value>방법 보기</value></data>
   <data name="CoodeskerVisibility" xml:space="preserve"><value>바탕 화면 오른쪽 클릭 메뉴에 Coodesker 표시</value></data>

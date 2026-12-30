@@ -112,6 +112,14 @@
   <data name="LiveMatched" xml:space="preserve"><value>The last check found a matching native menu</value></data>
   <data name="LiveSkipped" xml:space="preserve"><value>RightKit couldn’t safely apply the rule, so the menu is unchanged.</value></data>
   <data name="LiveStateHint" xml:space="preserve"><value>The original app determines which commands are available. You can’t change the program or its arguments.</value></data>
+  <data name="OrderNative" xml:space="preserve"><value>Reorder native menu</value></data>
+  <data name="OrderReset" xml:space="preserve"><value>Restore original order</value></data>
+  <data name="OrderNativeHint" xml:space="preserve"><value>Drop on the top or bottom half of an item to move a command before or after it. The classic menu order applies only while RightKit is running. Moved commands may appear without icons.</value></data>
+  <data name="OrderUnsupported" xml:space="preserve"><value>Can’t move here. Choose an app command with a unique name or check that both items appear in the native menu.</value></data>
+  <data name="OrderAmbiguous" xml:space="preserve"><value>Commands with duplicate or unrecognized names can’t be reordered safely. Sync from Explorer and try again.</value></data>
+  <data name="OrderInactive" xml:space="preserve"><value>No match in this menu. The rule hasn’t taken effect yet.</value></data>
+  <data name="OrderTarget" xml:space="preserve"><value>Reference command</value></data>
+  <data name="OrderNoTarget" xml:space="preserve"><value>No reference commands available. Sync from Explorer.</value></data>
   <data name="CoodeskerGuide" xml:space="preserve"><value>Hold Shift and right-click an empty area of the desktop. Go to Coodesker → Settings Center → Advanced Settings and toggle “Show Coodesker in the desktop context menu”. Release Shift and right-click again to check.</value></data>
   <data name="CoodeskerGuideButton" xml:space="preserve"><value>View steps</value></data>
   <data name="CoodeskerVisibility" xml:space="preserve"><value>Show Coodesker in the desktop context menu</value></data>

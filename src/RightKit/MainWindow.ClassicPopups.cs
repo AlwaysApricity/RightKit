@@ -27,7 +27,8 @@ public sealed partial class MainWindow
         return rule.Group.Length == 0 ? name : $"{rule.Group}  ›  {name}";
     }
 
-    private string PopupName(MenuEntry item) => item.Id == ClassicPopupRule.WpsCloud ? T("WpsCloud") : item.Name;
+    private string PopupName(MenuEntry item) => item.Id == ClassicPopupRule.WpsCloud
+        ? selectionMenu?.Nodes.GetValueOrDefault(item.Id)?.Name ?? T("WpsCloud") : item.Name;
 
     private string PopupPosition(ClassicPopupRule rule) => rule.Anchor switch
     {
@@ -51,7 +52,7 @@ public sealed partial class MainWindow
 
     private string AnchorName(MenuEntry entry) => selectionMenu?.Nodes.GetValueOrDefault(entry.Id)?.Name ?? entry.Name;
 
-    private bool PopupAnchor(MenuEntry entry) => entry.Surface == Surface.Classic &&
+    private bool PopupAnchor(MenuEntry entry) => (entry.Surface == Surface.Classic || NativeOrderSource(entry)) &&
         entry.ParentId.Length == 0 && !entry.Hidden &&
         (entry.Kind is EntryKind.Static or EntryKind.Custom or EntryKind.Group || VSCodeMenu.IsCommand(entry) ||
             selectionMenu?.Nodes.ContainsKey(entry.Id) == true) &&
@@ -99,7 +100,7 @@ public sealed partial class MainWindow
     {
         selected = item.Id;
         opened = null;
-        CommitEdit(() => editor.ArrangePopup(item, rule));
+        CommitEdit(() => editor.ArrangePopup(item with { Name = PopupName(item) }, rule));
     }
 
     private async void EditPopup(MenuEntry item, ClassicPopupRule? proposed = null, bool groupFocus = false)

@@ -127,7 +127,11 @@ public sealed partial class MainWindow
                 Array.Copy(found, 0, found, 1, index);
                 found[0] = external;
             }
-            if (target.Surface == Surface.Classic) ArrangePreview(found);
+            if (target.Surface == Surface.Classic)
+            {
+                ArrangePreview(found);
+                PreviewOrders(found);
+            }
             rows = found;
             DrawMenu();
         }
@@ -409,7 +413,7 @@ public sealed partial class MainWindow
             bool focused = row.Id == selected;
             bool hidden = row.Hidden || hiddenGroups.Contains(row.ParentId);
             bool live = ClassicPopupRule.Supports(row) && !hidden;
-            bool draggable = live || row.IsCustom || !row.Hidden && row.Kind == EntryKind.Static &&
+            bool draggable = live || NativeOrderSource(row) || row.IsCustom || !row.Hidden && row.Kind == EntryKind.Static &&
                 editor.Imported(row, Surface.Classic) == null && ClassicMenus.TryCopyCommand(row, out _);
             var content = new Grid { ColumnSpacing = ShadowMenu ? skin.ColumnSpacing : 12 };
             if (icons) content.ColumnDefinitions.Add(new() { Width = new(ShadowMenu ? skin.IconColumnWidth : 20) });
@@ -518,7 +522,7 @@ public sealed partial class MainWindow
                 BindSource(button, row);
                 if (!hiddenGroups.Contains(row.ParentId)) BindDrop(button, row);
             }
-            else if (PopupAnchor(row)) BindDrop(button, row, true);
+            else if (PopupAnchor(row) || selectionMenu != null) BindDrop(button, row, true);
             panel.Children.Add(button);
         }
         if (parent is { Hidden: false }) BindDrop(panel, parent);
@@ -629,13 +633,15 @@ public sealed partial class MainWindow
 
             // Rows are registered before their containing group panel. The
             // first visible hit is the most specific valid drop position.
-            bool inside = false, below = false;
+            bool inside = false, below = false, nativeOrder = false;
+            bool orderable = NativeOrderSource(item);
+            string? rejected = null;
             foreach (var target in dropTargets)
             {
                 var element = target.Element;
                 if (live ? element != liveGroupDrop && (target.Row == null || !PopupAnchor(target.Row))
-                    : target.LiveOnly || element == liveGroupDrop ||
-                        target.Row is { } candidate && ClassicPopupRule.Supports(candidate)) continue;
+                    : element == liveGroupDrop || !orderable && (target.LiveOnly ||
+                        target.Row is { } candidate && ClassicPopupRule.Supports(candidate))) continue;
                 if (!element.IsLoaded || !element.IsHitTestVisible) continue;
                 var point = e.GetCurrentPoint(element).Position;
                 if (point.X < 0 || point.Y < 0 || point.X >= element.ActualWidth || point.Y >= element.ActualHeight) continue;
@@ -646,6 +652,18 @@ public sealed partial class MainWindow
                     if (y < 0 || y >= viewport.ActualHeight) continue;
                 }
                 var row = target.Row;
+                if (row != null && row.Id != item.Id && !live && !item.IsCustom &&
+                    (orderable && !row.IsCustom || item.Kind == EntryKind.Packaged || row.Kind == EntryKind.Packaged))
+                {
+                    if (!orderable || !NativeOrderTarget(row)) rejected = "OrderUnsupported";
+                    else if (!UniqueTitle(item) || !UniqueTitle(row)) rejected = "OrderAmbiguous";
+                    if (rejected != null)
+                    {
+                        if (dragHint != null) dragHint.Text = T(rejected);
+                        break;
+                    }
+                    nativeOrder = true;
+                }
                 if (live && element == liveGroupDrop)
                 {
                     hoverTarget = target;
@@ -663,7 +681,7 @@ public sealed partial class MainWindow
                 if (element is Button button) button.BorderThickness = inside ? new Thickness(2) :
                     below ? new Thickness(0, 0, 0, 3) : new Thickness(0, 3, 0, 0);
                 if (dragHint != null) dragHint.Text = T(inside ? "MoveInto" : below ? "MoveAfter" : "MoveBefore") +
-                    "  ·  " + (row?.Name ?? T("TopLevel"));
+                    "  ·  " + (row == null ? T("TopLevel") : PopupTitle(row));
                 break;
             }
             if (!release) return;
@@ -674,8 +692,14 @@ public sealed partial class MainWindow
             {
                 if (source != dragSource || generation != revision) return;
                 ResetDrag();
+                if (rejected != null) { Alert(T(rejected), true); return; }
                 if (drop == null) return;
                 var row = drop.Row;
+                if (nativeOrder && row != null)
+                {
+                    PlaceCommand(item, row, below);
+                    return;
+                }
                 if (live)
                 {
                     var rule = PopupRule(item) ?? new ClassicPopupRule(item.Id);

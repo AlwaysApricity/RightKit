@@ -112,6 +112,14 @@
   <data name="LiveMatched" xml:space="preserve"><value>上次已匹配原生菜单</value></data>
   <data name="LiveSkipped" xml:space="preserve"><value>未能安全调整，已保留原菜单。</value></data>
   <data name="LiveStateHint" xml:space="preserve"><value>命令是否可用仍由原软件决定。程序和参数不可更改。</value></data>
+  <data name="OrderNative" xml:space="preserve"><value>调整原生顺序</value></data>
+  <data name="OrderReset" xml:space="preserve"><value>还原原生顺序</value></data>
+  <data name="OrderNativeHint" xml:space="preserve"><value>拖到另一项的上半部或下半部，放在它之前或之后。仅在 RightKit 运行时调整经典菜单顺序。移动的命令可能不显示图标。</value></data>
+  <data name="OrderUnsupported" xml:space="preserve"><value>无法移到这里。请选择有唯一名称的软件命令，或确认两项都在原生菜单中。</value></data>
+  <data name="OrderAmbiguous" xml:space="preserve"><value>同名或无法识别的命令不能安全排序。请同步实况后重试。</value></data>
+  <data name="OrderInactive" xml:space="preserve"><value>当前菜单中未找到匹配项，规则暂未生效。</value></data>
+  <data name="OrderTarget" xml:space="preserve"><value>参照命令</value></data>
+  <data name="OrderNoTarget" xml:space="preserve"><value>当前没有可用的参照命令，请同步实况。</value></data>
   <data name="CoodeskerGuide" xml:space="preserve"><value>按住 Shift 右键单击桌面空白处，选择「酷呆桌面 → 设置中心 → 高级设置」，切换「桌面右键菜单显示酷呆桌面」。松开 Shift 再右键检查效果。</value></data>
   <data name="CoodeskerGuideButton" xml:space="preserve"><value>查看操作步骤</value></data>
   <data name="CoodeskerVisibility" xml:space="preserve"><value>在桌面右键菜单中显示酷呆桌面</value></data>

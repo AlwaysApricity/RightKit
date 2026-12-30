@@ -1,3 +1,4 @@
+using RightKit.Core;
 using System.Runtime.InteropServices;
 
 namespace RightKit;
@@ -30,12 +31,12 @@ internal static class NativePopupEditor
         public Row WithoutImages => this with { Bitmap = 0, Checked = 0, Unchecked = 0 };
     }
 
-    private static bool Read(nint menu, int index, nint buffer, out Row row)
+    private static bool Read(nint menu, int index, nint buffer, out Row row, bool rejectHighlight = false)
     {
         row = default;
         var info = new Info { Size = Marshal.SizeOf<Info>(), Mask = All, Text = buffer, Length = Characters };
         if (!GetMenuItemInfoW(menu, index, true, ref info) || (info.Text != buffer && info.Length > 0) ||
-            info.Length is < 0 or >= Characters) return false;
+            info.Length is < 0 or >= Characters || rejectHighlight && (info.State & Highlight) != 0) return false;
         string text = info.Length == 0 ? "" : Marshal.PtrToStringUni(buffer, info.Length)!;
         row = new(info.Type, info.State & ~Highlight, info.Id, info.Submenu, info.Checked,
             info.Unchecked, info.Data, info.Bitmap, text);
@@ -66,15 +67,17 @@ internal static class NativePopupEditor
     {
         public Shift Reverse => new(End, Start, Incoming, Original);
 
-        public bool Perform(nint menu, int count, nint buffer)
+        public bool Perform(nint menu, int count, nint buffer) => Perform(menu, count, buffer, out _);
+
+        public bool Perform(nint menu, int count, nint buffer, out Row inserted, bool rejectHighlight = false)
         {
-            if (GetMenuItemCount(menu) != count || !Read(menu, Start, buffer, out var item) ||
+            inserted = Incoming;
+            if (GetMenuItemCount(menu) != count || !Read(menu, Start, buffer, out var item, rejectHighlight) ||
                 item != Original || (Incoming.Submenu != 0 && !IsMenu(Incoming.Submenu))) return false;
             if (Start == End && Original.Submenu != 0 && Original.Submenu == Incoming.Submenu)
                 return Write(menu, Start, Incoming, rename: true);
             int insert = Start < End ? End + 1 : End;
             int detach = insert <= Start ? Start + 1 : Start;
-            var inserted = Incoming;
             if (!Write(menu, insert, inserted))
             {
                 // The owner may reuse the menu after tracking. An external
@@ -83,11 +86,80 @@ internal static class NativePopupEditor
                 inserted = inserted.WithoutImages;
                 if (!Write(menu, insert, inserted)) return false;
             }
-            if (GetMenuItemCount(menu) == count + 1 && Read(menu, detach, buffer, out item) &&
+            if (GetMenuItemCount(menu) == count + 1 &&
+                Read(menu, insert, buffer, out item, rejectHighlight) && item == inserted &&
+                Read(menu, detach, buffer, out item, rejectHighlight) &&
                 item == Original && RemoveMenu(menu, detach, ByPosition)) return true;
             if (GetMenuItemCount(menu) == count + 1 && Read(menu, insert, buffer, out item) &&
                 item == inserted) RemoveMenu(menu, insert, ByPosition);
             return false;
+        }
+    }
+
+    // Never change positions if the owner dispatches by index rather than ID.
+    private static bool DispatchById(nint menu)
+    {
+        var style = new MenuInfo { Size = Marshal.SizeOf<MenuInfo>(), Mask = 0x10 /* MIM_STYLE */ };
+        return GetMenuInfo(menu, ref style) && (style.Style & 0x08000000 /* MNS_NOTIFYBYPOS */) == 0;
+    }
+
+    // The caller has verified the Explorer window and command provider. Bind
+    // that decision to this exact popup, including both raw accelerator strings.
+    internal static IDisposable? MoveCommand(nint menu, int sourceIndex, int anchorIndex,
+        string expectedCaption, string expectedAnchor, bool afterAnchor, bool anchorSubmenu = false)
+    {
+        int count = GetMenuItemCount(menu);
+        if (count is < 2 or > MaxRows || (uint)sourceIndex >= count || (uint)anchorIndex >= count ||
+            sourceIndex == anchorIndex || !DispatchById(menu)) return null;
+        int destinationIndex = ClassicOrder.Destination(sourceIndex, anchorIndex, afterAnchor);
+        if (sourceIndex == destinationIndex) return null;
+        nint buffer = Marshal.AllocHGlobal(Characters * 2);
+        Edit? pending = null;
+        try
+        {
+            var rows = new Row[count];
+            for (int i = 0; i < count; i++)
+                if (!Read(menu, i, buffer, out rows[i], rejectHighlight: true)) return null;
+            var source = rows[sourceIndex];
+            var target = rows[anchorIndex];
+            if (source.Caption != expectedCaption || target.Caption != expectedAnchor ||
+                source.Submenu != 0 || !source.Movable || source.State != 0 || source.Type != 0 ||
+                source.Id is <= 0 or >= 0xffff || !target.TextOnly || (target.State & 3) != 0 ||
+                (target.Submenu != 0) != anchorSubmenu ||
+                target.Submenu != 0 && !IsMenu(target.Submenu)) return null;
+
+            string from = ClassicPopupRule.Normalize(source.Caption);
+            string to = ClassicPopupRule.Normalize(target.Caption);
+            if (from.Length == 0 || to.Length == 0) return null;
+            for (int i = 0; i < count; i++)
+            {
+                var row = rows[i];
+                if (i != sourceIndex && row.Submenu == 0 && (row.Id & 0xffff) == source.Id) return null;
+                string label = ClassicPopupRule.Normalize(row.Caption);
+                if (i != sourceIndex && from.Equals(label, StringComparison.OrdinalIgnoreCase) ||
+                    i != anchorIndex && to.Equals(label, StringComparison.OrdinalIgnoreCase)) return null;
+            }
+
+            var shifts = new List<Shift> { new(sourceIndex, destinationIndex, source, source) };
+            int direction = Math.Sign(destinationIndex - sourceIndex);
+            int before = sourceIndex - direction, after = sourceIndex + direction;
+            // An emptied section would leave two dividers or a leading/trailing
+            // divider. Don't carry it between the command and its anchor.
+            bool isolated = ((uint)before >= count || (rows[before].Type & 0x800) != 0) &&
+                (rows[after].Type & 0x800) != 0;
+            if (isolated && !rows[after].PlainSeparator) return null;
+            if (!Read(menu, anchorIndex, buffer, out var current, rejectHighlight: true) ||
+                current != target || !DispatchById(menu)) return null;
+            pending = new Edit(menu, count, shifts, source, rows);
+            if (!pending.Commit(buffer) || isolated && !pending.RemoveEmptyDivider(sourceIndex, buffer)) return null;
+            var applied = pending;
+            pending = null;
+            return applied;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+            pending?.Dispose();
         }
     }
 
@@ -102,12 +174,7 @@ internal static class NativePopupEditor
         try
         {
             bool renameOnly = sourceIndex == destinationIndex && groupName.Length == 0;
-            if (transient && !renameOnly)
-            {
-                var style = new MenuInfo { Size = Marshal.SizeOf<MenuInfo>(), Mask = 0x10 };
-                // Positional dispatch would send the owner a different command.
-                if (!GetMenuInfo(menu, ref style) || (style.Style & 0x08000000) != 0) return null;
-            }
+            if (transient && !renameOnly && !DispatchById(menu)) return null;
             if (!Read(menu, sourceIndex, buffer, out var source) || (renameOnly ? !source.TextOnly : !source.Movable) ||
                 (source.State & 3) != 0 ||
                 source.Submenu == 0 || !IsMenu(source.Submenu) || source.Submenu == menu ||
@@ -194,9 +261,9 @@ internal static class NativePopupEditor
         (text.Length == 0 || !string.IsNullOrWhiteSpace(text) && !text.Any(char.IsControl));
     private static string Escape(string text) => text.Trim().Replace("&", "&&");
 
-    private sealed class Edit(nint menu, int count, List<Shift> shifts, Row source) : IDisposable
+    private sealed class Edit(nint menu, int count, List<Shift> shifts, Row source, Row[]? commandRows = null) : IDisposable
     {
-        private int completed, disposed;
+        private int completed, disposed, removedDivider = -1;
         public nint Wrapper { get; private set; }
 
         public bool Wrap(Row child)
@@ -211,17 +278,48 @@ internal static class NativePopupEditor
 
         public bool Commit(nint buffer)
         {
-            foreach (var shift in shifts)
+            for (; completed < shifts.Count; completed++)
             {
-                if (!shift.Perform(menu, count, buffer)) return false;
-                completed++;
+                var shift = shifts[completed];
+                if (!shift.Perform(menu, count, buffer, out var inserted, commandRows != null)) return false;
+                if (commandRows == null) continue;
+                // Keep the exact row accepted by USER32, even when a bitmap
+                // belongs to Explorer and only the text fallback succeeded.
+                shifts[completed] = shift with { Incoming = inserted };
+                if (shift.Start < shift.End)
+                    Array.Copy(commandRows, shift.Start + 1, commandRows, shift.Start, shift.End - shift.Start);
+                else
+                    Array.Copy(commandRows, shift.End, commandRows, shift.End + 1, shift.Start - shift.End);
+                commandRows[shift.End] = inserted;
             }
             return CanRestore(buffer);
         }
 
+        public bool RemoveEmptyDivider(int index, nint buffer)
+        {
+            if (commandRows == null || !Read(menu, index, buffer, out var row, rejectHighlight: true) ||
+                !row.PlainSeparator || row != commandRows[index] || GetMenuItemCount(menu) != count ||
+                !RemoveMenu(menu, index, ByPosition)) return false;
+            removedDivider = index;
+            return true;
+        }
+
         private bool CanRestore(nint buffer)
         {
-            if (GetMenuItemCount(menu) != count) return false;
+            if (GetMenuItemCount(menu) != (removedDivider < 0 ? count : count - 1)) return false;
+            if (commandRows != null)
+            {
+                // A same-sized popup can have been repopulated by its owner.
+                // Other temporary moves may already have lost a private bitmap.
+                if (!DispatchById(menu)) return false;
+                for (int i = 0, index = 0; i < count; i++)
+                {
+                    if (i == removedDivider) continue;
+                    if (!Read(menu, index++, buffer, out var item) ||
+                        item != commandRows[i] && item != commandRows[i].WithoutImages) return false;
+                }
+                return true;
+            }
             for (int i = 0; i < completed; i++)
             {
                 var shift = shifts[i];
@@ -240,6 +338,8 @@ internal static class NativePopupEditor
                 // The owner may already have destroyed the entire tree or
                 // started preparing a different menu. Never use IDs alone.
                 bool restored = completed > 0 && CanRestore(buffer);
+                if (restored && removedDivider >= 0)
+                    restored = Write(menu, removedDivider, commandRows![removedDivider]);
                 if (restored)
                 {
                     for (int i = completed - 1; i >= 0; i--)
@@ -251,7 +351,7 @@ internal static class NativePopupEditor
                 }
                 if (Wrapper != 0 && (GetMenuItemCount(Wrapper) != 1 ||
                     GetSubMenu(Wrapper, 0) != source.Submenu)) return;
-                if (!restored && shifts.Count > 0 && (completed > 0 || Wrapper != 0))
+                if (!restored && commandRows == null && shifts.Count > 0 && (completed > 0 || Wrapper != 0))
                 {
                     int length = GetMenuItemCount(menu);
                     if (length > MaxRows) return;

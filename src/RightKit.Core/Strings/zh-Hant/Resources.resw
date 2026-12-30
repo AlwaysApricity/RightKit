@@ -112,6 +112,14 @@
   <data name="LiveMatched" xml:space="preserve"><value>上次已找到相符的原生選單</value></data>
   <data name="LiveSkipped" xml:space="preserve"><value>無法安全調整，已保留原選單。</value></data>
   <data name="LiveStateHint" xml:space="preserve"><value>命令是否可用仍由原軟體決定。無法變更程式與參數。</value></data>
+  <data name="OrderNative" xml:space="preserve"><value>調整原生順序</value></data>
+  <data name="OrderReset" xml:space="preserve"><value>還原原生順序</value></data>
+  <data name="OrderNativeHint" xml:space="preserve"><value>拖曳到另一個項目的上半部或下半部，放在該項目之前或之後。僅在 RightKit 執行時調整傳統選單順序。移動的命令可能不會顯示圖示。</value></data>
+  <data name="OrderUnsupported" xml:space="preserve"><value>無法移到這裡。請選擇名稱不重複的軟體命令，或確認兩個項目都在原生選單中。</value></data>
+  <data name="OrderAmbiguous" xml:space="preserve"><value>無法安全地排列名稱重複或無法辨識的命令。請同步實況後再試一次。</value></data>
+  <data name="OrderInactive" xml:space="preserve"><value>目前的選單中找不到相符的項目，規則尚未生效。</value></data>
+  <data name="OrderTarget" xml:space="preserve"><value>參照命令</value></data>
+  <data name="OrderNoTarget" xml:space="preserve"><value>目前沒有可用的參照命令，請同步實況。</value></data>
   <data name="CoodeskerGuide" xml:space="preserve"><value>按住 Shift 在桌面空白處按右鍵，選擇「酷呆桌面 → 設定中心 → 進階設定」，切換「桌面右鍵選單顯示酷呆桌面」。放開 Shift 後再按右鍵確認效果。</value></data>
   <data name="CoodeskerGuideButton" xml:space="preserve"><value>查看操作步驟</value></data>
   <data name="CoodeskerVisibility" xml:space="preserve"><value>在桌面右鍵選單中顯示酷呆桌面</value></data>

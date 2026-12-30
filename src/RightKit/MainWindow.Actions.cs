@@ -111,7 +111,8 @@ public sealed partial class MainWindow
     {
         if (!editor.Dirty) return true;
         var draft = editor.Current;
-        bool popupChanges = !editor.Applied.ClassicPopups.SequenceEqual(draft.Layout.ClassicPopups);
+        bool popupChanges = !editor.Applied.ClassicPopups.SequenceEqual(draft.Layout.ClassicPopups) ||
+            !editor.Applied.ClassicOrders.SequenceEqual(draft.Layout.ClassicOrders);
         bool committed;
         try { committed = editor.Apply(); }
         catch (Exception error)
@@ -124,7 +125,7 @@ public sealed partial class MainWindow
 
         // A draft counts editing steps, not physical registry values. A
         // net-zero edit has no backup and must not show a success count.
-        if (popupChanges && !classicPopups.Configure(editor.Applied.ClassicPopups))
+        if (popupChanges && !classicPopups.Configure(editor.Applied))
             ApplyNotice(InfoBarSeverity.Warning, lang.AppliedCount(draft.Steps.Count), T("LiveError"));
         else if (!committed) ApplyNotice(InfoBarSeverity.Informational, "", T("NothingChanged"));
         else
@@ -133,7 +134,7 @@ public sealed partial class MainWindow
                 direct != null && prefs.Provider == MenuProvider.Layout ? T("LayoutApplied") : T("LayoutInactive");
             if (draft.Changes.TryGetValue(Coodesker.EntryId, out var change) && Coodesker.IsEntry(change.Before))
                 message = change.After.Hidden ? T("CoodeskerSaved") : T("Applied") + " " + T("CoodeskerNote");
-            if (popupChanges && draft.Layout.ClassicPopups.Count > 0)
+            if (popupChanges && (draft.Layout.ClassicPopups.Count > 0 || draft.Layout.ClassicOrders.Count > 0))
                 message = draft.Writes.Count == 0 ? T("LiveSaved") : message + " " + T("LiveSaved");
             ApplyNotice(InfoBarSeverity.Success, lang.AppliedCount(draft.Steps.Count), message);
         }
@@ -303,7 +304,7 @@ public sealed partial class MainWindow
         }
         if (item.ExternalDisabled)
             panel.Children.Add(InspectorNote(colors, T("ExternalDisabled")));
-        else if (item.Caps == Capability.None && !item.IsCustom)
+        else if (item.Caps == Capability.None && !item.IsCustom && !NativeOrderSource(item))
             panel.Children.Add(Text(T("Locked"), 14, false, colors.Secondary, true));
         if (item.Can(Capability.Rename) || item.Can(Capability.Edit))
         {
@@ -312,6 +313,7 @@ public sealed partial class MainWindow
             edit.HorizontalAlignment = HorizontalAlignment.Stretch;
             panel.Children.Add(edit);
         }
+        if (NativeOrderSource(item)) OrderControls(panel, item, colors);
         if (item.IsCustom)
         {
             var siblings = rows.Where(x => x.IsCustom && x.ParentId == item.ParentId).ToList();

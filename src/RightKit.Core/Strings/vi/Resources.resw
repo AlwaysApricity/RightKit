@@ -112,6 +112,14 @@
   <data name="LiveMatched" xml:space="preserve"><value>Lần kiểm tra gần nhất đã tìm thấy menu gốc phù hợp</value></data>
   <data name="LiveSkipped" xml:space="preserve"><value>Không thể điều chỉnh an toàn nên RightKit đã giữ nguyên menu gốc.</value></data>
   <data name="LiveStateHint" xml:space="preserve"><value>Ứng dụng gốc quyết định những lệnh nào có thể sử dụng. Bạn không thể thay đổi chương trình hay tham số.</value></data>
+  <data name="OrderNative" xml:space="preserve"><value>Sắp xếp menu gốc</value></data>
+  <data name="OrderReset" xml:space="preserve"><value>Khôi phục thứ tự ban đầu</value></data>
+  <data name="OrderNativeHint" xml:space="preserve"><value>Thả vào nửa trên hoặc nửa dưới của một mục để đặt lệnh trước hoặc sau mục đó. Thứ tự menu cổ điển chỉ có hiệu lực khi RightKit đang chạy. Lệnh đã di chuyển có thể mất biểu tượng trong menu.</value></data>
+  <data name="OrderUnsupported" xml:space="preserve"><value>Không thể di chuyển đến đây. Hãy chọn lệnh ứng dụng có tên không trùng lặp hoặc kiểm tra xem cả hai mục có trong menu gốc không.</value></data>
+  <data name="OrderAmbiguous" xml:space="preserve"><value>Không thể sắp xếp an toàn các lệnh trùng tên hoặc không nhận diện được. Hãy đồng bộ từ Explorer rồi thử lại.</value></data>
+  <data name="OrderInactive" xml:space="preserve"><value>Không có mục nào khớp trong menu này nên quy tắc chưa có hiệu lực.</value></data>
+  <data name="OrderTarget" xml:space="preserve"><value>Lệnh làm mốc</value></data>
+  <data name="OrderNoTarget" xml:space="preserve"><value>Chưa có lệnh nào để làm mốc. Hãy đồng bộ từ Explorer.</value></data>
   <data name="CoodeskerGuide" xml:space="preserve"><value>Giữ Shift và nhấp chuột phải vào chỗ trống trên màn hình nền. Vào Coodesker → Trung tâm cài đặt → Cài đặt nâng cao rồi bật hoặc tắt “Hiển thị Coodesker trong menu chuột phải trên màn hình nền”. Thả Shift và nhấp chuột phải lần nữa để kiểm tra.</value></data>
   <data name="CoodeskerGuideButton" xml:space="preserve"><value>Xem các bước</value></data>
   <data name="CoodeskerVisibility" xml:space="preserve"><value>Hiển thị Coodesker trong menu chuột phải trên màn hình nền</value></data>

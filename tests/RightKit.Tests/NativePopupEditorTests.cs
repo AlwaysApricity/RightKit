@@ -15,6 +15,144 @@ internal static class NativePopupEditorTests
         GuardAndLifetime();
         LiveGroups();
         MoveIsolatedSubmenu();
+        MoveCommands();
+        MoveAcrossDividers();
+        CommandGuards();
+        CommandLifetime();
+    }
+
+    private static void MoveCommands()
+    {
+        const string code = "通过 &Code 打开\tCtrl+K", trae = "通过 TRAE 打开";
+        nint menu = CreatePopupMenu(), zip = CreatePopupMenu();
+        nint logo = CreateBitmap(16, 16, 1, 32, 0), other = CreateBitmap(16, 16, 1, 32, 0);
+        try
+        {
+            Check(logo != 0 && other != 0 && AppendMenuW(menu, 0, 101, code) &&
+                AppendMenuW(menu, 16, zip, "7-Zip") && AppendMenuW(zip, 0, 103, "Extract") &&
+                AppendMenuW(menu, 0, 102, trae), "command setup");
+            var first = new Item { Size = Marshal.SizeOf<Item>(), Mask = 0xa0, Data = 0x1234, Bitmap = logo };
+            var second = first with { Data = 0x5678, Bitmap = other };
+            Check(SetMenuItemInfoW(menu, 0, true, ref first) && SetMenuItemInfoW(menu, 2, true, ref second),
+                "command metadata setup");
+            void Verify(int a, int b)
+            {
+                var info = new Item { Size = Marshal.SizeOf<Item>(), Mask = 0xa0 /* MIIM_DATA | MIIM_BITMAP */ };
+                Check(Caption(menu, a) == code && GetMenuItemID(menu, a) == 101 &&
+                    GetMenuItemInfoW(menu, a, true, ref info) && info.Data == first.Data && info.Bitmap == logo &&
+                    Caption(menu, b) == trae && GetMenuItemID(menu, b) == 102 &&
+                    GetMenuItemInfoW(menu, b, true, ref info) && info.Data == second.Data && info.Bitmap == other,
+                    "captions, IDs, bitmaps and provider data travel together");
+            }
+            using (var move = NativePopupEditor.MoveCommand(menu, 0, 2, code, trae, true))
+            {
+                Check(move != null && GetSubMenu(menu, 0) == zip && GetMenuItemID(zip, 0) == 103, "submenu preserved");
+                Verify(2, 1);
+            }
+            Verify(0, 2);
+            using (var group = NativePopupEditor.Apply(menu, 1, 1, "Zip", "Tools", transient: true))
+            using (var move = NativePopupEditor.MoveCommand(menu, 2, 0, trae, code, false))
+            {
+                Check(group != null && move != null && GetSubMenu(GetSubMenu(menu, 2), 0) == zip,
+                    "move across an active group");
+                Verify(1, 0);
+            }
+            Check(GetSubMenu(menu, 1) == zip, "group and command restore in reverse order");
+            Verify(0, 2);
+        }
+        finally { DestroyMenu(menu); DeleteObject(logo); DeleteObject(other); }
+    }
+
+    private static void MoveAcrossDividers()
+    {
+        nint menu = CreatePopupMenu();
+        try
+        {
+            string[] original = ["Open", "Code", "", "Other", "", "TRAE", "Properties"];
+            for (int i = 0; i < original.Length; i++)
+                Check(AppendMenuW(menu, original[i] == "" ? 0x800 : 0, i + 1, original[i]), "add row");
+            string[] Read() => Enumerable.Range(0, GetMenuItemCount(menu)).Select(i => Caption(menu, i)).ToArray();
+            using (var move = NativePopupEditor.MoveCommand(menu, 5, 1, "TRAE", "Code", true))
+                Check(move != null && Read().SequenceEqual(["Open", "Code", "TRAE", "", "Other", "", "Properties"]),
+                    "insert after an anchor followed by a divider");
+            using (var move = NativePopupEditor.MoveCommand(menu, 1, 5, "Code", "TRAE", false))
+                Check(move != null && Read().SequenceEqual(["Open", "", "Other", "", "Code", "TRAE", "Properties"]),
+                    "insert before an anchor preceded by a divider");
+            using (var move = NativePopupEditor.MoveCommand(menu, 3, 1, "Other", "Code", false))
+                Check(move != null && Read().SequenceEqual(["Open", "Other", "Code", "", "TRAE", "Properties"]),
+                    "remove an emptied section without separating the pair");
+            Check(Read().SequenceEqual(original), "restore all dividers after each move");
+        }
+        finally { DestroyMenu(menu); }
+    }
+
+    private static void CommandGuards()
+    {
+        nint menu = CreatePopupMenu(), child = CreatePopupMenu();
+        try
+        {
+            Check(AppendMenuW(menu, 0, 1, "Open") && AppendMenuW(menu, 0, 2, "Edit") &&
+                AppendMenuW(menu, 0x800, 0, "") && AppendMenuW(menu, 16, child, "Group") &&
+                AppendMenuW(menu, 3, 3, "Disabled") && AppendMenuW(menu, 8, 4, "Checked") &&
+                AppendMenuW(menu, 0, 0, "No ID"), "command guard setup");
+            bool Reject(int from, int to, string caption, string anchor) =>
+                NativePopupEditor.MoveCommand(menu, from, to, caption, anchor, from < to) == null;
+            Check(Reject(-1, 1, "Open", "Edit") && Reject(0, 7, "Open", "Edit") &&
+                Reject(0, 0, "Open", "Open") && Reject(0, 1, "Stale", "Edit") &&
+                Reject(0, 1, "Open", "Stale") && Reject(0, 2, "Open", "") && Reject(2, 0, "", "Open") &&
+                Reject(3, 1, "Group", "Edit") && Reject(4, 1, "Disabled", "Edit") &&
+                Reject(5, 1, "Checked", "Edit") && Reject(6, 1, "No ID", "Edit"), "unsafe command moves");
+            var style = new Style { Size = Marshal.SizeOf<Style>(), Mask = 0x10, Flags = 0x08000000 };
+            Check(SetMenuInfo(menu, ref style) && Reject(0, 1, "Open", "Edit"), "positional dispatch");
+            style.Flags = 0;
+            Check(SetMenuInfo(menu, ref style), "restore ID dispatch");
+            var image = new Item { Size = Marshal.SizeOf<Item>(), Mask = 0x80, Bitmap = -1 /* HBMMENU_CALLBACK */ };
+            Check(SetMenuItemInfoW(menu, 0, true, ref image) && Reject(0, 1, "Open", "Edit"), "callback bitmap");
+            image.Bitmap = 0;
+            Check(SetMenuItemInfoW(menu, 0, true, ref image), "clear callback bitmap");
+            using (var valid = NativePopupEditor.MoveCommand(menu, 0, 1, "Open", "Edit", true))
+                Check(valid != null, "ordinary ID dispatch");
+            Check(Reject(0, 3, "Open", "Group"), "a submenu may not impersonate a command");
+            using (var valid = NativePopupEditor.MoveCommand(menu, 0, 3, "Open", "Group", false, true))
+                Check(valid != null && GetSubMenu(menu, 3) == child && GetMenuItemID(menu, 2) == 1, "submenu anchor");
+            Check(AppendMenuW(menu, 0, 7, "&Open\tCtrl+O") &&
+                Reject(0, 1, "Open", "Edit") && Reject(1, 0, "Edit", "Open"), "duplicate localized captions");
+            Check(AppendMenuW(menu, 0, 2, "Different") && Reject(1, 3, "Edit", "Group"),
+                "duplicate command ID");
+            Check(GetMenuItemCount(menu) == 9 && GetMenuItemID(menu, 0) == 1 && GetMenuItemID(menu, 1) == 2 &&
+                GetSubMenu(menu, 3) == child, "rejected moves do not change the owner menu");
+            Check(AppendMenuW(menu, 0, 8, "First") && AppendMenuW(menu, 0, 9, "Second"), "unique commands");
+            var state = new Item { Size = Marshal.SizeOf<Item>(), Mask = 1, State = 0x80 /* MFS_HILITE */ };
+            Check(SetMenuItemInfoW(menu, 3, true, ref state) && Reject(9, 10, "First", "Second"),
+                "never move under a highlighted row");
+        }
+        finally { DestroyMenu(menu); }
+    }
+
+    private static void CommandLifetime()
+    {
+        nint menu = CreatePopupMenu();
+        try
+        {
+            Check(AppendMenuW(menu, 0, 101, "A") && AppendMenuW(menu, 0x800, 0, "") &&
+                AppendMenuW(menu, 0, 102, "B") && AppendMenuW(menu, 0, 103, "C"), "command lifecycle setup");
+            using (var move = NativePopupEditor.MoveCommand(menu, 0, 3, "A", "C", true))
+                Check(move != null && Caption(menu, 0) == "B" && Caption(menu, 1) == "C" &&
+                    GetMenuItemCount(menu) == 3 && GetMenuItemID(menu, 2) == 101,
+                    "move an isolated command beside its anchor");
+            Check(Caption(menu, 0) == "A" && (GetMenuState(menu, 1, 0x400) & 0x800) != 0, "restore divider");
+            var changed = NativePopupEditor.MoveCommand(menu, 3, 2, "C", "B", false);
+            var replacement = new Item { Size = Marshal.SizeOf<Item>(), Mask = 2, Id = 104 };
+            Check(changed != null && SetMenuItemInfoW(menu, 3, true, ref replacement), "owner replaces the anchor");
+            changed!.Dispose();
+            changed.Dispose();
+            Check(GetMenuItemID(menu, 2) == 103 && GetMenuItemID(menu, 3) == 104,
+                "never undo into a same-sized replacement menu");
+            using var closing = NativePopupEditor.MoveCommand(menu, 2, 3, "C", "B", true);
+            Check(closing != null && DestroyMenu(menu), "owner closes menu before undo");
+            menu = 0;
+        }
+        finally { if (menu != 0) DestroyMenu(menu); }
     }
 
     private static void MoveIsolatedSubmenu()
@@ -144,6 +282,28 @@ internal static class NativePopupEditorTests
     {
         if (!condition) throw new Exception("Native popup: " + message);
     }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Item
+    {
+        public int Size, Mask, Type, State, Id;
+        public nint Submenu, Checked, Unchecked, Data, Text;
+        public int Length;
+        public nint Bitmap;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Style
+    {
+        public int Size, Mask, Flags, MaxHeight;
+        public nint Background;
+        public int HelpId;
+        public nint Data;
+    }
+    [DllImport("user32.dll", ExactSpelling = true)] private static extern bool GetMenuItemInfoW(nint menu, int index, bool byPosition, ref Item item);
+    [DllImport("user32.dll", ExactSpelling = true)] private static extern bool SetMenuItemInfoW(nint menu, int index, bool byPosition, ref Item item);
+    [DllImport("user32.dll")] private static extern bool SetMenuInfo(nint menu, ref Style style);
+    [DllImport("gdi32.dll")] private static extern nint CreateBitmap(int width, int height, uint planes, uint bits, nint pixels);
+    [DllImport("gdi32.dll")] private static extern bool DeleteObject(nint bitmap);
 
     [DllImport("user32.dll")] private static extern nint CreatePopupMenu();
     [DllImport("user32.dll")] private static extern bool DestroyMenu(nint menu);
