@@ -16,6 +16,7 @@ public sealed partial class MainWindow
         if (row.Branch == "") trail.Clear();
         navigation.Open(row.Scene, row.Surface);
         if (DriveEditor && !row.IsCustom) driveRoot = "";
+        if (FileEditor && !row.IsCustom) fileInventory = true;
         if (scene is Scene.Extension or Scene.OpenWith)
             navigation.SetType(row.Extension, surface == Surface.RightKit
                 ? ClassicMenus.FileType(Path.GetExtension("file" + row.Extension)) : null);

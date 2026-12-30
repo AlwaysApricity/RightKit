@@ -9,6 +9,19 @@
   <data name="Folder" xml:space="preserve"><value>選択したフォルダー</value></data>
   <data name="File" xml:space="preserve"><value>すべてのファイル</value></data>
   <data name="Files" xml:space="preserve"><value>ファイルと複数選択</value></data>
+  <data name="FilePreview" xml:space="preserve"><value>ファイルのプレビュー</value></data>
+  <data name="FileExample" xml:space="preserve"><value>サンプル · {0}</value></data>
+  <data name="FileSelection" xml:space="preserve"><value>選択中 · {0}</value></data>
+  <data name="FileMore" xml:space="preserve"><value>{0} など計 {1} 件</value></data>
+  <data name="FileScopeHint" xml:space="preserve"><value>ファイルの選択はプレビューにのみ反映されます。変更は同じ登録項目を使うすべてのファイルに適用されます。</value></data>
+  <data name="FileWaiting" xml:space="preserve"><value>45 秒以内に、デスクトップまたはエクスプローラーで対象のファイルか選択した項目を右クリックし、クラシックメニューをしばらく開いたままにしてください。</value></data>
+  <data name="FileWaitingExact" xml:space="preserve"><value>45 秒以内に選択した {0} を右クリックし、クラシックメニューをしばらく開いたままにしてください。</value></data>
+  <data name="FileTimedOut" xml:space="preserve"><value>一致するクラシックメニューを読み取れなかったため、元のプレビューを保持しました。</value></data>
+  <data name="FileUnavailable" xml:space="preserve"><value>ファイルのメニューを読み込めないため、全登録項目を表示しています。</value></data>
+  <data name="FileChoose" xml:space="preserve"><value>該当するファイルをここにドロップするとメニューをプレビューできます。現在は全登録項目を表示しています。</value></data>
+  <data name="FileModernHint" xml:space="preserve"><value>選択した項目に対応する Windows 11 のアプリ拡張機能のみを表示します。システムコマンドと表示順はエクスプローラーが決定します。</value></data>
+  <data name="FileModernEmpty" xml:space="preserve"><value>選択した項目で利用できるアプリ拡張機能はありません。</value></data>
+  <data name="FileModernStatus" xml:space="preserve"><value>利用可能なアプリ拡張機能 · {0}</value></data>
   <data name="Extension" xml:space="preserve"><value>拡張子を指定</value></data>
   <data name="Drive" xml:space="preserve"><value>ドライブ</value></data>
   <data name="DrivePicker" xml:space="preserve"><value>プレビューするドライブ</value></data>
@@ -345,7 +358,7 @@
   <data name="RelatedMenus" xml:space="preserve"><value>このアプリの他のメニューを検索</value></data>
   <data name="LocateTarget" xml:space="preserve"><value>ファイルから探す</value></data>
   <data name="TargetInput" xml:space="preserve"><value>拡張子またはローカルパス</value></data>
-  <data name="TargetHint" xml:space="preserve"><value>拡張子の入力、パスの貼り付け、またはファイルの選択ができます。ファイルを開かずに種類だけを確認します。</value></data>
+  <data name="TargetHint" xml:space="preserve"><value>拡張子を入力するか、ローカルファイルを選択してください。プレビューでは Windows にメニューを問い合わせます。ファイルを開いたりコマンドを実行したりすることはありません。</value></data>
   <data name="TargetFile" xml:space="preserve"><value>ファイルを選択</value></data>
   <data name="TargetFolder" xml:space="preserve"><value>フォルダーを選択</value></data>
   <data name="TargetInvalid" xml:space="preserve"><value>有効な拡張子を入力するか、この PC にあるファイルかフォルダーを選択してください。</value></data>

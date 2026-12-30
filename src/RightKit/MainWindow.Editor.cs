@@ -47,10 +47,11 @@ public sealed partial class MainWindow
         rows = [];
         nativeNodes = [];
         nativeLines = [];
-        driveMenu = null;
-        driveStatus = null;
+        selectionMenu = null;
+        previewStatus = null;
         captureButton = null;
-        if (!DriveEditor) driveSample = null;
+        if (!PreviewEnabled) selectionSample = null;
+        if (FileEditor && fileInventory) previewStatus = T("DriveInventory");
         exampleStatus = null;
         if (!navigation.Submenu)
         {
@@ -109,11 +110,11 @@ public sealed partial class MainWindow
             if (generation != id || cancellation.IsCancellationRequested) return;
             var found = scanned == null ? await InheritedRows(target, cancellation) :
                 [.. editor.Current.Layout.Entries(target),
-                    .. scanned.Where(e => !DriveEditor || e.Surface == Surface.Classic).Select(PreviewEntry)];
+                    .. scanned.Where(e => !PreviewEnabled || e.Surface == target.Surface).Select(PreviewEntry)];
             if (generation != id || cancellation.IsCancellationRequested) return;
-            if (DriveEditor && driveRoot != "" && scanned != null)
+            if (PreviewEnabled && scanned != null)
             {
-                found = await DriveRows(target, scanned, found, cancellation);
+                found = await SelectionRows(target, scanned, found, cancellation);
                 if (generation != id || cancellation.IsCancellationRequested) return;
             }
             displayedInventory = scanned;
@@ -138,7 +139,7 @@ public sealed partial class MainWindow
     {
         int id = generation;
         // The extension editor adds a type selector to this row.
-        var tight = narrow && (scene == Scene.Extension || DriveEditor);
+        var tight = narrow && (FileScene || DriveEditor);
         var left = Stack(true, tight ? 4 : 8);
         var right = Stack(true, tight ? 4 : 8);
         if (InBranch)
@@ -153,16 +154,19 @@ public sealed partial class MainWindow
         else if (FileScene)
         {
             Scene[] scenes = [Scene.File, Scene.Extension, Scene.Multi, Scene.Mixed];
-            left.Children.Add(ToolbarCombo(T("Files"), scenes.Select(s => T(s.ToString())).ToArray(), Array.IndexOf(scenes, scene), i =>
+            var files = ToolbarCombo(T("Files"), scenes.Select(s => T(s.ToString())).ToArray(), Array.IndexOf(scenes, scene), i =>
             {
                 if (id != generation || scene == scenes[i]) return;
                 navigation.Open(scenes[i]);
                 ResetSelection();
                 Navigate("Editor");
-            }));
+            });
+            if (tight && scene == Scene.Extension) files.MaxWidth = 156;
+            left.Children.Add(files);
         }
         if (!InBranch && scene is Scene.Extension or Scene.OpenWith) left.Children.Add(TypeSelector(false));
         if (DriveEditor) DriveControls(left);
+        if (FileEditor) FileControls(left);
         if (CustomSupported)
         {
             bool mini = compact || FileScene || DriveEditor;
@@ -228,17 +232,23 @@ public sealed partial class MainWindow
     private Border EmptyMenu(int hiddenMatches)
     {
         bool searching = filter.Length > 0;
+        bool emptyModern = !searching && FileEditor && surface == Surface.Modern && selectionMenu != null;
         var empty = Stack(spacing: 10);
         var card = ScrollCard(Scroll(empty), 16);
         var colors = StyleInspector(card);
         var heading = hiddenMatches > 0 ? string.Format(lang.Culture, T("HiddenMatches"), hiddenMatches)
-            : T(searching ? "NoMatches" : InBranch ? exampleStatus == "NativeUnavailable" ?
+            : T(searching ? "NoMatches" : emptyModern ? "FileModernEmpty" : InBranch ? exampleStatus == "NativeUnavailable" ?
                 "NativeUnavailable" : "NativeEmpty" : ShadowMenu ? "PrivateEmpty" : "NoItems");
         empty.Children.Add(Text(heading, 18, true, colors.Text, true));
         var actions = Stack(true);
         if (hiddenMatches > 0)
             actions.Children.Add(Btn("ShowHidden", () => hiddenToggle!.IsOn = true, "\uE890", true));
-        if (searching)
+        if (emptyModern)
+        {
+            empty.Children.Add(Text(T("FileModernHint"), 14, false, colors.Secondary, true));
+            actions.Children.Add(Btn("DriveShowInventory", ShowInventory, "\uE8FD"));
+        }
+        else if (searching)
             actions.Children.Add(Btn("ClearFilter", () =>
             {
                 editorSearch!.Text = "";
@@ -307,20 +317,24 @@ public sealed partial class MainWindow
             }
         }
         left.Children.Add(area);
-        var info = Stack(true, 8);
+        var info = new Grid { ColumnSpacing = 8 };
+        info.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+        info.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
         var hint = exampleStatus ?? (ShadowMenu
             ? scene is Scene.Computer or Scene.RecycleBin ? "OnlyPreview" :
               scene is Scene.Multi or Scene.Mixed ? "DropFiles" : "DragHint"
             : CanOrganize && rows.Any(i => i.IsCustom || i.Kind == EntryKind.Static && i.Can(Capability.Hide))
                 ? "DragApps" : "Preview");
         info.Children.Add(Icon("\uE946", 14, Brush("F5FEFF")));
-        info.Children.Add(Text((driveStatus ?? T(hint)) + "   ·   " + visible.Count, 13, false, Brush("F5FEFF")));
-        dragHint = (TextBlock)info.Children[1];
+        dragHint = Text((previewStatus ?? T(hint)) + "   ·   " + visible.Count, 13, false, Brush("F5FEFF"));
+        dragHint.TextTrimming = TextTrimming.CharacterEllipsis;
+        Grid.SetColumn(dragHint, 1);
+        info.Children.Add(dragHint);
         defaultHint = dragHint.Text;
         var tip = previewTip = PreviewCaption(info);
         tip.Margin = new(0, 12, 0, 0);
         Grid.SetRow(tip, 1);
-        ToolTipService.SetToolTip(tip, driveStatus != null ? driveStatus + "\n" + T("DriveScopeHint") :
+        ToolTipService.SetToolTip(tip, previewStatus != null ? previewStatus + "\n" + PreviewHint :
             exampleStatus != null ? T("NativeHint") + "\n" + T("GroupDrop") :
             T(surface == Surface.Modern ? "NoItemsHint" : ShadowMenu ? "GroupDrop" : "BatchNote"));
         left.Children.Add(tip);
@@ -387,8 +401,8 @@ public sealed partial class MainWindow
         foreach (var row in list)
         {
             nativeNodes.TryGetValue(row.Id, out var native);
-            var drive = driveMenu?.Nodes.GetValueOrDefault(row.Id);
-            var visual = drive ?? native;
+            var sampled = selectionMenu?.Nodes.GetValueOrDefault(row.Id);
+            var visual = sampled ?? native;
             if (dividers && parent == null && previous != null && visual != null && nativeLines.Contains((previous.Token, visual.Token)))
                 panel.Children.Add(Divider());
             previous = visual;
@@ -417,14 +431,13 @@ public sealed partial class MainWindow
                 double size = ShadowMenu ? skin.IconSize : 18;
                 if (icons && !suppressed)
                 {
-                    if (drive == null || drive.Icon != "" || drive.Checked)
-                        content.Children.Add(visual != null ? ShellIcon.Native(visual, size) : ShellIcon.Create(row, size));
-                    else if ((row.Can(Capability.Icon) || row.Kind == EntryKind.Native) && row.Icon.Length > 0)
-                        content.Children.Add(ShellIcon.Create(row, size));
+                    if (sampled == null || sampled.Icon != "" || sampled.Checked || row.Icon.Length > 0 &&
+                        (row.Can(Capability.Icon) || row.Kind is EntryKind.Native or EntryKind.Packaged or EntryKind.Handler))
+                        content.Children.Add(EditorIcon(row, sampled, native, size));
                 }
-                var label = Text(title, suppressed ? 12 : fontSize, focused || drive?.Default == true || ShadowMenu && skin.Bold,
+                var label = Text(title, suppressed ? 12 : fontSize, focused || sampled?.Default == true || ShadowMenu && skin.Bold,
                     focused && !preset ? selectedText : hidden || suppressed ? secondary : tone);
-                if (drive is { Enabled: false } && !focused) label.Opacity = .6;
+                if (sampled is { Enabled: false } && !focused) label.Opacity = .6;
                 MenuSkin.ShowFullTitleWhenTrimmed(label);
                 Grid.SetColumn(label, textColumn);
                 content.Children.Add(label);

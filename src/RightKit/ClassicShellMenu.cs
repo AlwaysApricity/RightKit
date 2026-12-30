@@ -5,8 +5,8 @@ using Windows.Graphics;
 namespace RightKit;
 
 /// <summary>
-/// Hosts one actual Shell shortcut menu in the disposable STA host process.
-/// Only invoked on a right click, never during inventory or preview.
+/// Hosts a Shell menu or reads a selection preview in a disposable STA.
+/// Registry inventory stays independent of Shell command activation.
 /// </summary>
 internal static partial class ClassicShellMenu
 {
@@ -18,6 +18,31 @@ internal static partial class ClassicShellMenu
 
     private static bool WithSelection(Scene scene, string[] paths,
         Func<IContextMenu, string?, IShellItemArray?, StartPinCommand?, bool> use, bool keepPin = false)
+        => WithItems(scene, paths, (items, folder) =>
+        {
+            // A fresh Shell host can omit packaged verbs from its first query.
+            // Enumerate verbs once on this selection, then acquire the final
+            // IContextMenu independently. Any first-pass verb retains its own
+            // menu and handler until the Shell session ends.
+            IContextMenu? context = null;
+            try
+            {
+                using var pin = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)
+                    ? PrimeVerbs(items, keepPin && scene == Scene.Folder && paths.Length == 1) : null;
+                if (items.BindToHandler(0, ShellUiObject, typeof(IContextMenu).GUID, out context) < 0 || context == null)
+                    return false;
+                return use(context, folder, items, pin);
+            }
+            finally
+            {
+                // IContextMenu2/3 are views of this same RCW, not extra owners.
+                if (context != null) Marshal.ReleaseComObject(context);
+            }
+        });
+
+    // A package-only preview needs the exact same selection without binding
+    // or enumerating any legacy context menu handlers.
+    private static bool WithItems(Scene scene, string[] paths, Func<IShellItemArray, string?, bool> use)
     {
         if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA ||
             scene is not (Scene.File or Scene.Folder or Scene.Drive or Scene.Multi or Scene.Mixed) ||
@@ -25,7 +50,6 @@ internal static partial class ClassicShellMenu
         if (OleInitialize(0) < 0) return false;
         var pidls = new nint[paths.Length];
         IShellItemArray? items = null;
-        IContextMenu? context = null;
         try
         {
             // GetUIObjectOf requires one flat selection. Never silently drop
@@ -40,15 +64,7 @@ internal static partial class ClassicShellMenu
             if (SHCreateShellItemArrayFromIDLists((uint)pidls.Length, pidls, out items) < 0 || items == null)
                 return false;
 
-            // A fresh Shell host can omit packaged verbs from its first query.
-            // Enumerate verbs once on this selection, then acquire the final
-            // IContextMenu independently. Any first-pass verb retains its own
-            // menu and handler until the Shell session ends.
-            using var pin = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)
-                ? PrimeVerbs(items, keepPin && scene == Scene.Folder && paths.Length == 1) : null;
-            if (items.BindToHandler(0, ShellUiObject, typeof(IContextMenu).GUID, out context) < 0 || context == null)
-                return false;
-            return use(context, folder, items, pin);
+            return use(items, folder);
         }
         catch (Exception e) when (e is COMException or IOException or UnauthorizedAccessException or ArgumentException)
         {
@@ -56,8 +72,6 @@ internal static partial class ClassicShellMenu
         }
         finally
         {
-            // IContextMenu2/3 are views of this same RCW, not extra owners.
-            if (context != null) Marshal.ReleaseComObject(context);
             if (items != null) Marshal.ReleaseComObject(items);
             foreach (var pidl in pidls) Marshal.FreeCoTaskMem(pidl);
             OleUninitialize();

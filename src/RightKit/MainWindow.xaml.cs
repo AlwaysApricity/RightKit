@@ -191,7 +191,7 @@ public sealed partial class MainWindow : Window
 
     private void InvalidateMenuViews()
     {
-        driveSample = null;
+        selectionSample = null;
         snapshot = null;
         branchPreviews.Clear();
         inventory.Invalidate();
@@ -219,7 +219,7 @@ public sealed partial class MainWindow : Window
             else current = await ReadEditorInventory(ReadScope, token);
             if (closing || busy || revision != activation || dragSource != null || token.IsCancellationRequested ||
                 !ReferenceEquals(previous, displayedInventory) || MenuInventory.SameEntries(previous, current)) return;
-            driveSample = null;
+            selectionSample = null;
             Navigate(screen);
             if (editor.Dirty) Alert(T("ExternalDraft"), true);
         }

@@ -9,6 +9,19 @@
   <data name="Folder" xml:space="preserve"><value>Selected folder</value></data>
   <data name="File" xml:space="preserve"><value>All files</value></data>
   <data name="Files" xml:space="preserve"><value>Files and selections</value></data>
+  <data name="FilePreview" xml:space="preserve"><value>File preview</value></data>
+  <data name="FileExample" xml:space="preserve"><value>Sample · {0}</value></data>
+  <data name="FileSelection" xml:space="preserve"><value>Selected · {0}</value></data>
+  <data name="FileMore" xml:space="preserve"><value>{0} · {1} items total</value></data>
+  <data name="FileScopeHint" xml:space="preserve"><value>Selecting a file only changes the preview. Edits affect all files that use the same registration.</value></data>
+  <data name="FileWaiting" xml:space="preserve"><value>Within 45 seconds, right-click the file or selection on the desktop or in File Explorer. Leave the classic menu open for a moment.</value></data>
+  <data name="FileWaitingExact" xml:space="preserve"><value>Within 45 seconds, right-click {0}. Leave the classic menu open for a moment.</value></data>
+  <data name="FileTimedOut" xml:space="preserve"><value>Couldn’t read a matching classic menu. The preview is unchanged.</value></data>
+  <data name="FileUnavailable" xml:space="preserve"><value>Couldn’t load the file menu. Showing all registrations.</value></data>
+  <data name="FileChoose" xml:space="preserve"><value>Drop a matching file here to preview its menu. Showing all registrations for now.</value></data>
+  <data name="FileModernHint" xml:space="preserve"><value>Only Windows 11 app extensions available for this selection are shown. File Explorer determines the system commands and menu order.</value></data>
+  <data name="FileModernEmpty" xml:space="preserve"><value>No app extensions are available for this selection.</value></data>
+  <data name="FileModernStatus" xml:space="preserve"><value>Available app extensions · {0}</value></data>
   <data name="Extension" xml:space="preserve"><value>File type</value></data>
   <data name="Drive" xml:space="preserve"><value>Drives</value></data>
   <data name="DrivePicker" xml:space="preserve"><value>Drive to preview</value></data>
@@ -345,7 +358,7 @@
   <data name="RelatedMenus" xml:space="preserve"><value>Find related menus</value></data>
   <data name="LocateTarget" xml:space="preserve"><value>Locate menu</value></data>
   <data name="TargetInput" xml:space="preserve"><value>Extension or local path</value></data>
-  <data name="TargetHint" xml:space="preserve"><value>Enter an extension, paste a path or choose a file. RightKit checks the file type without opening the file.</value></data>
+  <data name="TargetHint" xml:space="preserve"><value>Enter an extension or choose a local file. RightKit asks Windows for the menu without opening the file or running any commands.</value></data>
   <data name="TargetFile" xml:space="preserve"><value>Choose file</value></data>
   <data name="TargetFolder" xml:space="preserve"><value>Choose folder</value></data>
   <data name="TargetInvalid" xml:space="preserve"><value>Enter a valid extension or choose an existing local file or folder.</value></data>

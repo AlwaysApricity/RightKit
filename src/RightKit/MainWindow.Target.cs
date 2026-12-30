@@ -208,11 +208,16 @@ public sealed partial class MainWindow
             if (scene == Scene.Drive)
             {
                 driveRoot = path.Replace('/', '\\').ToUpperInvariant();
-                driveSample = null;
+                selectionSample = null;
             }
-            if (prefs.MenuEnabled)
+            if (FileScene)
+            {
+                fileInventory = false;
+                selectionSample = null;
+            }
+            if (FileScene || prefs.MenuEnabled)
                 SetExample(scene, dropped is { Length: > 1 } ? dropped :
-                    Path.IsPathFullyQualified(path) ? [path] : []);
+                    Path.IsPathFullyQualified(path) ? [path.Replace('/', '\\')] : []);
             navigation.RememberOffset(ReadScope, 0);
             Navigate("Editor");
         }

@@ -35,12 +35,12 @@ internal static class DriveMenuTests
             new(5, "火绒一", ""), new(6, "火绒二", ""), new(7, "火绒三", ""), new(8, "7-Zip", "SevenZip", true),
             new(9, "", "", Separator: true), new(10, "格式化...", "format"), new(11, "复制", "copy"),
             new(12, "粘贴", "paste", Enabled: false), new(13, "属性", "properties")];
-        var sample = DriveMenu.WithViewCommands(shell, inventory);
+        var sample = SelectionMenu.WithViewCommands(shell, inventory);
         Check(sample[0].Default && sample[1].Name == (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621)
             ? "新标签页" : "新窗口"), "view-only localized commands beside Open");
-        Check(DriveMenu.WithViewCommands(sample, inventory).SequenceEqual(sample) &&
-            DriveMenu.WithViewCommands(shell, []).SequenceEqual(shell), "no duplicate or unregistered view verbs");
-        var preview = DriveMenu.Project(sample, inventory, [], [], x => x);
+        Check(SelectionMenu.WithViewCommands(sample, inventory).SequenceEqual(sample) &&
+            SelectionMenu.WithViewCommands(shell, []).SequenceEqual(shell), "no duplicate or unregistered view verbs");
+        var preview = SelectionMenu.Project(new(Scene.Drive, Surface.Classic, ""), sample, inventory, [], [], x => x);
         Check(preview.Rows.Count(e => !e.Hidden) == sample.Count(n => !n.Separator) &&
             preview.Rows.Count(e => e.Name == "固定到快速访问") == 1 &&
             !preview.Rows.Any(e => e.Name == "Command Prompt"), "only visible commands, no duplicate registrations");
@@ -53,39 +53,39 @@ internal static class DriveMenuTests
             && preview.Rows.Count(e => e.Name.StartsWith("火绒")) == 3, "dynamic commands never become local layout items");
         Check(preview.Rows.Contains(blocked) && preview.Rows.Contains(hidden) &&
             preview.Nodes.Values.Single(n => n.Verb == "paste").Enabled == false, "hidden and disabled are distinct");
-        var draft = DriveMenu.Project(sample, inventory, [], [], e => e == trae ? e with { Name = "Edited" } :
+        var draft = SelectionMenu.Project(new(Scene.Drive, Surface.Classic, ""), sample, inventory, [], [], e => e == trae ? e with { Name = "Edited" } :
             e == hidden ? e with { Hidden = false } : e == zip ? e with { Hidden = true } : e);
         Check(draft.Nodes[trae.Id].Name == "Edited" && draft.Rows.Single(e => e.Id == zip.Id).Hidden &&
             !draft.Rows.Single(e => e.Id == hidden.Id).Hidden, "apply pending edits, including a reveal with no Shell node");
-        Check(DriveMenu.Project([shell[3], shell[3] with { Token = 20 }], inventory, [], [], e => e)
+        Check(SelectionMenu.Project(new(Scene.Drive, Surface.Classic, ""), [shell[3], shell[3] with { Token = 20 }], inventory, [], [], e => e)
             .Rows.All(e => e.Hidden || e.Caps == Capability.None), "repeated verb grants no rights");
-        Check(DriveMenu.Project([shell[7] with { Verb = "Other" }, shell[3] with { Verb = "" }],
+        Check(SelectionMenu.Project(new(Scene.Drive, Surface.Classic, ""), [shell[7] with { Verb = "Other" }, shell[3] with { Verb = "" }],
             inventory, [], [], e => e).Rows.All(e => e.Hidden || e.Caps == Capability.None),
             "a similar caption does not establish identity");
 
         var custom = new MenuEntry { Scene = Scene.Drive, Kind = EntryKind.Custom, Id = "abc", Name = "Demo" };
         var empty = custom with { Kind = EntryKind.Group, Id = "group", Name = "Other" };
         NativeNode[] installed = [shell[0], new(30, "Demo", "RightKit.00000.abc"), new(31, "Other", "", true), shell[^1]];
-        var managed = DriveMenu.Project(installed, [], [empty, custom], [custom with { Name = "Renamed" }], e => e);
+        var managed = SelectionMenu.Project(new(Scene.Drive, Surface.Classic, ""), installed, [], [empty, custom], [custom with { Name = "Renamed" }], e => e);
         Check(managed.Rows.Count == 4 && managed.Rows[1].Name == "Renamed" && managed.Rows[2].Kind == EntryKind.Native,
             "skip empty groups in generated numbering and preserve unrelated submenus");
-        Check(DriveMenu.Project(installed, [], [empty, custom], [], e => e).Rows.Count == 3, "pending deletion is not resurrected");
+        Check(SelectionMenu.Project(new(Scene.Drive, Surface.Classic, ""), installed, [], [empty, custom], [], e => e).Rows.Count == 3, "pending deletion is not resurrected");
 
         NativeNode[] visible = [shell[0], shell[3], new(26, "使用 Microsoft Defender扫描...", ""), shell[2], shell[7],
             shell[8], shell[9], shell[10], shell[^1]];
-        var captured = DriveMenu.FromExplorer(sample, visible.Select(n => n with { Verb = "", Icon = "" }).ToArray())!;
+        var captured = SelectionMenu.FromExplorer(Scene.Drive, sample, visible.Select(n => n with { Verb = "", Icon = "" }).ToArray())!;
         Check(captured.Select(n => n.Name).SequenceEqual(visible.Select(n => n.Name)) &&
             captured[3].Icon == "wps" && InheritedMenu.Boundaries(captured).Contains((5, 7)), "Explorer order, icons and separators");
-        var actual = DriveMenu.Project(captured, inventory, [], [], e => e);
+        var actual = SelectionMenu.Project(new(Scene.Drive, Surface.Classic, ""), captured, inventory, [], [], e => e);
         Check(actual.Rows[2] is { Caps: Capability.None, Icon: "shellext.dll", Kind: EntryKind.Native } &&
             actual.Rows.Contains(trae) && actual.Rows.Contains(zip), "Explorer-only Defender icon, no write permissions");
-        Check(DriveMenu.FromExplorer(sample, [shell[0], shell[10], shell[^1]]) == null &&
-            DriveMenu.FromExplorer(sample, [shell[3]]) == null, "reject folders and arbitrary submenu snapshots");
-        var same = DriveMenu.FromExplorer(sample, [.. visible, shell[3]])!;
+        Check(SelectionMenu.FromExplorer(Scene.Drive, sample, [shell[0], shell[10], shell[^1]]) == null &&
+            SelectionMenu.FromExplorer(Scene.Drive, sample, [shell[3]]) == null, "reject folders and arbitrary submenu snapshots");
+        var same = SelectionMenu.FromExplorer(Scene.Drive, sample, [.. visible, shell[3]])!;
         Check(same.Where(n => n.Name == shell[3].Name).All(n => n.Verb == ""), "duplicate external caption is read-only");
         var changed = visible.Select(n => n == shell[7] ? n with { Name = "Tools" } : n).ToArray();
-        Check(DriveMenu.FromExplorer(sample, changed)![4].Verb == "" &&
-            DriveMenu.FromExplorer(sample, changed, new(ClassicPopupRule.Zip, Group: "Tools"))![4].Verb == "SevenZip",
+        Check(SelectionMenu.FromExplorer(Scene.Drive, sample, changed)![4].Verb == "" &&
+            SelectionMenu.FromExplorer(Scene.Drive, sample, changed, new ClassicPopupRule(ClassicPopupRule.Zip, Group: "Tools"))![4].Verb == "SevenZip",
             "only a verified active transient group recovers the original provider");
         Check(ClassicPopupRule.Normalize("格式化(&A)...") == "格式化..." &&
             ClassicPopupRule.Normalize("格式化（&A）…") == "格式化…" &&

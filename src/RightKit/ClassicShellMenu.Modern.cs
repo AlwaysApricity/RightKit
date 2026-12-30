@@ -6,6 +6,24 @@ namespace RightKit;
 
 internal static partial class ClassicShellMenu
 {
+    // Read only the declared, verified package commands for this selection.
+    // No IContextMenu, command table, invocation or submenu callbacks are
+    // created here. The caller bounds the entire disposable process.
+    internal static NativeNode[]? PreviewModern(Scene scene, string[] paths, ModernMenus.Candidate[] commands)
+    {
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) || commands is not { Length: <= 128 }) return null;
+        if (scene == Scene.Extension) scene = Scene.File;
+        var nodes = new List<NativeNode>();
+        bool read = WithItems(scene, paths, (items, _) =>
+        {
+            bool resolved = commands.Length == 0;
+            foreach (var command in ModernMenus.Confirm(commands, scene, paths))
+                resolved |= ShellSession.PreviewPackage(items, command, nodes);
+            return resolved;
+        });
+        return read ? [.. nodes] : null;
+    }
+
     // Keep the very same selection, command objects and token allocator as
     // the classic menu. No projection of an empty background as a selection.
     private sealed partial class ShellSession
@@ -140,30 +158,83 @@ internal static partial class ClassicShellMenu
             IExplorerCommand? handler = null;
             try
             {
-                if (package != null)
-                {
-                    using var user = Registry.CurrentUser.OpenSubKey(@"Software\Classes\CLSID\" + clsid);
-                    using var legacy = Registry.ClassesRoot.OpenSubKey($@"CLSID\{clsid}\LocalServer32");
-                    if (user != null || legacy != null) return;
-                }
-                // Windows hosts packaged shell extensions in their registered
-                // local server/surrogate. Never LoadLibrary a manifest path.
-                const uint inProc = 1, localServer = 4, noDownload = 0x400, disableAAA = 0x8000;
-                uint contextFlags = (package == null ? inProc : localServer) | noDownload | disableAAA;
-                if (CoCreateInstance(Guid.Parse(clsid), 0, contextFlags, typeof(IExplorerCommand).GUID, out handler) == 0 &&
-                    handler != null && AddCommand(nodes, handler, clsid, verb, parent, package, fallback, names))
+                if (CreateCommand(clsid, package != null, out handler) && handler != null &&
+                    AddCommand(nodes, handler, clsid, verb, parent, package, fallback, names))
                     handler = null; // ownership transferred to the session
             }
             catch (Exception ex) when (ex is not OutOfMemoryException) { }
             finally { Release(handler); }
         }
 
-        private bool Active(IExplorerCommand handler, out uint state)
+        private static bool CreateCommand(string clsid, bool packaged, out IExplorerCommand? handler)
+        {
+            handler = null;
+            if (packaged)
+            {
+                using var user = Registry.CurrentUser.OpenSubKey(@"Software\Classes\CLSID\" + clsid);
+                using var legacy = Registry.ClassesRoot.OpenSubKey($@"CLSID\{clsid}\LocalServer32");
+                if (user != null || legacy != null) return false;
+            }
+            // Windows hosts packaged shell extensions in their registered
+            // local server/surrogate. Never LoadLibrary a manifest path.
+            const uint inProc = 1, localServer = 4, noDownload = 0x400, disableAAA = 0x8000;
+            uint contextFlags = (packaged ? localServer : inProc) | noDownload | disableAAA;
+            return CoCreateInstance(Guid.Parse(clsid), 0, contextFlags, typeof(IExplorerCommand).GUID, out handler) == 0;
+        }
+
+        private static bool TryState(IExplorerCommand handler, IShellItemArray selection, out uint state)
         {
             const int pending = unchecked((int)0x8000000A);
-            int hr = handler.GetState(items!, false, out state);
-            if (hr == pending) hr = handler.GetState(items!, true, out state);
-            return hr == 0 && (state & 3) == 0; // neither ECS_DISABLED nor ECS_HIDDEN
+            int hr = handler.GetState(selection, false, out state);
+            if (hr == pending) hr = handler.GetState(selection, true, out state);
+            return hr == 0;
+        }
+
+        private bool Active(IExplorerCommand handler, out uint state) =>
+            TryState(handler, items!, out state) && (state & 3) == 0; // neither ECS_DISABLED nor ECS_HIDDEN
+
+        private static string Title(IExplorerCommand handler, IShellItemArray selection, string fallback)
+        {
+            string label = handler.GetTitle(selection, out var text) == 0 && !string.IsNullOrWhiteSpace(text)
+                ? text : fallback;
+            string name = Clean(label.StartsWith('@') ? ClassicMenus.Resolve(label, fallback) : label);
+            return name.Length is > 0 and <= 2048 && !name.Any(char.IsControl) ? name : "";
+        }
+
+        internal static bool PreviewPackage(IShellItemArray selection, ModernMenus.Candidate package, List<NativeNode> nodes)
+        {
+            IExplorerCommand? handler = null;
+            try
+            {
+                if (!CreateCommand(package.Clsid, true, out handler) || handler == null ||
+                    handler.GetFlags(out uint flags) != 0) return false;
+                if ((flags & IsSeparator) != 0) return true;
+                if (!TryState(handler, selection, out uint state)) return false;
+                if ((state & 2) != 0) return true; // ECS_HIDDEN is a successful result.
+                string name = Title(handler, selection, "");
+                if (name == "") return false;
+                nodes.Add(new(nodes.Count + 1, name, package.Clsid, (flags & HasChildren) != 0,
+                    Enabled: (state & 1) == 0, Checked: (state & 8) != 0, Icon: PreviewIcon(handler, selection)));
+                return true;
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { return false; }
+            finally { Release(handler); }
+        }
+
+        private static string PreviewIcon(IExplorerCommand handler, IShellItemArray selection)
+        {
+            try
+            {
+                if (handler.GetIcon(selection, out var icon) != 0 || icon is not { Length: > 0 and <= 2048 } ||
+                    icon.Any(char.IsControl)) return "";
+                // An optional resource spec, never a launch target. ShellIcon
+                // rechecks type, local disk and reparse points before reading.
+                string path = icon.Trim().TrimStart('@', '"');
+                if (path.Length > 3 && char.IsAsciiLetter(path[0]) && path[1] == ':' &&
+                    path[2] == '\\' && !path.AsSpan(3).Contains(':')) return icon;
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { }
+            return "";
         }
 
         private bool AddCommand(List<NativeNode> nodes, IExplorerCommand handler, string clsid, string verb,
@@ -177,10 +248,8 @@ internal static partial class ClassicShellMenu
                 return false;
             }
             if (!Active(handler, out var state)) return false;
-            string label = handler.GetTitle(items!, out var text) == 0 && !string.IsNullOrWhiteSpace(text)
-                ? text : fallback;
-            string name = Clean(label.StartsWith('@') ? ClassicMenus.Resolve(label, fallback) : label);
-            if (name.Length is 0 or > 2048 || name.Any(char.IsControl) || names?.Contains(name) == true) return false;
+            string name = Title(handler, items!, fallback);
+            if (name == "" || names?.Contains(name) == true) return false;
             // A command without a canonical GUID falls back to the existing
             // label-based layout identity. Never save a COM ordinal or token.
             if (verb == "" && handler.GetCanonicalName(out var guid) == 0 && guid != Guid.Empty)
@@ -283,7 +352,7 @@ internal static partial class ClassicShellMenu
     private interface IExplorerCommand
     {
         [PreserveSig] int GetTitle(IShellItemArray items, [MarshalAs(UnmanagedType.LPWStr)] out string? title);
-        void GetIcon();
+        [PreserveSig] int GetIcon(IShellItemArray items, [MarshalAs(UnmanagedType.LPWStr)] out string? icon);
         void GetToolTip();
         [PreserveSig] int GetCanonicalName(out Guid guid);
         [PreserveSig] int GetState(IShellItemArray items, [MarshalAs(UnmanagedType.Bool)] bool slow, out uint state);

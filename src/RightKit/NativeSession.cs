@@ -8,7 +8,7 @@ namespace RightKit;
 internal sealed class NativeSession : IDisposable
 {
     private sealed record Selection(Scene Scene, string[] Paths, ModernMenus.Candidate[]? Commands = null,
-        bool DrivePreview = false, bool ExpectPackaged = false);
+        Surface? Preview = null, bool ExpectPackaged = false);
     private static int discovering;
     private readonly Process host;
     private readonly SemaphoreSlim gate = new(1);
@@ -37,28 +37,28 @@ internal sealed class NativeSession : IDisposable
 
     // Anonymous pipes are private to a single child. All blocking I/O stays
     // off the dispatcher, including cancellation when an extension hangs.
-    internal static async Task<NativeNode[]> PreviewDriveAsync(string drive, bool expectPackaged, CancellationToken cancel)
+    internal static async Task<NativeNode[]?> PreviewAsync(Scope scope, string[] paths, bool expectPackaged, CancellationToken cancel)
     {
-        using var session = await OpenAsync(Scene.Drive, [drive], cancel, drivePreview: true,
-            expectPackaged: expectPackaged).ConfigureAwait(false);
+        var scene = scope.Scene == Scene.Extension ? Scene.File : scope.Scene;
+        using var session = await OpenAsync(scene, paths, cancel, scope.Surface, expectPackaged).ConfigureAwait(false);
         cancel.ThrowIfCancellationRequested();
-        return session?.Root ?? [];
+        return session?.Root;
     }
 
     public static Task<NativeSession?> OpenAsync(Scene scene, string[] paths, CancellationToken cancel) =>
-        OpenAsync(scene, paths, cancel, drivePreview: false, expectPackaged: false);
+        OpenAsync(scene, paths, cancel, preview: null, expectPackaged: false);
 
     private static Task<NativeSession?> OpenAsync(Scene scene, string[] paths, CancellationToken cancel,
-        bool drivePreview, bool expectPackaged) =>
+        Surface? preview, bool expectPackaged) =>
         Task.Run<NativeSession?>(async () =>
         {
             if (cancel.IsCancellationRequested) return null;
             NativeSession? session = null;
             try
             {
-                var commands = drivePreview ? null : await CandidatesAsync(scene, paths, cancel).ConfigureAwait(false);
+                var commands = preview != null ? null : await CandidatesAsync(scene, paths, cancel).ConfigureAwait(false);
                 cancel.ThrowIfCancellationRequested();
-                var request = JsonSerializer.Serialize(new Selection(scene, paths, commands, drivePreview, expectPackaged));
+                var request = JsonSerializer.Serialize(new Selection(scene, paths, commands, preview, expectPackaged));
                 var start = new ProcessStartInfo(Environment.ProcessPath!, "--native-session")
                 {
                     UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = AppContext.BaseDirectory,
@@ -67,7 +67,8 @@ internal sealed class NativeSession : IDisposable
                 };
                 session = new NativeSession(Process.Start(start) ?? throw new InvalidOperationException());
                 session.Root = session.Read(request, cancel);
-                if (session.Root.Any(item => !item.Separator) && !cancel.IsCancellationRequested) return session;
+                if (!cancel.IsCancellationRequested && (preview == Surface.Modern || session.Root.Any(item => !item.Separator)))
+                    return session;
             }
             catch (Exception) { /* Unsupported selection or an extension failed to load. */ }
             session?.Dispose();
@@ -169,21 +170,30 @@ internal sealed class NativeSession : IDisposable
 
         // A preview has no command channel. Exit immediately after sending
         // the first level, even if more data was written to the pipe.
-        if (target.DrivePreview)
+        if (target.Preview != null)
         {
-            if (target.Scene != Scene.Drive) return;
+            if (target.Scene is not (Scene.Drive or Scene.File or Scene.Multi or Scene.Mixed) ||
+                MenuTarget.FromPaths(target.Paths, new Layout()) == null) return;
+            if (target.Preview == Surface.Modern)
+            {
+                var candidates = ModernMenus.Candidates(target.Scene, target.Paths);
+                var visible = ClassicShellMenu.PreviewModern(target.Scene, target.Paths, candidates);
+                output.WriteLine(JsonSerializer.Serialize(visible));
+                return;
+            }
+            if (target.Preview != Surface.Classic) return;
             NativeNode[] snapshot = [];
-            void ReadDrive() => ClassicShellMenu.Serve(Scene.Drive, target.Paths, (root, _, _) =>
+            void ReadSelection() => ClassicShellMenu.Serve(target.Scene, target.Paths, (root, _, _) =>
             {
                 snapshot = root;
                 return true;
-            }, ready: () => false, drivePreview: true);
-            ReadDrive();
+            }, ready: () => false, previewOnly: true);
+            ReadSelection();
             // On a cold host the first full query may initialise packaged
-            // drive verbs without including them. Retry once in this STA,
+            // verbs without including them. Retry once in this STA,
             // under the same deadline. Never append unrelated modern verbs.
             if (target.ExpectPackaged && snapshot.Length != 0 && !snapshot.Any(n => Guid.TryParse(n.Verb, out _)))
-                ReadDrive();
+                ReadSelection();
             output.WriteLine(JsonSerializer.Serialize(snapshot));
             return;
         }

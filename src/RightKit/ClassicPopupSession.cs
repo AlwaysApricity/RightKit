@@ -6,7 +6,7 @@ using System.Text;
 
 namespace RightKit;
 
-// Installed for applied classic-popup rules or an explicit, bounded drive
+// Installed for applied classic-popup rules or an explicit, bounded selection
 // sample. Explorer owns input, drawing, dispatch and submenu population.
 // WinEvent delivery is asynchronous and out of process, on our message loop.
 internal sealed class ClassicPopupSession : IDisposable
@@ -18,64 +18,114 @@ internal sealed class ClassicPopupSession : IDisposable
     private readonly Dictionary<string, bool> matched = [];
     private ClassicPopupRule[] rules = [];
     private nint active;
-    private bool activeZip;
+    private readonly List<ClassicPopupRule> activeRules = [];
     private readonly List<IDisposable> changes = [];
     private readonly DispatcherQueueTimer settle;
     private nint pending;
     private uint pendingThread, pendingTime;
     private bool updating;
     private Action<nint, nint, uint, nint>? sample;
+    private nint sampledWindow;
+    private CancellationTokenSource? capture;
 
     // A dedicated, time-limited observer, separate from the optional live
     // rules. It never edits a popup, installs an input hook or opens a menu.
-    internal async Task<NativeNode[]?> CaptureDriveAsync(string drive, NativeNode[] baseline, CancellationToken cancel)
+    internal async Task<(string[] Paths, NativeNode[] Shell, NativeNode[] Observed)?> CaptureSelectionAsync(
+        Scope scope, string[] expected, NativeNode[]? baseline, CancellationToken cancel)
     {
+        if (capture != null || cancel.IsCancellationRequested || scope.Surface != Surface.Classic ||
+            scope.Scene is not (Scene.File or Scene.Extension or Scene.Drive or Scene.Multi or Scene.Mixed) ||
+            expected.Length > MenuTarget.MaxSelection) return null;
+        var selected = expected.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (selected.Count != expected.Length) return null;
+        int maxItems = selected.Count > 0 ? selected.Count :
+            scope.Scene is Scene.Multi or Scene.Mixed ? MenuTarget.MaxSelection : 1;
         using var session = new ClassicPopupSession();
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(TimeSpan.FromSeconds(45));
-        var result = new TaskCompletionSource<NativeNode[]?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var result = new TaskCompletionSource<(string[], NativeNode[], NativeNode[])>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
         var token = limit.Token;
+        bool reading = false;
         session.sample = async (window, root, pid, menu) =>
         {
+            if (reading || result.Task.IsCompleted || token.IsCancellationRequested) return;
+            reading = true;
+            session.sampledWindow = window;
             try
             {
-                if (!await ExplorerTarget.IsDriveSelectedAsync(root, pid, drive, token) ||
-                    token.IsCancellationRequested || session.listener == 0 || !IsWindowVisible(window) ||
-                    GetWindowThreadProcessId(window, out var current) == 0 || current != pid || Menu(window) != menu) return;
-                int count = GetMenuItemCount(menu);
-                if (count is < 2 or > 128) return;
-                var nodes = new List<NativeNode>();
-                var text = new StringBuilder(1024);
-                for (int i = 0; i < count; i++)
+                var paths = await ExplorerTarget.SelectedPathsAsync(root, pid, maxItems, token);
+                if (paths == null || token.IsCancellationRequested || session.listener == 0 || session.sampledWindow != window ||
+                    selected.Count > 0 && (paths.Length != selected.Count || !selected.SetEquals(paths)) ||
+                    !IsWindowVisible(window) || GetWindowThreadProcessId(window, out var current) == 0 ||
+                    current != pid || Menu(window) != menu) return;
+
+                // Snapshot both the popup and our temporary edits before a
+                // slow Shell provider can outlive the user's open menu.
+                var observed = ReadPopup(window, menu);
+                if (observed == null) return;
+                ClassicPopupRule[] applied = active == window ? [.. activeRules] : [];
+                var target = await Task.Run(() => MenuTarget.FromPaths(paths, new Layout()), token);
+                if (token.IsCancellationRequested || target == null || !target.Scenes.Contains(scope.Scene) ||
+                    scope.Scene == Scene.Extension && !string.Equals(scope.Extension, target.ShellExtension,
+                        StringComparison.OrdinalIgnoreCase)) return;
+
+                var shell = selected.Count > 0 ? baseline : null;
+                shell ??= await NativeSession.PreviewAsync(scope, paths, true, token);
+                if (token.IsCancellationRequested || shell == null) return;
+                // Explorer can finish loading packaged verbs after the popup opens.
+                // Check this same popup once more, without delaying the popup or
+                // adding Shell commands the user never actually saw.
+                if (scope.Scene != Scene.Drive && session.sampledWindow == window)
                 {
-                    uint state = GetMenuState(menu, i, 0x400);
-                    if (state == uint.MaxValue) return;
-                    // GetMenuState encodes a popup's child count in the high
-                    // byte, which can otherwise look like MFT_SEPARATOR.
-                    bool submenu = GetSubMenu(menu, i) != 0;
-                    if (!submenu && (state & 0x800) != 0)
+                    if (baseline != null) await Task.Delay(180, token);
+                    if (session.sampledWindow == window && IsWindowVisible(window) &&
+                        GetWindowThreadProcessId(window, out var owner) != 0 && owner == pid &&
+                        Menu(window) == menu && ReadPopup(window, menu) is { } settled)
                     {
-                        nodes.Add(new(i + 1, "", "", Separator: true));
-                        continue;
+                        observed = settled;
+                        applied = active == window ? [.. activeRules] : [];
                     }
-                    text.Clear();
-                    int length = GetMenuStringW(menu, i, text, text.Capacity, 0x400);
-                    if (length <= 0 || length >= text.Capacity - 1) continue;
-                    nodes.Add(new(i + 1, ClassicPopupRule.Normalize(text.ToString()), "", submenu,
-                        (state & 3) == 0, Checked: (state & 8) != 0, Default: !submenu && (state & 0x1000) != 0));
                 }
-                var zip = active == window && activeZip
-                    ? rules.FirstOrDefault(r => r.Provider == ClassicPopupRule.Zip) : null;
-                if (Menu(window) == menu && GetMenuItemCount(menu) == count &&
-                    DriveMenu.FromExplorer(baseline, [.. nodes], zip) is { } captured)
-                    result.TrySetResult(captured);
+                if (SelectionMenu.FromExplorer(scope.Scene, shell, observed, applied) is { } captured)
+                    result.TrySetResult((paths, shell, captured));
             }
             catch (Exception) { /* The selection or popup can disappear while Explorer is responding. */ }
+            finally { session.sampledWindow = 0; reading = false; }
         };
         session.listener = SetWinEventHook(6, 7, 0, session.callback, 0, 0, 2);
         if (session.listener == 0) return null;
+        capture = limit;
         try { return await result.Task.WaitAsync(token); }
         catch (OperationCanceledException) { return null; }
+        finally { capture = null; }
+    }
+
+    private static NativeNode[]? ReadPopup(nint window, nint menu)
+    {
+        int count = GetMenuItemCount(menu);
+        if (count is < 2 or > 128) return null;
+        var nodes = new List<NativeNode>(count);
+        var text = new StringBuilder(1024);
+        for (int i = 0; i < count; i++)
+        {
+            uint state = GetMenuState(menu, i, 0x400);
+            if (state == uint.MaxValue) return null;
+            // GetMenuState encodes a popup's child count in the high
+            // byte, which can otherwise look like MFT_SEPARATOR.
+            bool submenu = GetSubMenu(menu, i) != 0;
+            if (!submenu && (state & 0x800) != 0)
+            {
+                nodes.Add(new(i + 1, "", "", Separator: true));
+                continue;
+            }
+            text.Clear();
+            int length = GetMenuStringW(menu, i, text, text.Capacity, 0x400);
+            if (length <= 0 || length >= text.Capacity - 1) continue;
+            nodes.Add(new(i + 1, ClassicPopupRule.Normalize(text.ToString()), "", submenu,
+                (state & 3) == 0, Checked: (state & 8) != 0, Default: !submenu && (state & 0x1000) != 0));
+        }
+        return IsWindowVisible(window) && Menu(window) == menu && GetMenuItemCount(menu) == count ? [.. nodes] : null;
     }
 
     internal ClassicPopupSession()
@@ -123,6 +173,7 @@ internal sealed class ClassicPopupSession : IDisposable
         {
             if (kind == 7)
             {
+                if (window == sampledWindow) sampledWindow = 0;
                 if (window == pending) { pending = 0; settle.Stop(); }
                 if (window == active) ReleaseMenu();
                 return;
@@ -159,7 +210,6 @@ internal sealed class ClassicPopupSession : IDisposable
             if (GetWindowThreadProcessId(root, out var owner) == 0 || owner != pid) return;
             var ownerClass = Class(root);
             if (ownerClass is not ("Progman" or "WorkerW" or "CabinetWClass" or "ExploreWClass")) return;
-            if (sample != null && ownerClass is not ("CabinetWClass" or "ExploreWClass")) return;
             if (sample == null && ownerClass is ("CabinetWClass" or "ExploreWClass") &&
                 rules.All(r => r.Provider == Coodesker.EntryId)) return;
             using var process = OpenProcess(0x1000, false, pid);
@@ -216,20 +266,21 @@ internal sealed class ClassicPopupSession : IDisposable
         }
         changes.Add(change);
         active = window;
-        if (rule.Provider == ClassicPopupRule.Zip) activeZip = true;
+        activeRules.Add(rule);
         matched[rule.Provider] = true;
     }
 
     private void ReleaseMenu()
     {
         active = 0;
-        activeZip = false;
+        activeRules.Clear();
         for (int i = changes.Count - 1; i >= 0; --i) changes[i].Dispose();
         changes.Clear();
     }
 
     public void Dispose()
     {
+        capture?.Cancel();
         pending = 0;
         settle.Stop();
         if (listener != 0) UnhookWinEvent(listener);

@@ -56,7 +56,11 @@ public sealed partial class MainWindow
 
     private Example? ExampleFor(Scope scope)
     {
-        if (explicitExample?.Scope == scope) return explicitExample;
+        if (explicitExample is { } chosen && (chosen.Scope == scope ||
+            chosen.Scope.Scene is Scene.File or Scene.Extension && chosen.Paths.Length == 1 &&
+            (scope.Scene == Scene.File || scope.Scene == Scene.Extension &&
+                scope.Extension.Equals(Path.GetExtension(chosen.Paths[0]), StringComparison.OrdinalIgnoreCase))))
+            return chosen with { Scope = scope };
         var folder = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
         string FileInApp(string name) => Path.Combine(folder, name);
         // Use only our own files for illustrative previews, never an
@@ -68,10 +72,10 @@ public sealed partial class MainWindow
             Scene.Desktop => [desktop],
             Scene.Background => [folder],
             Scene.Folder => [assets],
-            Scene.File => [FileInApp("RightKit.dll")],
+            Scene.File => [FileInApp("README.md")],
             Scene.Drive => [Path.GetPathRoot(folder)!],
-            Scene.Multi => [FileInApp("RightKit.dll"), FileInApp("RightKit.Core.dll")],
-            Scene.Mixed => [assets, FileInApp("RightKit.dll")],
+            Scene.Multi => [FileInApp("README.md"), FileInApp("RightKit.dll")],
+            Scene.Mixed => [FileInApp("README.md"), assets],
             Scene.Extension => scope.Extension switch
             {
                 ".md" => [FileInApp("README.md")],

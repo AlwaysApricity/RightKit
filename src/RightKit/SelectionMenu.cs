@@ -2,9 +2,9 @@ using RightKit.Core;
 
 namespace RightKit;
 
-// A drive letter is sample data, never a registry scope or a layout key.
+// A selected path is sample data, never a registry scope or a layout key.
 // The projection lives in the editor only and owns no callable Shell tokens.
-internal sealed class DriveMenu
+internal sealed class SelectionMenu
 {
     internal Dictionary<string, NativeNode> Nodes { get; } = [];
     internal List<MenuEntry> Rows { get; } = [];
@@ -36,15 +36,17 @@ internal sealed class DriveMenu
     // Correlate two snapshots of the same root. Never use the index of a
     // visible command as a verb. Unrecognised and ambiguous captions are
     // display-only. Explorer owns the final order, visibility and dividers.
-    internal static NativeNode[]? FromExplorer(NativeNode[] shell, NativeNode[] observed, ClassicPopupRule? activeZip = null)
+    internal static NativeNode[]? FromExplorer(Scene scene, NativeNode[] shell, NativeNode[] observed,
+        params ClassicPopupRule[] active)
     {
         // Only undo a transient caption that this process actually applied
         // to this popup. The editor will overlay the current draft below.
-        if (activeZip is { Provider: ClassicPopupRule.Zip })
+        foreach (var rule in active)
         {
-            string label = activeZip.Group != "" ? activeZip.Group : activeZip.Name;
-            if (label != "" && observed.Count(n => n.Submenu && n.Name == label) == 1)
-                observed = observed.Select(n => n.Submenu && n.Name == label ? n with { Name = "7-Zip" } : n).ToArray();
+            string label = rule.Group != "" ? rule.Group : rule.Name;
+            var originals = shell.Where(n => n.Submenu && rule.Matches(n.Name)).ToArray();
+            if (label != "" && originals.Length == 1 && observed.Count(n => n.Submenu && n.Name == label) == 1)
+                observed = observed.Select(n => n.Submenu && n.Name == label ? n with { Name = originals[0].Name } : n).ToArray();
         }
         static (string, bool) Key(NativeNode node) => (node.Name, node.Submenu);
         var source = shell.Where(n => !n.Separator).ToLookup(Key);
@@ -58,34 +60,53 @@ internal sealed class DriveMenu
             result.Add(item with { Token = result.Count + 1, Verb = match?.Verb ?? "", Icon = match?.Icon ?? "",
                 Default = item.Default || match?.Default == true });
         }
-        // Reject background, toolbar and cascading menus even if the drive
-        // is still selected behind the popup.
-        if (!result.Any(n => Equal(n.Verb, "open")) || !result.Any(n => Equal(n.Verb, "properties")) ||
-            (shell.Any(n => Equal(n.Verb, "format")) ? !result.Any(n => Equal(n.Verb, "format"))
-                : !result.Any(n => Equal(n.Verb, "link") || Equal(n.Verb, "copy")))) return null;
+        // A toolbar or submenu may open without changing the selection.
+        // Unlike a drive, a mixed selection often has no default Open verb.
+        bool Has(string verb) => result.Any(n => Equal(n.Verb, verb));
+        if (!Has("properties")) return null;
+        if (scene == Scene.Drive)
+        {
+            if (!Has("open") || (shell.Any(n => Equal(n.Verb, "format")) ? !Has("format")
+                : !Has("link") && !Has("copy"))) return null;
+        }
+        else if (!Has("copy") || !(Has("cut") || Has("delete") || Has("link"))) return null;
         return [.. result];
     }
 
-    internal static DriveMenu Project(NativeNode[] menu, IReadOnlyList<MenuEntry> registrations,
+    internal static SelectionMenu Project(Scope scope, NativeNode[] menu, IReadOnlyList<MenuEntry> registrations,
         IEnumerable<MenuEntry> applied, IEnumerable<MenuEntry> draft, Func<MenuEntry, MenuEntry> preview)
     {
-        var result = new DriveMenu();
-        var sources = registrations.Where(e => e.Scene == Scene.Drive && e.ParentId == "" && !e.IsCustom).ToArray();
+        var result = new SelectionMenu();
+        // VS Code is registered on both surfaces with one shared identity.
+        // Prefer the registration from this surface, without duplicating it
+        // when hidden or losing its reversible rename operation.
+        var sources = registrations.Where(e => e.Scene == scope.Scene && e.ParentId == "" && !e.IsCustom &&
+            (scope.Scene != Scene.Extension || Equal(e.Extension, scope.Extension)) &&
+            (scope.Surface == e.Surface || scope.Surface == Surface.Classic && e.Kind == EntryKind.Packaged))
+            .OrderByDescending(e => e.Surface == scope.Surface).DistinctBy(e => e.Id, StringComparer.OrdinalIgnoreCase).ToArray();
         var byVerb = sources.Where(e => e.Surface == Surface.Classic && e.Kind == EntryKind.Static &&
             e.Id.StartsWith("classic:", StringComparison.OrdinalIgnoreCase))
             .ToLookup(e => e.Id[(e.Id.LastIndexOf('\\') + 1)..], StringComparer.OrdinalIgnoreCase);
         var counts = menu.Where(n => !n.Separator && n.Verb != "")
             .CountBy(n => n.Verb, StringComparer.OrdinalIgnoreCase).ToDictionary(StringComparer.OrdinalIgnoreCase);
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var cloud = new ClassicPopupRule(ClassicPopupRule.WpsCloud);
         MenuEntry? Resolve(NativeNode node)
         {
+            // The WPS cascade has no canonical verb. A unique submenu can
+            // use our transient placement rule, never a registry write based
+            // on its caption. Global blocking stays in the inventory.
+            if (node.Verb == "" && node.Submenu && cloud.Matches(node.Name) &&
+                menu.Count(n => n.Submenu && cloud.Matches(n.Name)) == 1 &&
+                sources.FirstOrDefault(e => e.Id == cloud.Provider && ClassicPopupRule.Supports(e)) is { } provider)
+                return provider with { Caps = Capability.None };
             if (node.Verb == "" || counts[node.Verb] != 1) return null;
             var verbs = byVerb[node.Verb];
             if (verbs.Any()) return !node.Submenu && verbs.Count() == 1 ? verbs.First() : null;
             if (node.Submenu && Equal(node.Verb, "SevenZip") && Equal(node.Name, "7-Zip"))
                 return sources.FirstOrDefault(e => e.Id == ClassicPopupRule.Zip && ClassicPopupRule.Supports(e));
             if (!Guid.TryParse(node.Verb, out var id) || id == Guid.Empty) return null;
-            var packages = sources.Where(e => e.Kind == EntryKind.Packaged && e.Surface == Surface.Modern &&
+            var packages = sources.Where(e => e.Kind == EntryKind.Packaged &&
                 Guid.TryParse(e.Clsid, out var clsid) && id == clsid).ToArray();
             return packages.Length == 1 ? packages[0] : null;
         }
@@ -119,14 +140,16 @@ internal sealed class DriveMenu
             }
             else
             {
-                // The Defender bitmap belongs to Explorer and may be absent
-                // from an isolated host. Reuse only the installed icon resource.
-                // A product caption never grants edit rights or invocation.
-                var shield = node.Name.Contains("Microsoft Defender", StringComparison.OrdinalIgnoreCase)
-                    ? sources.FirstOrDefault(e => e.Kind == EntryKind.Handler && !e.Hidden &&
-                        e.Clsid == "{09A47860-11B0-4DA5-AFA5-26D86198A780}")?.Icon : null;
-                row = new MenuEntry { Id = $"drive-preview:{node.Token}:{node.Name}", Name = node.Name, Icon = shield ?? "",
-                    Kind = EntryKind.Native, Scene = Scene.Drive, Surface = Surface.Classic };
+                // Some bitmaps are only available in Explorer. A product hint
+                // is for the icon alone, never a command or a write target.
+                string iconId = node.Name.Contains("Microsoft Defender", StringComparison.OrdinalIgnoreCase)
+                    ? "{09A47860-11B0-4DA5-AFA5-26D86198A780}"
+                    : node.Name is "上传到百度网盘" or "整理网盘快捷入口" or "上傳到百度網盤" or "整理網盤快捷入口"
+                    ? "{6D85624F-305A-491D-8848-C1927AA0D790}" : "";
+                var icon = iconId == "" ? null : sources.FirstOrDefault(e =>
+                    e.Kind == EntryKind.Handler && !e.Hidden && e.Clsid == iconId)?.Icon;
+                row = new MenuEntry { Id = $"preview:{node.Token}:{node.Name}", Name = node.Name, Icon = icon ?? "",
+                    Kind = EntryKind.Native, Scene = scope.Scene, Extension = scope.Extension, Surface = scope.Surface };
             }
             result.Nodes.Add(row.Id, display);
             result.Rows.Add(row);

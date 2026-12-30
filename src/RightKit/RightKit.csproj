@@ -20,10 +20,11 @@
     <PublishReadyToRun>false</PublishReadyToRun>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>0.3.0-preview.4</Version>
+    <Version>0.3.0-preview.5</Version>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../RightKit.Core/RightKit.Core.csproj" />
+    <Content Include="../../docs/portable.md" Link="README.md" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2957" />
     <Content Include="../../assets/brand/RightKit.ico" Link="Assets/RightKit.ico" CopyToOutputDirectory="PreserveNewest" />

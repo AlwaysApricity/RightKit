@@ -9,6 +9,19 @@
   <data name="Folder" xml:space="preserve"><value>選取的資料夾</value></data>
   <data name="File" xml:space="preserve"><value>一般檔案</value></data>
   <data name="Files" xml:space="preserve"><value>檔案與多選</value></data>
+  <data name="FilePreview" xml:space="preserve"><value>檔案預覽</value></data>
+  <data name="FileExample" xml:space="preserve"><value>範例 · {0}</value></data>
+  <data name="FileSelection" xml:space="preserve"><value>所選檔案 · {0}</value></data>
+  <data name="FileMore" xml:space="preserve"><value>{0} 等 {1} 個項目</value></data>
+  <data name="FileScopeHint" xml:space="preserve"><value>檔案僅供預覽。變更會影響使用同一登錄項目的所有檔案。</value></data>
+  <data name="FileWaiting" xml:space="preserve"><value>請在 45 秒內，在桌面或檔案總管中以滑鼠右鍵按一下目標檔案或所選項目。讓傳統選單保持開啟片刻。</value></data>
+  <data name="FileWaitingExact" xml:space="preserve"><value>請在 45 秒內以滑鼠右鍵按一下所選的 {0}，讓傳統選單保持開啟片刻。</value></data>
+  <data name="FileTimedOut" xml:space="preserve"><value>無法讀取相符的傳統選單，已保留原本的預覽。</value></data>
+  <data name="FileUnavailable" xml:space="preserve"><value>無法讀取檔案選單，已顯示全部登錄項目。</value></data>
+  <data name="FileChoose" xml:space="preserve"><value>請拖入相符的檔案以預覽，目前顯示全部登錄項目。</value></data>
+  <data name="FileModernHint" xml:space="preserve"><value>僅顯示適用於所選項目的 Windows 11 應用程式擴充功能。系統命令和排列順序由檔案總管決定。</value></data>
+  <data name="FileModernEmpty" xml:space="preserve"><value>所選項目沒有可顯示的應用程式擴充功能。</value></data>
+  <data name="FileModernStatus" xml:space="preserve"><value>可用的應用程式擴充功能 · {0}</value></data>
   <data name="Extension" xml:space="preserve"><value>指定副檔名</value></data>
   <data name="Drive" xml:space="preserve"><value>磁碟機</value></data>
   <data name="DrivePicker" xml:space="preserve"><value>預覽磁碟機</value></data>
@@ -345,7 +358,7 @@
   <data name="RelatedMenus" xml:space="preserve"><value>尋找此軟體的其他選單</value></data>
   <data name="LocateTarget" xml:space="preserve"><value>依檔案定位</value></data>
   <data name="TargetInput" xml:space="preserve"><value>副檔名或本機路徑</value></data>
-  <data name="TargetHint" xml:space="preserve"><value>輸入副檔名、貼上路徑或選取檔案。只讀取類型，不會開啟檔案。</value></data>
+  <data name="TargetHint" xml:space="preserve"><value>輸入副檔名或選取本機檔案。預覽時會向 Windows 查詢選單，不會開啟檔案或執行命令。</value></data>
   <data name="TargetFile" xml:space="preserve"><value>選取檔案</value></data>
   <data name="TargetFolder" xml:space="preserve"><value>選取資料夾</value></data>
   <data name="TargetInvalid" xml:space="preserve"><value>請輸入有效的副檔名，或選取本機上現有的檔案或資料夾。</value></data>

@@ -22,7 +22,7 @@ public sealed partial class MainWindow
     private string PopupTitle(MenuEntry entry)
     {
         if (PopupRule(entry) is not { } rule)
-            return driveMenu?.Nodes.GetValueOrDefault(entry.Id)?.Name ?? ProviderNames.Title(entry, lang);
+            return selectionMenu?.Nodes.GetValueOrDefault(entry.Id)?.Name ?? ProviderNames.Title(entry, lang);
         var name = rule.Name.Length > 0 ? rule.Name : PopupName(entry);
         return rule.Group.Length == 0 ? name : $"{rule.Group}  ›  {name}";
     }
@@ -49,12 +49,12 @@ public sealed partial class MainWindow
         return $"{name}  ·  {PopupPosition(rule)}";
     }
 
-    private string AnchorName(MenuEntry entry) => driveMenu?.Nodes.GetValueOrDefault(entry.Id)?.Name ?? entry.Name;
+    private string AnchorName(MenuEntry entry) => selectionMenu?.Nodes.GetValueOrDefault(entry.Id)?.Name ?? entry.Name;
 
     private bool PopupAnchor(MenuEntry entry) => entry.Surface == Surface.Classic &&
         entry.ParentId.Length == 0 && !entry.Hidden &&
         (entry.Kind is EntryKind.Static or EntryKind.Custom or EntryKind.Group || VSCodeMenu.IsCommand(entry) ||
-            driveMenu?.Nodes.ContainsKey(entry.Id) == true) &&
+            selectionMenu?.Nodes.ContainsKey(entry.Id) == true) &&
         AnchorName(entry).Length > 0 && ClassicPopupRule.TextAllowed(AnchorName(entry), 256);
 
     private void ArrangePreview(MenuEntry[] found)

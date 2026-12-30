@@ -191,14 +191,13 @@ public sealed partial class MainWindow
         var divider = Rule();
         divider.Background = colors.Divider;
         panel.Children.Add(divider);
-        var drive = driveMenu?.Nodes.GetValueOrDefault(item.Id);
-        var name = Text(item.Kind == EntryKind.Separator ? T("Separator") : drive?.Name ?? ProviderNames.Title(item, lang), 16, true, colors.Text, true);
+        var sampled = selectionMenu?.Nodes.GetValueOrDefault(item.Id);
+        var name = Text(item.Kind == EntryKind.Separator ? T("Separator") : sampled?.Name ?? ProviderNames.Title(item, lang), 16, true, colors.Text, true);
         var title = new Grid { ColumnSpacing = 12 };
         title.ColumnDefinitions.Add(new() { Width = new(28) });
         title.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
         nativeNodes.TryGetValue(item.Id, out var native);
-        title.Children.Add((drive ?? native) is { } icon && !(drive is { Icon.Length: 0 } && item.Icon.Length > 0)
-            ? ShellIcon.Native(icon, 25) : ShellIcon.Create(item, 25));
+        title.Children.Add(EditorIcon(item, sampled, native, 25));
         Grid.SetColumn(name, 1);
         title.Children.Add(name);
         panel.Children.Add(title);
@@ -221,16 +220,16 @@ public sealed partial class MainWindow
             panel.Children.Add(block);
         }
 
-        if (drive != null && item.Kind == EntryKind.Native)
+        if (sampled != null && item.Kind == EntryKind.Native)
         {
             panel.Children.Add(InspectorNote(colors, T("DriveReadOnly")));
-            var all = Btn("DriveShowInventory", () => ChooseDrive(""), "\uE8FD");
+            var all = Btn("DriveShowInventory", ShowInventory, "\uE8FD");
             all.HorizontalAlignment = HorizontalAlignment.Stretch;
             panel.Children.Add(all);
             return card;
         }
-        if (driveMenu != null && (item.Caps != Capability.None || item.IsCustom))
-            panel.Children.Add(InspectorNote(colors, T("DriveScopeHint")));
+        if (selectionMenu != null && (item.Caps != Capability.None || item.IsCustom))
+            panel.Children.Add(InspectorNote(colors, PreviewHint));
         if (VSCodeMenu.IsCommand(item) && item.Can(Capability.Rename))
             panel.Children.Add(InspectorNote(colors, T("VSCodeShared"), true));
         else if (item.Can(Capability.Block) || item.Kind == EntryKind.OpenWith && item.Can(Capability.Hide))
