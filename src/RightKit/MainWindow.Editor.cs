@@ -282,6 +282,7 @@ public sealed partial class MainWindow
         if (menuHost == null) return;
         mainScroll = null;
         ResetDrag();
+        liveStatuses.Clear();
         dropTargets.Clear();
         menuHost.Children.Clear();
         menuHost.ColumnDefinitions.Clear();
@@ -407,7 +408,8 @@ public sealed partial class MainWindow
             nativeNodes.TryGetValue(row.Id, out var native);
             var sampled = selectionMenu?.Nodes.GetValueOrDefault(row.Id);
             var visual = sampled ?? native;
-            if (dividers && parent == null && previous != null && visual != null && nativeLines.Contains((previous.Token, visual.Token)))
+            if (dividers && parent == null && previous != null && visual != null &&
+                (selectionMenu?.HasDivider(previous.Token, visual.Token) ?? nativeLines.Contains((previous.Token, visual.Token))))
                 panel.Children.Add(Divider());
             previous = visual;
             bool focused = row.Id == selected;
@@ -581,6 +583,9 @@ public sealed partial class MainWindow
     private DropTarget? hoverTarget;
     private Button? dragSource;
     private Point pressPoint;
+    private Point dragPoint;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? edgeScroll;
+    private int edgeDirection;
     private uint pointer;
     private bool dragging;
     private TextBlock? dragHint;
@@ -593,6 +598,7 @@ public sealed partial class MainWindow
 
     private void ResetDrag()
     {
+        StopEdgeScroll();
         if (liveGroupDrop != null) liveGroupDrop.Visibility = Visibility.Collapsed;
         if (previewTip != null) previewTip.Visibility = Visibility.Visible;
         if (hoverTarget?.Element is Button target) target.BorderThickness = hoverTarget.Idle;
@@ -603,8 +609,46 @@ public sealed partial class MainWindow
         dragging = false;
     }
 
+    private void StopEdgeScroll()
+    {
+        edgeScroll?.Stop();
+        edgeScroll = null;
+        edgeDirection = 0;
+    }
+
+    // A short dwell lets users drop on the first/last visible row without
+    // moving it. Longer drags can reach commands outside the viewport.
+    private void ScrollAtEdge(ScrollViewer scroll, Point point, Action refresh)
+    {
+        int direction = point.X < 0 || point.X >= scroll.ActualWidth ? 0 :
+            point.Y is >= 0 and < 22 && scroll.VerticalOffset > 0 ? -1 :
+            point.Y >= scroll.ActualHeight - 22 && point.Y < scroll.ActualHeight &&
+                scroll.VerticalOffset < scroll.ScrollableHeight ? 1 : 0;
+        if (edgeDirection == direction) return;
+        StopEdgeScroll();
+        if (direction == 0) return;
+        edgeDirection = direction;
+        var timer = edgeScroll = DispatcherQueue.CreateTimer();
+        timer.Interval = TimeSpan.FromMilliseconds(320);
+        timer.Tick += (_, _) =>
+        {
+            if (timer != edgeScroll) return;
+            if (!dragging || mainScroll != scroll || !scroll.IsLoaded ||
+                (direction < 0 ? scroll.VerticalOffset <= 0 : scroll.VerticalOffset >= scroll.ScrollableHeight))
+            {
+                StopEdgeScroll();
+                return;
+            }
+            timer.Interval = TimeSpan.FromMilliseconds(65);
+            scroll.ChangeView(null, Math.Clamp(scroll.VerticalOffset + direction * 16, 0, scroll.ScrollableHeight), null, true);
+            DispatcherQueue.TryEnqueue(() => { if (timer == edgeScroll) refresh(); });
+        };
+        timer.Start();
+    }
+
     private void BindSource(Button source, MenuEntry item)
     {
+        bool orderable = NativeOrderSource(item);
         source.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, e) =>
         {
             var point = e.GetCurrentPoint(Root);
@@ -626,6 +670,19 @@ public sealed partial class MainWindow
                 return;
             }
             dragging = true;
+            dragPoint = pos.Position;
+            if (!release && orderable && mainScroll is { ScrollableHeight: > 0 } scroll)
+                ScrollAtEdge(scroll, e.GetCurrentPoint(scroll).Position, () => UpdateDrop(null, false));
+            else StopEdgeScroll();
+            UpdateDrop(e, release);
+        }
+
+        void UpdateDrop(PointerRoutedEventArgs? e, bool release)
+        {
+            // A scroll tick has no new pointer event. Recompute the target
+            // from the last point on the root instead of retaining event args.
+            Point RelativeTo(FrameworkElement element) => e != null ? e.GetCurrentPoint(element).Position :
+                Root.TransformToVisual(element).TransformPoint(dragPoint);
             bool live = ClassicPopupRule.Supports(item);
             if (live && liveGroupDrop != null)
             {
@@ -640,7 +697,6 @@ public sealed partial class MainWindow
             // Rows are registered before their containing group panel. The
             // first visible hit is the most specific valid drop position.
             bool inside = false, below = false, nativeOrder = false;
-            bool orderable = NativeOrderSource(item);
             string? rejected = null;
             foreach (var target in dropTargets)
             {
@@ -649,17 +705,18 @@ public sealed partial class MainWindow
                     : element == liveGroupDrop || !orderable && (target.LiveOnly ||
                         target.Row is { } candidate && ClassicPopupRule.Supports(candidate))) continue;
                 if (!element.IsLoaded || !element.IsHitTestVisible) continue;
-                var point = e.GetCurrentPoint(element).Position;
+                var point = RelativeTo(element);
                 if (point.X < 0 || point.Y < 0 || point.X >= element.ActualWidth || point.Y >= element.ActualHeight) continue;
                 if (element is Button or TextBlock && element.Parent is StackPanel parent &&
                     parent.Parent is FrameworkElement viewport)
                 {
-                    double y = e.GetCurrentPoint(viewport).Position.Y;
+                    double y = RelativeTo(viewport).Y;
                     if (y < 0 || y >= viewport.ActualHeight) continue;
                 }
                 var row = target.Row;
                 if (row != null && row.Id != item.Id && !live && !item.IsCustom &&
-                    (orderable && !row.IsCustom || item.Kind == EntryKind.Packaged || row.Kind == EntryKind.Packaged))
+                    (orderable && !row.IsCustom || item.Kind is EntryKind.Packaged or EntryKind.Native ||
+                        row.Kind == EntryKind.Packaged || selectionMenu?.LeafIds.ContainsKey(row.Id) == true))
                 {
                     if (!orderable || !NativeOrderTarget(row)) rejected = "OrderUnsupported";
                     else if (!UniqueTitle(item) || !UniqueTitle(row)) rejected = "OrderAmbiguous";
@@ -710,7 +767,7 @@ public sealed partial class MainWindow
                 {
                     var rule = PopupRule(item) ?? new ClassicPopupRule(item.Id);
                     if (drop.Element == liveGroupDrop) EditPopup(item, rule, true);
-                    else if (row != null) EditPopup(item, rule with { Anchor = AnchorName(row), After = below });
+                    else if (row != null) EditPopup(item, rule with { Anchor = PopupAnchorTitle(row), After = below });
                     return;
                 }
                 string parentId = inside ? row!.Id : row?.ParentId ?? "";
@@ -728,6 +785,7 @@ public sealed partial class MainWindow
         }
         source.AddHandler(UIElement.PointerMovedEvent, new PointerEventHandler((_, e) => Process(e, false)), true);
         source.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler((_, e) => Process(e, true)), true);
+        source.PointerCaptureLost += (_, _) => { if (dragSource == source) StopEdgeScroll(); };
         source.PointerCanceled += (_, _) => { if (dragSource == source) ResetDrag(); };
     }
 }

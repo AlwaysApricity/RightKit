@@ -62,6 +62,13 @@ internal static class FileMenuTests
         observed = observed.Select(n => n with { Verb = "", Icon = "", Default = false }).ToArray();
         var captured = SelectionMenu.FromExplorer(Scene.File, shell, observed)!;
         var view = SelectionMenu.Project(Files, captured, registrations, [], [], e => e);
+        var grouped = SelectionMenu.Project(Files, shell, registrations, [], [], e => e);
+        MenuEntry ByToken(int token) => grouped.Rows.Single(r => grouped.Nodes.GetValueOrDefault(r.Id)?.Token == token);
+        Check(grouped.HasDivider(11, 13) && !grouped.HasDivider(13, 14), "original Baidu section");
+        grouped.JoinSection(ByToken(13), ByToken(4));
+        Check(!grouped.HasDivider(4, 13) && grouped.HasDivider(11, 14), "move one leaf across sections");
+        grouped.JoinSection(ByToken(14), ByToken(13));
+        Check(!grouped.HasDivider(13, 14) && grouped.HasDivider(11, 15), "follow a moved anchor, preserve neighbours");
         var visible = view.Rows.Where(e => !e.Hidden).ToArray();
         Check(visible.Select(e => view.Nodes[e.Id].Name).SequenceEqual(observed.Where(n => !n.Separator).Select(n => n.Name)),
             "Explorer order and visibility take precedence over the inventory");

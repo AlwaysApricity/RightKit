@@ -135,7 +135,9 @@ public sealed partial class MainWindow
                 direct != null && prefs.Provider == MenuProvider.Layout ? T("LayoutApplied") : T("LayoutInactive");
             if (draft.Changes.TryGetValue(Coodesker.EntryId, out var change) && Coodesker.IsEntry(change.Before))
                 message = change.After.Hidden ? T("CoodeskerSaved") : T("Applied") + " " + T("CoodeskerNote");
-            if (popupChanges && draft.Layout.ClassicLeaves.Any(rule => !classicPopups.Includes(rule)))
+            if (popupChanges && (draft.Layout.ClassicLeaves.Any(rule => !classicPopups.Includes(rule)) ||
+                draft.Layout.ClassicPopups.Any(rule => !classicPopups.Includes(rule)) ||
+                draft.Layout.ClassicOrders.Any(rule => !classicPopups.Includes(rule))))
             {
                 ApplyNotice(InfoBarSeverity.Warning, lang.AppliedCount(draft.Steps.Count), T("LeafInactive"));
                 return true;
@@ -233,9 +235,10 @@ public sealed partial class MainWindow
             if (selectionMenu?.LeafIds.GetValueOrDefault(item.Id) is { } leafId)
             {
                 LeafControls(panel, leafId, item.Name, colors);
+                OrderControls(panel, item, colors);
                 return card;
             }
-            panel.Children.Add(InspectorNote(colors, T("DriveReadOnly")));
+            panel.Children.Add(InspectorNote(colors, T(NativeOrderTarget(item) ? "OrderAnchorHint" : "DriveReadOnly")));
             var all = Btn("DriveShowInventory", ShowInventory, "\uE8FD");
             all.HorizontalAlignment = HorizontalAlignment.Stretch;
             panel.Children.Add(all);
@@ -331,7 +334,7 @@ public sealed partial class MainWindow
         if (item.ExternalDisabled)
             panel.Children.Add(InspectorNote(colors, T("ExternalDisabled")));
         else if (item.Caps == Capability.None && !item.IsCustom && !NativeOrderSource(item))
-            panel.Children.Add(Text(T("Locked"), 14, false, colors.Secondary, true));
+            panel.Children.Add(Text(T(NativeOrderTarget(item) ? "OrderAnchorHint" : "Locked"), 14, false, colors.Secondary, true));
         if (item.Can(Capability.Rename) || item.Can(Capability.Edit))
         {
             var edit = Btn(item.Kind is EntryKind.Static or EntryKind.Native or EntryKind.Packaged || item.CommandStateHandler.Length != 0 ? "Rename" : "Edit",

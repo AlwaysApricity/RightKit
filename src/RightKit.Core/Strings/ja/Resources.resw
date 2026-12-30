@@ -115,8 +115,8 @@
   <data name="OrderNative" xml:space="preserve"><value>標準メニューの並べ替え</value></data>
   <data name="OrderReset" xml:space="preserve"><value>元の順序に戻す</value></data>
   <data name="LeafEdit" xml:space="preserve"><value>メニューの表示を変更</value></data>
-  <data name="LeafReset" xml:space="preserve"><value>このメニュー項目を元に戻す</value></data>
-  <data name="LeafHint" xml:space="preserve"><value>Windows のすべてのクラシック右クリックメニューで、この項目の表示だけを変更します。適用するには RightKit を起動したままにしてください。拡張機能の無効化やアプリの設定変更は行いません。</value></data>
+  <data name="LeafReset" xml:space="preserve"><value>名前と表示状態を元に戻す</value></data>
+  <data name="LeafHint" xml:space="preserve"><value>非表示と名前の変更は、この項目があるすべてのクラシックメニューに適用されます。順序は場所ごとに保存されます。RightKit は起動したままにしてください。拡張機能やアプリの設定は変わりません。</value></data>
   <data name="LeafShredHint" xml:space="preserve"><value>誤ってファイルを完全に削除しないように、カスタム名の前に元のコマンド名を表示します。</value></data>
   <data name="LeafConflict" xml:space="preserve"><value>名前は空欄にできません。他のコマンドと異なる名前を入力してください。</value></data>
   <data name="LeafInactive" xml:space="preserve"><value>変更を保存しました。一部の拡張機能が無効か、識別できないため、該当するコマンドの表示ルールは適用されていません。</value></data>
@@ -127,8 +127,9 @@
   <data name="LeafHuorongScan" xml:space="preserve"><value>Huorong でウイルススキャン</value></data>
   <data name="LeafHuorongUnlock" xml:space="preserve"><value>Huorong でファイルのロックを解除</value></data>
   <data name="LeafHuorongShred" xml:space="preserve"><value>Huorong でファイルを完全に削除</value></data>
-  <data name="OrderNativeHint" xml:space="preserve"><value>別の項目の上半分または下半分にドロップすると、その前または後ろに移動します。クラシックメニューの並べ替えは RightKit の実行中のみ有効です。移動した項目のアイコンが表示されないことがあります。</value></data>
-  <data name="OrderUnsupported" xml:space="preserve"><value>ここには移動できません。名前が重複しないアプリのコマンドを選ぶか、両方の項目が標準メニューにあることを確認してください。</value></data>
+  <data name="OrderNativeHint" xml:space="preserve"><value>別の項目の上半分にドロップするとその前に、下半分なら後ろに移動します。一部のシステムコマンドも基準にできます。クラシックメニューの並べ替えは RightKit の実行中のみ有効です。移動した項目のアイコンが表示されないことがあります。</value></data>
+  <data name="OrderUnsupported" xml:space="preserve"><value>ここには移動できません。このメニューで名前が重複しない対応コマンドを基準に選んでください。</value></data>
+  <data name="OrderAnchorHint" xml:space="preserve"><value>このシステムコマンドの前後に他のコマンドをドラッグできます。このコマンド自体は移動できません。</value></data>
   <data name="OrderAmbiguous" xml:space="preserve"><value>同名のコマンドや識別できないコマンドは安全に並べ替えられません。エクスプローラーと同期してから再試行してください。</value></data>
   <data name="OrderInactive" xml:space="preserve"><value>このメニューに一致する項目がないため、ルールはまだ適用されていません。</value></data>
   <data name="OrderTarget" xml:space="preserve"><value>基準にするコマンド</value></data>

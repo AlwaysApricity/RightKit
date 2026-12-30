@@ -366,21 +366,19 @@ public sealed class Editor
 
     public void OrderClassic(MenuEntry item, string title, MenuEntry anchor, string anchorTitle, bool after)
     {
-        var order = new ClassicOrder(item.Scene, item.Extension, item.Id, title, anchor.Id, anchorTitle, after);
-        if (order.AnchorSubmenu && anchor.Name != anchorTitle && new ClassicPopupRule(anchor.Id).Matches(anchor.Name))
+        var order = new ClassicOrder(item.Scene, item.Extension, item.Id, ClassicOrder.CanonicalTitle(item.Id, title),
+            anchor.Id, ClassicOrder.CanonicalTitle(anchor.Id, anchorTitle), after);
+        if (anchor.Id is ClassicPopupRule.Zip or ClassicPopupRule.WpsCloud &&
+            anchor.Name != anchorTitle && new ClassicPopupRule(anchor.Id).Matches(anchor.Name))
             order = order with { OriginalAnchor = anchor.Name };
-        if (!ClassicOrder.Supports(item) || anchor.Hidden ||
-            !(order.AnchorSubmenu ? ClassicPopupRule.Supports(anchor) : ClassicOrder.Supports(anchor)) ||
-            !order.InScope(anchor.Scene, anchor.Extension) || !order.Valid)
+        if (!order.Valid || !ClassicOrder.Supports(item) || !order.SupportsAnchor(anchor) ||
+            !order.InScope(anchor.Scene, anchor.Extension) || !ClassicPopupRule.TextAllowed(title, 256) ||
+            !ClassicPopupRule.TextAllowed(anchorTitle, 256) || title.Length == 0 || anchorTitle.Length == 0 ||
+            StringComparer.OrdinalIgnoreCase.Equals(title, anchorTitle))
             throw new ArgumentException(nameof(order));
         var existing = Current.Layout.ClassicOrders;
         if (existing.LastOrDefault() == order) return;
-        // A reverse drag between the same two commands supersedes the
-        // previous relationship. Keep every unrelated scene intact.
-        var same = StringComparer.OrdinalIgnoreCase;
-        var next = existing.Where(r => !r.InScope(order.Scene, order.Extension) ||
-            !(same.Equals(r.SourceId, item.Id) || same.Equals(r.SourceId, anchor.Id) && same.Equals(r.AnchorId, item.Id))).ToList();
-        next.Add(order);
+        var next = order.ReplacePosition(existing);
         if (!ClassicOrder.ValidSet(next)) throw new ArgumentException(nameof(order));
         Push(Current with { Layout = Current.Layout with { ClassicOrders = next } },
             new("OrderNative", after ? $"{anchorTitle} → {title}" : $"{title} → {anchorTitle}", item.Scene));

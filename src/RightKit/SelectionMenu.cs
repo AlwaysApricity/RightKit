@@ -9,7 +9,18 @@ internal sealed class SelectionMenu
     internal Dictionary<string, NativeNode> Nodes { get; } = [];
     internal List<MenuEntry> Rows { get; } = [];
     internal Dictionary<string, string> LeafIds { get; } = [];
-    internal static string LeafRowId(string id) => "leaf:" + id;
+    private readonly Dictionary<int, int> sections = [];
+
+    // The shell leaves dividers in place when a command moves. Give the
+    // moved row its target's section so a new neighbour still draws the line.
+    internal void JoinSection(MenuEntry item, MenuEntry anchor)
+    {
+        if (Nodes.TryGetValue(item.Id, out var source) && Nodes.TryGetValue(anchor.Id, out var target) &&
+            sections.TryGetValue(target.Token, out int section)) sections[source.Token] = section;
+    }
+
+    internal bool HasDivider(int left, int right) => sections.TryGetValue(left, out int first) &&
+        sections.TryGetValue(right, out int second) && first != second;
 
     // The preview row remains a non-callable native command with no registry
     // capabilities. The stable ID only identifies a display preference.
@@ -29,7 +40,7 @@ internal sealed class SelectionMenu
             {
                 var originals = capturedBaseline.Where(n => ClassicLeaf.Identify(n.Name) == rule.Id).ToArray();
                 if (originals.Length != 1 || !Eligible(originals[0]) || !ClassicLeaf.Available(rule.Id, registrations)) continue;
-                var key = LeafRowId(rule.Id);
+                var key = ClassicLeaf.RowId(rule.Id);
                 var original = originals[0] with { Token = int.MinValue + Rows.Count };
                 Rows.Add(new MenuEntry { Id = key, Name = original.Name, Kind = EntryKind.Native,
                     Scene = scope.Scene, Extension = scope.Extension, Hidden = true });
@@ -43,7 +54,7 @@ internal sealed class SelectionMenu
             if (row.Kind != EntryKind.Native || !Nodes.TryGetValue(row.Id, out var node) || !Eligible(node) ||
                 ClassicLeaf.Identify(node.Name) is not { } id || counts[id] != 1 ||
                 !ClassicLeaf.Available(id, registrations)) continue;
-            string key = LeafRowId(id);
+            string key = ClassicLeaf.RowId(id);
             var rule = draft.FirstOrDefault(r => r.Id == id);
             bool observed = capturedBaseline != null && rule == applied.FirstOrDefault(r => r.Id == id);
             var title = observed ? node.PopupCaption.Length > 0 ? node.PopupCaption : node.Name :
@@ -164,9 +175,11 @@ internal sealed class SelectionMenu
             e.Kind == EntryKind.Group && children[e.Id].Any(child => child.Kind == EntryKind.Custom)).ToArray();
         var ownVerbs = own.Select((e, i) => $"RightKit.{i:D5}.{e.Id}").ToHashSet(StringComparer.OrdinalIgnoreCase);
         int insertion = -1;
+        int section = 0;
         foreach (var node in menu)
         {
-            if (node.Separator) continue;
+            if (node.Separator) { ++section; continue; }
+            result.sections[node.Token] = section;
             if (ownVerbs.Contains(node.Verb) || node.Verb == "" && node.Submenu &&
                 own.Any(e => e.Kind == EntryKind.Group && e.Name == node.Name) &&
                 menu.Count(n => n.Submenu && n.Name == node.Name) == 1)

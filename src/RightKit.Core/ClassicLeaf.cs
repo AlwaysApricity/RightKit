@@ -24,6 +24,16 @@ public sealed record ClassicLeaf(string Id, string Name = "", bool Hidden = fals
 
     public static string[] Ids => [.. Commands.Keys];
     public static string Caption(string id) => Commands.TryGetValue(id, out var row) ? row.Simplified : "";
+    public static string RowId(string id) => Commands.ContainsKey(id)
+        ? "leaf:" + id : throw new ArgumentException(nameof(id));
+
+    public static string? FromRowId(string? rowId)
+    {
+        const string prefix = "leaf:";
+        if (rowId == null || !rowId.StartsWith(prefix, StringComparison.Ordinal)) return null;
+        string id = rowId[prefix.Length..];
+        return Commands.ContainsKey(id) ? id : null;
+    }
 
     public static string? Identify(string caption)
     {
@@ -50,7 +60,17 @@ public sealed record ClassicLeaf(string Id, string Name = "", bool Hidden = fals
     public static ClassicLeaf[] Active(IReadOnlyList<ClassicLeaf> rules)
     {
         if (rules.Count == 0 || !ValidSet(rules)) return [];
-        var owners = rules.Select(r => Commands[r.Id].Owner).Distinct().ToArray();
+        var active = ActiveIds(rules.Select(r => r.Id));
+        return rules.Where(r => active.Contains(r.Id)).ToArray();
+    }
+
+    // A command can be ordered without a visibility or rename preference.
+    // Verify shared providers just once for all requested command IDs.
+    public static HashSet<string> ActiveIds(IEnumerable<string> ids)
+    {
+        var requested = ids.Where(id => id != null && Commands.ContainsKey(id)).ToHashSet(StringComparer.Ordinal);
+        if (requested.Count == 0) return requested;
+        var owners = requested.Select(id => Commands[id].Owner).Distinct().ToArray();
         var blocked = ModernMenus.ReadBlocks(owners.Select(o => o.Clsid));
         bool Registered(Handler owner)
         {
@@ -72,7 +92,8 @@ public sealed record ClassicLeaf(string Id, string Name = "", bool Hidden = fals
             return false;
         }
         var active = owners.Where(Registered).ToHashSet();
-        return rules.Where(r => active.Contains(Commands[r.Id].Owner)).ToArray();
+        requested.RemoveWhere(id => !active.Contains(Commands[id].Owner));
+        return requested;
     }
 
     // A custom label must never obscure the irreversible file shred action.

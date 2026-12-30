@@ -230,7 +230,46 @@ internal static class NativePopupEditor
 
     // Retain captions for this popup only. No selection query is needed for
     // missing, ambiguous or already adjacent pairs, or after the user hovers.
-    internal sealed record OrderProbe(string[] Captions, string[] Labels, int SelectionLimit);
+    internal sealed class OrderProbe(nint menu, string[] captions, string[] labels, int[] ids, int selectionLimit)
+    {
+        internal string[] Captions { get; private set; } = captions;
+        internal string[] Labels { get; private set; } = labels;
+        internal int SelectionLimit => selectionLimit;
+        internal bool Matches(nint handle, int index, string text, int id) =>
+            handle == menu && Captions[index] == text && ids[index] == id;
+
+        // USER32 has accepted the move and the exact post-edit rows have
+        // been checked. The next rule can reuse this popup's lookup data.
+        internal void Advance(int from, int to, bool divider)
+        {
+            T[] Move<T>(T[] values)
+            {
+                T item = values[from];
+                if (from < to) Array.Copy(values, from + 1, values, from, to - from);
+                else Array.Copy(values, to, values, to + 1, from - to);
+                values[to] = item;
+                if (divider)
+                {
+                    Array.Copy(values, from + 1, values, from, values.Length - from - 1);
+                    Array.Resize(ref values, values.Length - 1);
+                }
+                return values;
+            }
+            Labels = Move(Labels);
+            Captions = Move(Captions);
+            ids = Move(ids);
+        }
+    }
+
+    internal static string OrderLabel(string caption, IReadOnlyDictionary<string, string>? aliases)
+    {
+        string text = ClassicPopupRule.Normalize(caption);
+        // Only undo aliases applied to this popup. An alias that happens
+        // to read "Code" must never take the place of a missing Code verb.
+        if (aliases is { Count: > 0 } && aliases.TryGetValue(text, out var original))
+            return ClassicLeaf.Identify(original) is { } owner ? ClassicLeaf.Caption(owner) : "";
+        return ClassicLeaf.Identify(text) is { } id ? ClassicLeaf.Caption(id) : text;
+    }
 
     internal static OrderProbe? ProbeOrders(nint menu, IReadOnlyList<ClassicOrder> orders,
         IReadOnlyDictionary<string, string>? aliases = null)
@@ -240,6 +279,7 @@ internal static class NativePopupEditor
         if (count is < 2 or > 128 || !DispatchById(menu)) return null;
         var captions = new string[count];
         var labels = new string[count];
+        var ids = new int[count];
         nint buffer = Marshal.AllocHGlobal(Characters * 2);
         try
         {
@@ -248,10 +288,8 @@ internal static class NativePopupEditor
                 if (!Read(menu, i, buffer, out var row, rejectHighlight: true) ||
                     row.Caption.Length == 0 && (row.Type & 0x800) == 0) return null;
                 captions[i] = row.Caption;
-                labels[i] = ClassicPopupRule.Normalize(row.Caption);
-                // A display alias must not impersonate a missing sort source
-                // or anchor. Preserve the raw caption for snapshot checks.
-                if (aliases is { Count: > 0 } && aliases.ContainsKey(labels[i])) labels[i] = "";
+                labels[i] = OrderLabel(row.Caption, aliases);
+                ids[i] = row.Id;
             }
         }
         finally { Marshal.FreeHGlobal(buffer); }
@@ -268,7 +306,7 @@ internal static class NativePopupEditor
             }
             limit = 1;
         }
-        return limit == 0 || count != GetMenuItemCount(menu) ? null : new(captions, labels, limit);
+        return limit == 0 || count != GetMenuItemCount(menu) ? null : new(menu, captions, labels, ids, limit);
     }
 
     // The caller has verified the Explorer window and command provider. Bind
@@ -289,7 +327,7 @@ internal static class NativePopupEditor
             var rows = new Row[count];
             for (int i = 0; i < count; i++)
                 if (!Read(menu, i, buffer, out rows[i], rejectHighlight: true) ||
-                    probe != null && rows[i].Caption != probe.Captions[i]) return null;
+                    probe != null && !probe.Matches(menu, i, rows[i].Caption, rows[i].Id)) return null;
             var source = rows[sourceIndex];
             var target = rows[anchorIndex];
             if (source.Caption != expectedCaption || target.Caption != expectedAnchor ||
@@ -301,11 +339,17 @@ internal static class NativePopupEditor
             string from = ClassicPopupRule.Normalize(source.Caption);
             string to = ClassicPopupRule.Normalize(target.Caption);
             if (from.Length == 0 || to.Length == 0) return null;
+            bool leafTarget = ClassicLeaf.Identify(probe?.Labels[anchorIndex] ?? to) != null;
+            if (leafTarget && (!target.Movable || target.Submenu != 0 || target.Type != 0 || target.State != 0 ||
+                target.Id is <= 0 or >= 0xffff)) return null;
             for (int i = 0; i < count; i++)
             {
                 var row = rows[i];
                 if (i != sourceIndex && row.Submenu == 0 && (row.Id & 0xffff) == source.Id) return null;
-                string label = probe?.Labels[i] ?? ClassicPopupRule.Normalize(row.Caption);
+                if (leafTarget && i != anchorIndex && row.Submenu == 0 && (row.Id & 0xffff) == target.Id) return null;
+                // An alias is canonicalized only for matching the saved
+                // rule. Check actual visible captions for ambiguity here.
+                string label = ClassicPopupRule.Normalize(row.Caption);
                 if (i != sourceIndex && from.Equals(label, StringComparison.OrdinalIgnoreCase) ||
                     i != anchorIndex && to.Equals(label, StringComparison.OrdinalIgnoreCase)) return null;
             }
@@ -322,6 +366,7 @@ internal static class NativePopupEditor
                 current != target || !DispatchById(menu)) return null;
             pending = new Edit(menu, count, shifts, source, rows);
             if (!pending.Commit(buffer) || isolated && !pending.RemoveEmptyDivider(sourceIndex, buffer)) return null;
+            probe?.Advance(sourceIndex, destinationIndex, isolated);
             var applied = pending;
             pending = null;
             return applied;

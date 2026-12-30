@@ -10,7 +10,13 @@ internal static class ClassicLeafTests
     internal static void Run()
     {
         foreach (string id in ClassicLeaf.Ids)
-            Check(ClassicLeaf.Identify(ClassicLeaf.Caption(id)) == id, "exact command identity");
+            Check(ClassicLeaf.Identify(ClassicLeaf.Caption(id)) == id &&
+                ClassicLeaf.FromRowId(ClassicLeaf.RowId(id)) == id, "exact command identity");
+        foreach (var id in new[] { null, "", Upload, "leaf:", "leaf:baidu", "leaf:baidu.upload.extra",
+            "Leaf:baidu.upload", "leaf:BAIDU.UPLOAD", "leaf:huorong.unlock ", "preview:baidu.upload" })
+            Check(ClassicLeaf.FromRowId(id) == null, "only known command row IDs");
+        Check(ClassicLeaf.ActiveIds(["unknown", "leaf:baidu.upload"]).Count == 0,
+            "unknown command IDs do not query or activate a provider");
         Check(ClassicLeaf.Identify(" 上傳到百度網盤(&B)\tCtrl+B") == Upload &&
             ClassicLeaf.Identify("整理網盤快捷入口") == Organize &&
             ClassicLeaf.Identify("上传到百度网盘…") == null &&

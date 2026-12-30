@@ -115,8 +115,8 @@
   <data name="OrderNative" xml:space="preserve"><value>Reorder native menu</value></data>
   <data name="OrderReset" xml:space="preserve"><value>Restore original order</value></data>
   <data name="LeafEdit" xml:space="preserve"><value>Edit how this item appears</value></data>
-  <data name="LeafReset" xml:space="preserve"><value>Reset this menu item</value></data>
-  <data name="LeafHint" xml:space="preserve"><value>Only this item changes in all classic Windows context menus. Keep RightKit running for the rule to apply. The extension stays enabled and the app’s settings stay unchanged.</value></data>
+  <data name="LeafReset" xml:space="preserve"><value>Reset name and visibility</value></data>
+  <data name="LeafHint" xml:space="preserve"><value>Hiding or renaming this command affects all classic menus where it appears. Order is saved per location. Keep RightKit running. The extension and app settings stay unchanged.</value></data>
   <data name="LeafShredHint" xml:space="preserve"><value>To prevent accidental file shredding, the original command name stays in front of your custom name.</value></data>
   <data name="LeafConflict" xml:space="preserve"><value>Enter a name that isn’t blank or already used by another command.</value></data>
   <data name="LeafInactive" xml:space="preserve"><value>Changes saved. Some extensions are disabled or could not be identified. Display rules for their commands are inactive.</value></data>
@@ -127,8 +127,9 @@
   <data name="LeafHuorongScan" xml:space="preserve"><value>Scan with Huorong</value></data>
   <data name="LeafHuorongUnlock" xml:space="preserve"><value>Unlock with Huorong</value></data>
   <data name="LeafHuorongShred" xml:space="preserve"><value>Shred files with Huorong</value></data>
-  <data name="OrderNativeHint" xml:space="preserve"><value>Drop on the top or bottom half of an item to move a command before or after it. The classic menu order applies only while RightKit is running. Moved commands may appear without icons.</value></data>
-  <data name="OrderUnsupported" xml:space="preserve"><value>Can’t move here. Choose an app command with a unique name or check that both items appear in the native menu.</value></data>
+  <data name="OrderNativeHint" xml:space="preserve"><value>Drop on the top half of an item to place a command before it, or the bottom half to place it after. Some system commands can serve as references. Classic menu order applies only while RightKit is running. Moved commands may appear without icons.</value></data>
+  <data name="OrderUnsupported" xml:space="preserve"><value>Can’t move here. Choose a supported reference command with a unique name in this menu.</value></data>
+  <data name="OrderAnchorHint" xml:space="preserve"><value>Drag other commands before or after this system command. The command itself can’t be moved.</value></data>
   <data name="OrderAmbiguous" xml:space="preserve"><value>Commands with duplicate or unrecognized names can’t be reordered safely. Sync from Explorer and try again.</value></data>
   <data name="OrderInactive" xml:space="preserve"><value>No match in this menu. The rule hasn’t taken effect yet.</value></data>
   <data name="OrderTarget" xml:space="preserve"><value>Reference command</value></data>

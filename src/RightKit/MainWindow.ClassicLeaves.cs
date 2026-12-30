@@ -50,7 +50,7 @@ public sealed partial class MainWindow
             if (!inventory && editor.Applied.ClassicLeaves.Contains(rule))
             {
                 var status = Text(T(classicPopups.Status(id)), 14, false, colors.Secondary, true);
-                liveStatus = (id, status);
+                liveStatuses.Add((id, status));
                 panel.Children.Add(status);
             }
             Add("LeafReset", () => SaveLeaf(new(id)), "\uE7A7");
@@ -85,7 +85,7 @@ public sealed partial class MainWindow
                 var next = rule with { Name = value == original ? "" : value };
                 var others = editor.Current.Layout.ClassicLeaves.Where(r => r.Id != id);
                 if (value == "" || !next.Valid || !next.Original && !ClassicLeaf.ValidSet([.. others, next]) ||
-                    rows.Any(r => r.Id != SelectionMenu.LeafRowId(id) && string.Equals(PopupTitle(r),
+                    rows.Any(r => r.Id != ClassicLeaf.RowId(id) && string.Equals(PopupTitle(r),
                         next.Display(original), StringComparison.OrdinalIgnoreCase)))
                 {
                     error.Visibility = Visibility.Visible;

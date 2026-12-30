@@ -7,13 +7,13 @@ namespace RightKit;
 
 public sealed partial class MainWindow
 {
-    private (string Id, TextBlock Label)? liveStatus;
+    // A single inspected command can have separate visibility and order rules.
+    private readonly List<(string Id, TextBlock Label)> liveStatuses = [];
 
     private void RefreshPopupStatus()
     {
-        if (liveStatus is not { } status) return;
-        if (status.Label.IsLoaded) status.Label.Text = T(classicPopups.Status(status.Id));
-        else liveStatus = null;
+        liveStatuses.RemoveAll(status => !status.Label.IsLoaded);
+        foreach (var status in liveStatuses) status.Label.Text = T(classicPopups.Status(status.Id));
     }
 
     private ClassicPopupRule? PopupRule(MenuEntry entry) => ClassicPopupRule.Supports(entry)
@@ -35,7 +35,8 @@ public sealed partial class MainWindow
         "" => T("LiveOriginal"),
         ClassicPopupRule.Top => T("LiveFirst"),
         ClassicPopupRule.Bottom => T("LiveLast"),
-        _ => string.Format(lang.Culture, T(rule.After ? "LiveAfter" : "LiveBefore"), rule.Anchor)
+        _ => string.Format(lang.Culture, T(rule.After ? "LiveAfter" : "LiveBefore"),
+            ClassicLeaf.Identify(rule.Anchor) is { } id ? LeafRule(id).Display(LeafTitle(id)) : rule.Anchor)
     };
 
     private string PopupDescription(ClassicPopupRule rule)
@@ -52,6 +53,8 @@ public sealed partial class MainWindow
 
     private string AnchorName(MenuEntry entry) => selectionMenu?.Nodes.GetValueOrDefault(entry.Id)?.Name ?? entry.Name;
 
+    private string PopupAnchorTitle(MenuEntry entry) => ClassicOrder.CanonicalTitle(entry.Id, AnchorName(entry));
+
     private bool PopupAnchor(MenuEntry entry) => (entry.Surface == Surface.Classic || NativeOrderSource(entry)) &&
         entry.ParentId.Length == 0 && !entry.Hidden &&
         (entry.Kind is EntryKind.Static or EntryKind.Custom or EntryKind.Group || VSCodeMenu.IsCommand(entry) ||
@@ -60,12 +63,22 @@ public sealed partial class MainWindow
 
     private void ArrangePreview(MenuEntry[] found)
     {
+        if (selectionSample?.Captured != null && editor.Current.Layout.ClassicPopups.SequenceEqual(editor.Applied.ClassicPopups))
+            return;
         foreach (var rule in editor.Current.Layout.ClassicPopups)
         {
             int from = Array.FindIndex(found, e => e.Id == rule.Provider && ClassicPopupRule.Supports(e));
             if (from < 0 || found[from].Hidden) continue;
-            int to = rule.Destination(found.Select(e => e.ParentId == "" && !e.Hidden ? AnchorName(e) : "").ToArray(), from);
+            var labels = found.Select(e => e.ParentId == "" && !e.Hidden ? PopupAnchorTitle(e) : "").ToArray();
+            int to = rule.Destination(labels, from);
+            if (to == from) continue;
             var item = found[from];
+            if (selectionMenu != null)
+            {
+                int anchor = rule.Anchor is ClassicPopupRule.Top or ClassicPopupRule.Bottom ? to :
+                    Array.FindIndex(labels, title => StringComparer.OrdinalIgnoreCase.Equals(title, rule.Anchor));
+                if (anchor >= 0) selectionMenu.JoinSection(item, found[anchor]);
+            }
             if (from < to) Array.Copy(found, from + 1, found, from, to - from);
             if (to < from) Array.Copy(found, to, found, to + 1, from - to);
             found[to] = item;
@@ -88,7 +101,7 @@ public sealed partial class MainWindow
             if (editor.Applied.ClassicPopups.Contains(rule))
             {
                 var label = Text(T(classicPopups.Status(item.Id)), 13, false, colors.Secondary, true);
-                liveStatus = (item.Id, label);
+                liveStatuses.Add((item.Id, label));
                 panel.Children.Add(label);
             }
             ActionButton("LiveReset", () => SetPopup(item, new(item.Id)), "\uE7A7");

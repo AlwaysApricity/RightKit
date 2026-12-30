@@ -115,8 +115,8 @@
   <data name="OrderNative" xml:space="preserve"><value>調整原生順序</value></data>
   <data name="OrderReset" xml:space="preserve"><value>還原原生順序</value></data>
   <data name="LeafEdit" xml:space="preserve"><value>修改選單顯示方式</value></data>
-  <data name="LeafReset" xml:space="preserve"><value>還原此選單項目</value></data>
-  <data name="LeafHint" xml:space="preserve"><value>僅調整這個項目在所有 Windows 傳統右鍵選單中的顯示方式。請保持 RightKit 執行，這項調整不會停用擴充功能或變更軟體設定。</value></data>
+  <data name="LeafReset" xml:space="preserve"><value>還原名稱與顯示狀態</value></data>
+  <data name="LeafHint" xml:space="preserve"><value>隱藏和重新命名適用於所有含此項目的傳統選單，排序則依位置儲存。請保持 RightKit 執行。擴充功能與軟體設定不受影響。</value></data>
   <data name="LeafShredHint" xml:space="preserve"><value>為避免誤操作，粉碎檔案的原始名稱會保留在自訂名稱前。</value></data>
   <data name="LeafConflict" xml:space="preserve"><value>名稱不能空白，也不能與其他命令重複。</value></data>
   <data name="LeafInactive" xml:space="preserve"><value>已儲存變更。部分擴充功能未啟用或無法辨識，對應命令的顯示規則尚未生效。</value></data>
@@ -127,8 +127,9 @@
   <data name="LeafHuorongScan" xml:space="preserve"><value>使用火絨安全進行掃毒</value></data>
   <data name="LeafHuorongUnlock" xml:space="preserve"><value>使用火絨安全解除佔用</value></data>
   <data name="LeafHuorongShred" xml:space="preserve"><value>使用火絨安全粉碎檔案</value></data>
-  <data name="OrderNativeHint" xml:space="preserve"><value>拖曳到另一個項目的上半部或下半部，放在該項目之前或之後。僅在 RightKit 執行時調整傳統選單順序。移動的命令可能不會顯示圖示。</value></data>
-  <data name="OrderUnsupported" xml:space="preserve"><value>無法移到這裡。請選擇名稱不重複的軟體命令，或確認兩個項目都在原生選單中。</value></data>
+  <data name="OrderNativeHint" xml:space="preserve"><value>拖曳到另一個項目的上半部可排在該項目之前，下半部則排在之後。部分系統命令也能作為參照。傳統選單排序僅在 RightKit 執行時生效。移動的命令可能不會顯示圖示。</value></data>
+  <data name="OrderUnsupported" xml:space="preserve"><value>無法移到這裡。請從目前選單中選擇支援且名稱不重複的命令作為參照。</value></data>
+  <data name="OrderAnchorHint" xml:space="preserve"><value>可以將其他命令拖曳到此項目之前或之後。此系統命令本身無法移動。</value></data>
   <data name="OrderAmbiguous" xml:space="preserve"><value>無法安全地排列名稱重複或無法辨識的命令。請同步實況後再試一次。</value></data>
   <data name="OrderInactive" xml:space="preserve"><value>目前的選單中找不到相符的項目，規則尚未生效。</value></data>
   <data name="OrderTarget" xml:space="preserve"><value>參照命令</value></data>

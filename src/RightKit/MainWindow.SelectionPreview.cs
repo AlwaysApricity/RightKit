@@ -167,7 +167,6 @@ public sealed partial class MainWindow
             editor.Current.Layout.Entries(scope), PreviewEntry);
         selectionMenu.ApplyLeaves(scope, scanned, editor.Current.Layout.ClassicLeaves, editor.Applied.ClassicLeaves,
             sample.Captured == null ? null : sample.Shell);
-        nativeLines = InheritedMenu.Boundaries(menu);
         string label = DriveEditor ? driveRoot : SampleName(paths);
         var key = sample.Captured != null ? "DriveCaptured" : DriveEditor ? "DriveSample" :
             example.Sample ? "FileExample" : "FileSelection";

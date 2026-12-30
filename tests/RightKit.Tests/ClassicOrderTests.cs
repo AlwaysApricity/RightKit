@@ -24,6 +24,8 @@ internal static class ClassicOrderTests
         Positions();
         Selections();
         Validation();
+        NativeLeaves();
+        SystemAnchors();
         SubmenuAnchors();
         Persistence();
     }
@@ -112,6 +114,115 @@ internal static class ClassicOrderTests
         try { Layout.Parse(json); }
         catch (Exception error) when (error is InvalidDataException or JsonException) { return; }
         throw new Exception("Invalid classic order layout accepted.");
+    }
+
+    private static MenuEntry Leaf(string id) => new()
+    {
+        Id = ClassicLeaf.RowId(id), Name = ClassicLeaf.Caption(id), Scene = Scene.File, Kind = EntryKind.Native
+    };
+
+    private static void NativeLeaves()
+    {
+        var upload = Leaf("baidu.upload");
+        var unlock = Leaf("huorong.unlock");
+        var original = Before with { SourceId = upload.Id, Source = upload.Name };
+        foreach (var id in ClassicLeaf.Ids)
+        {
+            var leaf = Leaf(id);
+            Check(ClassicOrder.Supports(leaf) && (Before with { SourceId = leaf.Id, Source = leaf.Name }).Valid &&
+                (Before with { AnchorId = leaf.Id, Anchor = leaf.Name }).Valid, "each verified leaf can move or anchor");
+        }
+        foreach (var row in new[]
+        {
+            upload with { Name = unlock.Name }, upload with { Name = "Upload" },
+            upload with { Id = "leaf:unknown" }, upload with { Surface = Surface.RightKit },
+            upload with { Surface = Surface.Modern }, upload with { Hidden = true }, upload with { Branch = "nested" },
+            upload with { Caps = Capability.Hide }, upload with { ExternalDisabled = true }, upload with { Command = "app" }
+        }) Check(!ClassicOrder.Supports(row), "only a visible, verified native row can move");
+        foreach (var invalid in new[]
+        {
+            original with { Source = unlock.Name }, original with { Source = "Upload" },
+            original with { Source = "上傳到百度網盤" }, original with { SourceId = "leaf:BAIDU.UPLOAD" },
+            original with { SourceId = "leaf:baidu.other" }, original with { AnchorId = unlock.Id },
+            Before with { Source = upload.Name }, Before with { Anchor = "上傳到百度網盤(&B)" },
+            Before with { AnchorId = ClassicPopupRule.Zip, Anchor = unlock.Name }
+        }) Reject(JsonSerializer.Serialize(new Layout { ClassicOrders = [invalid] }));
+
+        var temp = Directory.CreateTempSubdirectory("RightKit-order-leaves-");
+        try
+        {
+            var editor = new Editor(new TransactionStore(temp.FullName, new NoRegistry()));
+            var traditional = upload with { Name = "上傳到百度網盤" };
+            editor.SetClassicLeaf(new("baidu.upload", "Upload"));
+            editor.SetClassicLeaf(new("huorong.unlock", "Unlock"));
+            editor.OrderClassic(traditional, "Upload", Code, Code.Name, false);
+            editor.OrderClassic(Trae, Trae.Name, traditional, "Upload", true);
+            editor.OrderClassic(unlock, "Unlock", traditional, "Upload", false);
+            ClassicOrder[] expected = [original, Before with { AnchorId = upload.Id, Anchor = upload.Name, After = true },
+                new(Scene.File, "", unlock.Id, unlock.Name, upload.Id, upload.Name, false)];
+            Check(editor.Current.Layout.ClassicOrders.SequenceEqual(expected) && editor.Current.Writes.Count == 0 &&
+                editor.CanQuickApply, "static, packaged and native commands use the stable names without writes");
+            editor.SetClassicLeaf(new("baidu.upload", "Cloud", true));
+            Check(editor.Apply(), "save a hidden anchor");
+            editor.Reload();
+            Check(editor.Applied.ClassicOrders.SequenceEqual(expected), "hiding or renaming a leaf retains its order");
+            editor.SetClassicLeaf(new("baidu.upload"));
+            var properties = new MenuEntry { Id = "system:properties", Kind = EntryKind.Native,
+                Scene = Scene.File, Name = "属性" };
+            editor.OrderClassic(upload, upload.Name, properties, properties.Name, true);
+            var repositioned = editor.Current.Layout.ClassicOrders;
+            Check(repositioned.Count == 3 && repositioned[0] == Before &&
+                repositioned[1] == (expected[2] with { AnchorId = Trae.Id, Anchor = Trae.Name }) &&
+                repositioned[2].AnchorId == properties.Id && repositioned[2].After,
+                "dragging a command again leaves both neighbours in the previous section");
+            editor.Undo();
+            editor.OrderClassic(upload, upload.Name, unlock, "Unlock", true);
+            Check(editor.Current.Layout.ClassicOrders.Count == 2 &&
+                editor.Current.Layout.ClassicOrders.Last().Anchor == unlock.Name, "reverse drag replaces both old ends");
+            editor.Undo();
+            Check(editor.Current.Layout.ClassicOrders.SequenceEqual(expected), "undo latest drag");
+            editor.ResetClassicOrder(original);
+            Check(editor.Current.Layout.ClassicOrders.SequenceEqual(expected[1..]) &&
+                editor.Current.Layout.ClassicLeaves.Single().Name == "Unlock", "reset one order without changing aliases");
+        }
+        finally { temp.Delete(recursive: true); }
+    }
+
+    private static void SystemAnchors()
+    {
+        Check(ClassicOrder.SystemAnchor("CopyAsPath", false) == "system:copyaspath" &&
+            ClassicOrder.SystemAnchor("openas", true) == "system:openas" &&
+            ClassicOrder.SystemAnchor("openas", false) == null && ClassicOrder.SystemAnchor("open", true) == null &&
+            ClassicOrder.SystemAnchor("custom", false) == null && ClassicOrder.SystemAnchor(null, false) == null,
+            "only known verbs with the matching menu shape can anchor commands");
+        var open = Before with { AnchorId = "system:open", Anchor = "打开" };
+        var openAs = Before with { AnchorId = "system:openas", Anchor = "打开方式" };
+        Check(open is { Valid: true, AnchorSubmenu: false } && openAs is { Valid: true, AnchorSubmenu: true },
+            "accept a regular command or Open with");
+        foreach (var invalid in new[]
+        {
+            open with { AnchorId = "system:Open" }, open with { AnchorId = "system:unknown" },
+            open with { SourceId = "system:copy" }, openAs with { OriginalAnchor = "Open with" }
+        }) Reject(JsonSerializer.Serialize(new Layout { ClassicOrders = [invalid] }));
+        var temp = Directory.CreateTempSubdirectory("RightKit-order-system-");
+        try
+        {
+            var editor = new Editor(new TransactionStore(temp.FullName, new NoRegistry()));
+            var anchor = new MenuEntry { Id = openAs.AnchorId, Name = openAs.Anchor, Kind = EntryKind.Native, Scene = Scene.File };
+            Check(!ClassicOrder.Supports(anchor), "system rows are not draggable");
+            foreach (var row in new[] { anchor with { Hidden = true }, anchor with { Name = "Other" },
+                anchor with { Scene = Scene.Multi }, anchor with { Surface = Surface.Modern },
+                anchor with { Kind = EntryKind.Custom }, anchor with { ExternalDisabled = true } })
+            {
+                try { editor.OrderClassic(Trae, Trae.Name, row, anchor.Name, false); }
+                catch (ArgumentException) { continue; }
+                throw new Exception("Unauthorised system anchor accepted.");
+            }
+            editor.OrderClassic(Trae, Trae.Name, anchor, anchor.Name, false);
+            Check(editor.Current.Layout.ClassicOrders.Single() == openAs && editor.Current.Writes.Count == 0,
+                "system anchor remains a read-only reference");
+        }
+        finally { temp.Delete(recursive: true); }
     }
 
     private static void SubmenuAnchors()

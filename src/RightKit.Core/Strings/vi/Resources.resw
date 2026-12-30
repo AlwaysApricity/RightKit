@@ -115,8 +115,8 @@
   <data name="OrderNative" xml:space="preserve"><value>Sắp xếp menu gốc</value></data>
   <data name="OrderReset" xml:space="preserve"><value>Khôi phục thứ tự ban đầu</value></data>
   <data name="LeafEdit" xml:space="preserve"><value>Chỉnh cách hiển thị mục</value></data>
-  <data name="LeafReset" xml:space="preserve"><value>Khôi phục mục này</value></data>
-  <data name="LeafHint" xml:space="preserve"><value>Chỉ thay đổi cách hiển thị mục này trong tất cả menu chuột phải cổ điển của Windows. Hãy giữ RightKit chạy để áp dụng quy tắc. Tiện ích mở rộng vẫn hoạt động và cài đặt ứng dụng không thay đổi.</value></data>
+  <data name="LeafReset" xml:space="preserve"><value>Đặt lại tên và cách hiển thị</value></data>
+  <data name="LeafHint" xml:space="preserve"><value>Việc ẩn hoặc đổi tên áp dụng cho mọi menu cổ điển có lệnh này. Thứ tự được lưu riêng theo vị trí. Hãy giữ RightKit chạy. Tiện ích mở rộng và cài đặt ứng dụng không thay đổi.</value></data>
   <data name="LeafShredHint" xml:space="preserve"><value>Để tránh vô tình hủy tệp vĩnh viễn, tên lệnh gốc sẽ luôn hiển thị trước tên tùy chỉnh.</value></data>
   <data name="LeafConflict" xml:space="preserve"><value>Tên không được để trống hoặc trùng với tên lệnh khác.</value></data>
   <data name="LeafInactive" xml:space="preserve"><value>Đã lưu thay đổi. Một số tiện ích mở rộng đã bị tắt hoặc không thể nhận diện. Quy tắc hiển thị cho các lệnh tương ứng chưa có hiệu lực.</value></data>
@@ -127,8 +127,9 @@
   <data name="LeafHuorongScan" xml:space="preserve"><value>Quét vi-rút bằng Huorong</value></data>
   <data name="LeafHuorongUnlock" xml:space="preserve"><value>Mở khóa tệp bằng Huorong</value></data>
   <data name="LeafHuorongShred" xml:space="preserve"><value>Hủy tệp vĩnh viễn bằng Huorong</value></data>
-  <data name="OrderNativeHint" xml:space="preserve"><value>Thả vào nửa trên hoặc nửa dưới của một mục để đặt lệnh trước hoặc sau mục đó. Thứ tự menu cổ điển chỉ có hiệu lực khi RightKit đang chạy. Lệnh đã di chuyển có thể mất biểu tượng trong menu.</value></data>
-  <data name="OrderUnsupported" xml:space="preserve"><value>Không thể di chuyển đến đây. Hãy chọn lệnh ứng dụng có tên không trùng lặp hoặc kiểm tra xem cả hai mục có trong menu gốc không.</value></data>
+  <data name="OrderNativeHint" xml:space="preserve"><value>Thả vào nửa trên của một mục để đặt lệnh trước mục đó, hoặc nửa dưới để đặt sau. Một số lệnh hệ thống cũng có thể làm mốc. Thứ tự menu cổ điển chỉ có hiệu lực khi RightKit đang chạy. Lệnh đã di chuyển có thể mất biểu tượng trong menu.</value></data>
+  <data name="OrderUnsupported" xml:space="preserve"><value>Không thể di chuyển đến đây. Hãy chọn một lệnh được hỗ trợ có tên không trùng trong menu này để làm mốc.</value></data>
+  <data name="OrderAnchorHint" xml:space="preserve"><value>Bạn có thể kéo lệnh khác đến trước hoặc sau lệnh hệ thống này. Không thể di chuyển chính lệnh này.</value></data>
   <data name="OrderAmbiguous" xml:space="preserve"><value>Không thể sắp xếp an toàn các lệnh trùng tên hoặc không nhận diện được. Hãy đồng bộ từ Explorer rồi thử lại.</value></data>
   <data name="OrderInactive" xml:space="preserve"><value>Không có mục nào khớp trong menu này nên quy tắc chưa có hiệu lực.</value></data>
   <data name="OrderTarget" xml:space="preserve"><value>Lệnh làm mốc</value></data>

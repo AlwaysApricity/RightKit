@@ -25,6 +25,7 @@ internal static class NativePopupEditorTests
         LeafEdits();
         LeafGuards();
         LeafLifetime();
+        LeafOrders();
     }
 
     // Repeatable local HMENU work only. Explorer, providers, COM selection
@@ -110,6 +111,70 @@ internal static class NativePopupEditorTests
                 "no selection lookup once hovering");
         }
         finally { DestroyMenu(menu); }
+    }
+
+    private static void LeafOrders()
+    {
+        const string upload = "上传到百度网盘", organize = "整理网盘快捷入口";
+        const string scan = "使用火绒安全进行杀毒", unlock = "使用火绒安全解锁占用", shred = "使用火绒安全粉碎文件";
+        const string code = "packaged:{1C6DF0C0-192A-4451-BE36-6A59A86A692E}";
+        const string trae = @"classic:*\shell\Trae";
+        ClassicOrder[] rules =
+        [
+            new(Scene.File, "", "leaf:baidu.upload", upload, code, "Code", false),
+            new(Scene.File, "", "leaf:baidu.organize", organize, "leaf:huorong.scan", scan, true),
+            new(Scene.File, "", "leaf:huorong.unlock", unlock, "leaf:baidu.upload", upload, true),
+            new(Scene.File, "", "leaf:huorong.shred", shred, "system:properties", "Properties", true),
+            new(Scene.File, "", "leaf:huorong.scan", scan, "system:open", "Open", false),
+            new(Scene.File, "", trae, "TRAE", "leaf:baidu.organize", organize, true)
+        ];
+        Check(ClassicOrder.ValidSet(rules), "mixed rules with shared handlers");
+        nint menu = CreatePopupMenu();
+        var edits = new Stack<IDisposable>();
+        try
+        {
+            string[] initial = ["&Open", "Code", "TRAE", scan, "使用火絨安全解鎖佔用", shred, "",
+                upload, organize, "", "Properties"];
+            for (int i = 0; i < initial.Length; i++)
+                Check(AppendMenuW(menu, initial[i] == "" ? 0x800 : 0, 100 + i, initial[i]), "leaf order setup");
+            var mark = new Item { Size = Marshal.SizeOf<Item>(), Mask = 1, State = 0x1000 };
+            Check(SetMenuItemInfoW(menu, 0, true, ref mark), "mark default command");
+            var aliases = new Dictionary<string, string> { ["Back & Up"] = upload };
+            using var rename = NativePopupEditor.EditLeaf(menu, upload, "Back & Up", false);
+            var probe = NativePopupEditor.ProbeOrders(menu, rules, aliases);
+            Check(rename != null && probe != null && probe.Labels[7] == upload && probe.Labels[4] == unlock,
+                "bind aliases and Traditional Chinese to the original command");
+            string[] Read() => Enumerable.Range(0, GetMenuItemCount(menu)).Select(i => Caption(menu, i)).ToArray();
+            foreach (var rule in rules)
+            {
+                Check(rule.Locate(probe!.Labels, out int from, out int anchor, out int to) && from != to,
+                    "endpoints present before " + rule.Source);
+                var move = NativePopupEditor.MoveCommand(menu, from, anchor, probe.Captions[from],
+                    probe.Captions[anchor], rule.After, rule.AnchorSubmenu, probe);
+                Check(move != null && Read().SequenceEqual(probe.Captions), "advance snapshot after " + rule.Source);
+                edits.Push(move!);
+            }
+            Check(Read().SequenceEqual([scan, "&Open", "Back && Up", initial[4], "Code", organize,
+                "TRAE", "", "Properties", shred]) && GetMenuItemID(menu, 2) == 107 &&
+                GetMenuItemID(menu, 3) == 104 && (GetMenuState(menu, 1, 0x400) & 0x1000) != 0,
+                "mixed moves keep IDs, default command and remaining separator");
+            while (edits.TryPop(out var edit)) edit.Dispose();
+            rename!.Dispose();
+            Check(Read().SequenceEqual(initial), "undo all moves and the alias");
+            var stale = NativePopupEditor.ProbeOrders(menu, rules);
+            var changed = new Item { Size = Marshal.SizeOf<Item>(), Mask = 2, Id = 501 };
+            Check(stale != null && SetMenuItemInfoW(menu, 7, true, ref changed) &&
+                NativePopupEditor.MoveCommand(menu, 7, 1, upload, "Code", false, probe: stale) == null,
+                "unchanged text with a replacement command ID fails closed");
+            Check(AppendMenuW(menu, 0, 502, "上傳到百度網盤") &&
+                NativePopupEditor.ProbeOrders(menu, [rules[0]]) == null,
+                "ambiguous translations skip even the selection query");
+        }
+        finally
+        {
+            while (edits.TryPop(out var edit)) edit.Dispose();
+            DestroyMenu(menu);
+        }
     }
 
     private static void LeafEdits()
