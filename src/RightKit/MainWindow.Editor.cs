@@ -47,6 +47,10 @@ public sealed partial class MainWindow
         rows = [];
         nativeNodes = [];
         nativeLines = [];
+        driveMenu = null;
+        driveStatus = null;
+        captureButton = null;
+        if (!DriveEditor) driveSample = null;
         exampleStatus = null;
         if (!navigation.Submenu)
         {
@@ -101,11 +105,17 @@ public sealed partial class MainWindow
 
         try
         {
-            var scanned = ShadowMenu ? null : await inventory.ReadAsync(readScope, cancellation);
+            var scanned = ShadowMenu ? null : await ReadEditorInventory(readScope, cancellation);
             if (generation != id || cancellation.IsCancellationRequested) return;
             var found = scanned == null ? await InheritedRows(target, cancellation) :
-                [.. editor.Current.Layout.Entries(target), .. scanned.Select(PreviewEntry)];
+                [.. editor.Current.Layout.Entries(target),
+                    .. scanned.Where(e => !DriveEditor || e.Surface == Surface.Classic).Select(PreviewEntry)];
             if (generation != id || cancellation.IsCancellationRequested) return;
+            if (DriveEditor && driveRoot != "" && scanned != null)
+            {
+                found = await DriveRows(target, scanned, found, cancellation);
+                if (generation != id || cancellation.IsCancellationRequested) return;
+            }
             displayedInventory = scanned;
             // Coodesker inserts its own entry above the Shell verbs, even
             // when custom classic commands are registered at the top.
@@ -128,7 +138,7 @@ public sealed partial class MainWindow
     {
         int id = generation;
         // The extension editor adds a type selector to this row.
-        var tight = narrow && scene == Scene.Extension;
+        var tight = narrow && (scene == Scene.Extension || DriveEditor);
         var left = Stack(true, tight ? 4 : 8);
         var right = Stack(true, tight ? 4 : 8);
         if (InBranch)
@@ -152,9 +162,10 @@ public sealed partial class MainWindow
             }));
         }
         if (!InBranch && scene is Scene.Extension or Scene.OpenWith) left.Children.Add(TypeSelector(false));
+        if (DriveEditor) DriveControls(left);
         if (CustomSupported)
         {
-            bool mini = compact || FileScene;
+            bool mini = compact || FileScene || DriveEditor;
             if (!InBranch) left.Children.Add(Btn("Software", AddSoftware, "\uE710", small: mini));
             if (CanOrganize && (!ShadowMenu || !editor.Current.Layout.InheritNative))
                 left.Children.Add(Btn("ManageApps", () => Organize(parentId: AddDestination), "\uE8CB", small: mini));
@@ -169,7 +180,7 @@ public sealed partial class MainWindow
                 left.Children.Add(restore);
             }
         }
-        var shortSearch = compact || FileScene;
+        var shortSearch = compact || FileScene || DriveEditor;
         var search = editorSearch = new TextBox
         {
             Text = filter, PlaceholderText = shortSearch ? T("SearchShort") : T("Search"),
@@ -303,13 +314,14 @@ public sealed partial class MainWindow
             : CanOrganize && rows.Any(i => i.IsCustom || i.Kind == EntryKind.Static && i.Can(Capability.Hide))
                 ? "DragApps" : "Preview");
         info.Children.Add(Icon("\uE946", 14, Brush("F5FEFF")));
-        info.Children.Add(Text(T(hint) + "   ·   " + visible.Count, 13, false, Brush("F5FEFF")));
+        info.Children.Add(Text((driveStatus ?? T(hint)) + "   ·   " + visible.Count, 13, false, Brush("F5FEFF")));
         dragHint = (TextBlock)info.Children[1];
         defaultHint = dragHint.Text;
         var tip = previewTip = PreviewCaption(info);
         tip.Margin = new(0, 12, 0, 0);
         Grid.SetRow(tip, 1);
-        ToolTipService.SetToolTip(tip, exampleStatus != null ? T("NativeHint") + "\n" + T("GroupDrop") :
+        ToolTipService.SetToolTip(tip, driveStatus != null ? driveStatus + "\n" + T("DriveScopeHint") :
+            exampleStatus != null ? T("NativeHint") + "\n" + T("GroupDrop") :
             T(surface == Surface.Modern ? "NoItemsHint" : ShadowMenu ? "GroupDrop" : "BatchNote"));
         left.Children.Add(tip);
         liveGroupDrop = null;
@@ -375,9 +387,11 @@ public sealed partial class MainWindow
         foreach (var row in list)
         {
             nativeNodes.TryGetValue(row.Id, out var native);
-            if (dividers && parent == null && previous != null && native != null && nativeLines.Contains((previous.Token, native.Token)))
+            var drive = driveMenu?.Nodes.GetValueOrDefault(row.Id);
+            var visual = drive ?? native;
+            if (dividers && parent == null && previous != null && visual != null && nativeLines.Contains((previous.Token, visual.Token)))
                 panel.Children.Add(Divider());
-            previous = native;
+            previous = visual;
             bool focused = row.Id == selected;
             bool hidden = row.Hidden || hiddenGroups.Contains(row.ParentId);
             bool live = ClassicPopupRule.Supports(row) && !hidden;
@@ -402,14 +416,20 @@ public sealed partial class MainWindow
                 bool suppressed = row.Kind == EntryKind.Separator;
                 double size = ShadowMenu ? skin.IconSize : 18;
                 if (icons && !suppressed)
-                    content.Children.Add(native != null ? ShellIcon.Native(native, size) : ShellIcon.Create(row, size));
-                var label = Text(title, suppressed ? 12 : fontSize, focused || ShadowMenu && skin.Bold,
+                {
+                    if (drive == null || drive.Icon != "" || drive.Checked)
+                        content.Children.Add(visual != null ? ShellIcon.Native(visual, size) : ShellIcon.Create(row, size));
+                    else if ((row.Can(Capability.Icon) || row.Kind == EntryKind.Native) && row.Icon.Length > 0)
+                        content.Children.Add(ShellIcon.Create(row, size));
+                }
+                var label = Text(title, suppressed ? 12 : fontSize, focused || drive?.Default == true || ShadowMenu && skin.Bold,
                     focused && !preset ? selectedText : hidden || suppressed ? secondary : tone);
+                if (drive is { Enabled: false } && !focused) label.Opacity = .6;
                 MenuSkin.ShowFullTitleWhenTrimmed(label);
                 Grid.SetColumn(label, textColumn);
                 content.Children.Add(label);
             }
-            string suffix = hidden ? "\uED1A" : row.Kind == EntryKind.Group || native?.Submenu == true ? "\uE76C" :
+            string suffix = hidden ? "\uED1A" : row.Kind == EntryKind.Group || visual?.Submenu == true ? "\uE76C" :
                 !icons && native?.Checked == true ? "\uE73E" :
                 draggable ? "\uE700" : row.Kind == EntryKind.External ? "\uE713" :
                 row.Caps == Capability.None ? "\uE72E" : row.Can(Capability.Block) ? "\uE71B" : "";
@@ -647,7 +667,7 @@ public sealed partial class MainWindow
                 {
                     var rule = PopupRule(item) ?? new ClassicPopupRule(item.Id);
                     if (drop.Element == liveGroupDrop) EditPopup(item, rule, true);
-                    else if (row != null) EditPopup(item, rule with { Anchor = row.Name, After = below });
+                    else if (row != null) EditPopup(item, rule with { Anchor = AnchorName(row), After = below });
                     return;
                 }
                 string parentId = inside ? row!.Id : row?.ParentId ?? "";

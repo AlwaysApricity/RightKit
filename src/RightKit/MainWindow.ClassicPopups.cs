@@ -21,7 +21,8 @@ public sealed partial class MainWindow
 
     private string PopupTitle(MenuEntry entry)
     {
-        if (PopupRule(entry) is not { } rule) return ProviderNames.Title(entry, lang);
+        if (PopupRule(entry) is not { } rule)
+            return driveMenu?.Nodes.GetValueOrDefault(entry.Id)?.Name ?? ProviderNames.Title(entry, lang);
         var name = rule.Name.Length > 0 ? rule.Name : PopupName(entry);
         return rule.Group.Length == 0 ? name : $"{rule.Group}  ›  {name}";
     }
@@ -48,10 +49,13 @@ public sealed partial class MainWindow
         return $"{name}  ·  {PopupPosition(rule)}";
     }
 
-    private static bool PopupAnchor(MenuEntry entry) => entry.Surface == Surface.Classic &&
+    private string AnchorName(MenuEntry entry) => driveMenu?.Nodes.GetValueOrDefault(entry.Id)?.Name ?? entry.Name;
+
+    private bool PopupAnchor(MenuEntry entry) => entry.Surface == Surface.Classic &&
         entry.ParentId.Length == 0 && !entry.Hidden &&
-        (entry.Kind is EntryKind.Static or EntryKind.Custom or EntryKind.Group || VSCodeMenu.IsCommand(entry)) &&
-        entry.Name.Length > 0 && ClassicPopupRule.TextAllowed(entry.Name, 256);
+        (entry.Kind is EntryKind.Static or EntryKind.Custom or EntryKind.Group || VSCodeMenu.IsCommand(entry) ||
+            driveMenu?.Nodes.ContainsKey(entry.Id) == true) &&
+        AnchorName(entry).Length > 0 && ClassicPopupRule.TextAllowed(AnchorName(entry), 256);
 
     private void ArrangePreview(MenuEntry[] found)
     {
@@ -59,7 +63,7 @@ public sealed partial class MainWindow
         {
             int from = Array.FindIndex(found, e => e.Id == rule.Provider && ClassicPopupRule.Supports(e));
             if (from < 0 || found[from].Hidden) continue;
-            int to = rule.Destination(found.Select(e => e.ParentId == "" && !e.Hidden ? e.Name : "").ToArray(), from);
+            int to = rule.Destination(found.Select(e => e.ParentId == "" && !e.Hidden ? AnchorName(e) : "").ToArray(), from);
             var item = found[from];
             if (from < to) Array.Copy(found, from + 1, found, from, to - from);
             if (to < from) Array.Copy(found, to, found, to + 1, from - to);

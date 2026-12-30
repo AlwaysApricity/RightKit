@@ -11,7 +11,7 @@ internal static partial class ClassicShellMenu
     // belong to one disposable STA. The IPC peer receives only opaque tokens.
     internal static bool Serve(Scene scene, string[] paths,
         Func<NativeNode[], Func<int, NativeNode[]>, Func<int, bool>, bool> serve,
-        ModernMenus.Candidate[]? commands = null, Func<bool>? ready = null)
+        ModernMenus.Candidate[]? commands = null, Func<bool>? ready = null, bool drivePreview = false)
     {
         if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA) return false;
         var owner = CreateWindowExW(0x80, "STATIC", null, 0x80000000, 0, 0,
@@ -25,11 +25,14 @@ internal static partial class ClassicShellMenu
             {
                 const uint syncCascade = 0x1000, itemMenu = 0x80;
                 uint flags = syncCascade | (scene is Scene.Background or Scene.Desktop ? 0 : itemMenu);
+                // Explorer permits renaming a volume. Request this verb only
+                // for the read-only projection, never for a callable session.
+                if (drivePreview) flags |= 0x10; // CMF_CANRENAME
                 int hr = context.QueryContextMenu(menu, 0, First, Last, flags);
                 if (hr < 0 || (hr & 0xffff) == 0) return false;
                 using var session = new ShellSession(context, owner, directory, (uint)(hr & 0xffff), items, ready);
                 var nodes = session.Read(menu, null);
-                if (items != null && nodes.Length > 0 && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
+                if (!drivePreview && items != null && nodes.Length > 0 && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
                     nodes = session.Supplement(nodes, scene, paths, commands);
                 if (pin != null && nodes.Length > 0 && !ReferenceEquals(pin.Context, context))
                     nodes = session.SupplementStartPin(nodes, pin);
@@ -116,7 +119,7 @@ internal static partial class ClassicShellMenu
                 string verb = InRange(item.Id) ? Verb(context, item.Id) : "";
                 if (enabled) entries.Add(token, new(menu, i, item.Id, item.Submenu, caption, parent));
                 nodes.Add(new(token, name, verb, submenu, enabled, Checked: (item.State & 8) != 0,
-                    Icon: MenuIcon(item.Bitmap)));
+                    Icon: MenuIcon(item.Bitmap), Default: (item.State & 0x1000) != 0));
             }
             if (nodes.Count != 0 && nodes[^1].Separator) nodes.RemoveAt(nodes.Count - 1);
             return [.. nodes];

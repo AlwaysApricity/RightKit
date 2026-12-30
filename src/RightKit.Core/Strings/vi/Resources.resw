@@ -11,6 +11,18 @@
   <data name="Files" xml:space="preserve"><value>Tệp và vùng chọn</value></data>
   <data name="Extension" xml:space="preserve"><value>Phần mở rộng</value></data>
   <data name="Drive" xml:space="preserve"><value>Ổ đĩa</value></data>
+  <data name="DrivePicker" xml:space="preserve"><value>Ổ đĩa để xem trước</value></data>
+  <data name="DriveInventory" xml:space="preserve"><value>Tất cả mục đăng ký</value></data>
+  <data name="DriveSample" xml:space="preserve"><value>Xem trước menu của {0}</value></data>
+  <data name="DriveUnavailable" xml:space="preserve"><value>Không đọc được menu của {0}. Đang hiển thị tất cả mục đăng ký.</value></data>
+  <data name="DriveScopeHint" xml:space="preserve"><value>Việc chọn ổ đĩa chỉ ảnh hưởng đến bản xem trước. Các thay đổi sẽ áp dụng cho mọi vị trí dùng chung mục đăng ký.</value></data>
+  <data name="DriveReadOnly" xml:space="preserve"><value>Windows hoặc tiện ích mở rộng tạo lệnh này khi menu mở nên RightKit không thể xác định chính xác mục đăng ký tương ứng.</value></data>
+  <data name="DriveShowInventory" xml:space="preserve"><value>Xem tất cả mục đăng ký</value></data>
+  <data name="DriveCapture" xml:space="preserve"><value>Đồng bộ từ Explorer</value></data>
+  <data name="DriveCaptureHint" xml:space="preserve"><value>Đọc menu thực tế trong File Explorer, kể cả các lệnh chỉ xuất hiện ở đó. RightKit sẽ không chạy lệnh nào.</value></data>
+  <data name="DriveWaiting" xml:space="preserve"><value>Trong vòng 45 giây, hãy mở “PC này” và bấm chuột phải vào {0}. Giữ menu cổ điển mở trong giây lát.</value></data>
+  <data name="DriveCaptured" xml:space="preserve"><value>Đã đọc từ Explorer · {0}</value></data>
+  <data name="DriveTimedOut" xml:space="preserve"><value>Không đọc được menu cổ điển của {0}. Bản xem trước vẫn được giữ nguyên.</value></data>
   <data name="Computer" xml:space="preserve"><value>PC này</value></data>
   <data name="RecycleBin" xml:space="preserve"><value>Thùng rác</value></data>
   <data name="Multi" xml:space="preserve"><value>Nhiều tệp</value></data>

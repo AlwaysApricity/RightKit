@@ -35,8 +35,12 @@ public sealed record ClassicPopupRule(string Provider, string Name = "", string 
         int end = caption.IndexOf('\t');
         if (end >= 0) caption = caption[..end];
         caption = caption.Trim();
-        if (caption.Length >= 4 && caption[^4..^2] == "(&" && caption[^1] == ')' && char.IsAsciiLetter(caption[^2]))
-            caption = caption[..^4].TrimEnd();
+        // A localized access key can precede an ellipsis, e.g. 格式化(&A)...
+        int tail = caption.EndsWith("...", StringComparison.Ordinal) ? 3 : caption.EndsWith('…') ? 1 : 0;
+        int i = caption.Length - tail - 4;
+        if (i >= 0 && caption[i] is '(' or '（' && caption[i + 1] == '&' &&
+            char.IsAsciiLetterOrDigit(caption[i + 2]) && caption[i + 3] is ')' or '）')
+            caption = caption[..i].TrimEnd() + caption[(i + 4)..];
         return caption.Replace("&&", "\0").Replace("&", "").Replace('\0', '&');
     }
 

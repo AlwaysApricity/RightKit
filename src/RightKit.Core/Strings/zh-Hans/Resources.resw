@@ -11,6 +11,18 @@
   <data name="Files" xml:space="preserve"><value>文件与多选</value></data>
   <data name="Extension" xml:space="preserve"><value>指定扩展名</value></data>
   <data name="Drive" xml:space="preserve"><value>磁盘驱动器</value></data>
+  <data name="DrivePicker" xml:space="preserve"><value>预览驱动器</value></data>
+  <data name="DriveInventory" xml:space="preserve"><value>全部注册项</value></data>
+  <data name="DriveSample" xml:space="preserve"><value>{0} 菜单预览</value></data>
+  <data name="DriveUnavailable" xml:space="preserve"><value>无法读取 {0} 的菜单，已显示全部注册项</value></data>
+  <data name="DriveScopeHint" xml:space="preserve"><value>盘符仅用于预览。更改会影响使用同一注册项的所有位置。</value></data>
+  <data name="DriveReadOnly" xml:space="preserve"><value>此命令由 Windows 或扩展动态提供，无法确定它对应哪个注册项。</value></data>
+  <data name="DriveShowInventory" xml:space="preserve"><value>查看全部注册项</value></data>
+  <data name="DriveCapture" xml:space="preserve"><value>同步实况</value></data>
+  <data name="DriveCaptureHint" xml:space="preserve"><value>读取文件资源管理器实际显示的菜单，包括仅在其中显示的命令。不会执行任何命令。</value></data>
+  <data name="DriveWaiting" xml:space="preserve"><value>请在 45 秒内打开「此电脑」，右键单击 {0}，让经典菜单保持打开片刻。</value></data>
+  <data name="DriveCaptured" xml:space="preserve"><value>{0} 资源管理器实况</value></data>
+  <data name="DriveTimedOut" xml:space="preserve"><value>未能读取 {0} 的经典菜单，已保留原预览。</value></data>
   <data name="Computer" xml:space="preserve"><value>此电脑</value></data>
   <data name="RecycleBin" xml:space="preserve"><value>回收站</value></data>
   <data name="Multi" xml:space="preserve"><value>多选文件</value></data>

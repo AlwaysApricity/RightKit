@@ -205,6 +205,11 @@ public sealed partial class MainWindow
             }
             navigation.Open(resolved.Scenes[scope.SelectedIndex]);
             var path = input.Text.Trim().Trim('"');
+            if (scene == Scene.Drive)
+            {
+                driveRoot = path.Replace('/', '\\').ToUpperInvariant();
+                driveSample = null;
+            }
             if (prefs.MenuEnabled)
                 SetExample(scene, dropped is { Length: > 1 } ? dropped :
                     Path.IsPathFullyQualified(path) ? [path] : []);

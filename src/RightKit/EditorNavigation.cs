@@ -80,7 +80,7 @@ internal sealed class EditorView
         HiddenGroups = MenuSearch.HiddenGroups(rows);
         foreach (var row in rows)
         {
-            if (!matches(row) && (title == null || !ClassicPopupRule.Supports(row) ||
+            if (!matches(row) && (title == null ||
                 !matches(row with { Name = title(row) }))) continue;
             if (!showHidden && (row.Hidden || HiddenGroups.Contains(row.ParentId)))
             {
