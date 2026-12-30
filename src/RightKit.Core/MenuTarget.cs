@@ -19,7 +19,7 @@ public sealed record MenuTarget(Scene[] Scenes, string Extension)
         return FromPaths([text], layout);
     }
 
-    public static MenuTarget? FromPaths(IReadOnlyList<string> paths, Layout layout)
+    public static MenuTarget? FromPaths(IReadOnlyList<string> paths, Layout layout, Func<bool>? shouldStop = null)
     {
         if (paths.Count is < 1 or > MaxSelection) return null;
         int folders = 0;
@@ -27,7 +27,7 @@ public sealed record MenuTarget(Scene[] Scenes, string Extension)
         var checkedFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var path in paths)
         {
-            if (LocalDirectory(path, checkedFolders) is not bool directory ||
+            if (shouldStop?.Invoke() == true || LocalDirectory(path, checkedFolders, shouldStop) is not bool directory ||
                 paths.Count > 1 && (path.Length == 3 || !unique.Add(Path.TrimEndingDirectorySeparator(path.Replace('/', '\\')))))
                 return null;
             if (directory) folders++;
@@ -55,9 +55,9 @@ public sealed record MenuTarget(Scene[] Scenes, string Extension)
             stem.Length == 4 && (stem[..3] is "COM" or "LPT") && "0123456789¹²³".Contains(stem[3]);
     }
 
-    // Only the editor's explicit locate action reads metadata. Reject devices,
-    // mapped drives and links before looking up descendants, even on a drop.
-    private static bool? LocalDirectory(string path, HashSet<string> checkedFolders)
+    // Reject mapped drives and links before looking up descendants. A closed
+    // popup must not leave its worker looking up the rest of a selection.
+    private static bool? LocalDirectory(string path, HashSet<string> checkedFolders, Func<bool>? shouldStop)
     {
         if (string.IsNullOrEmpty(path) || path.Length is < 3 or > 32767 || !char.IsAsciiLetter(path[0]) ||
             path[1] != ':' || path[2] is not ('\\' or '/') || path.AsSpan(2).ContainsAny(":*?\"<>|".AsSpan()) ||
@@ -69,7 +69,7 @@ public sealed record MenuTarget(Scene[] Scenes, string Extension)
             if (checkedFolders.Add(current) &&
                 new DriveInfo(current).DriveType is not (DriveType.Fixed or DriveType.Removable or DriveType.CDRom or DriveType.Ram))
                 return null;
-            if (path.Length == 3) return Directory.Exists(current) ? true : null;
+            if (path.Length == 3) return shouldStop?.Invoke() != true && Directory.Exists(current) ? true : null;
 
             var parts = Path.TrimEndingDirectorySeparator(path)[3..].Split('\\');
             for (int i = 0; i < parts.Length; i++)
@@ -78,6 +78,7 @@ public sealed record MenuTarget(Scene[] Scenes, string Extension)
                 if (part.Length is 0 or > 255 || part[^1] is '.' or ' ' || DeviceName(part)) return null;
                 current = Path.Combine(current, part);
                 if (checkedFolders.Contains(current)) continue;
+                if (shouldStop?.Invoke() == true) return null;
                 var attributes = File.GetAttributes(current);
                 if ((attributes & (FileAttributes.ReparsePoint | FileAttributes.Offline | FileAttributes.Device)) != 0)
                     return null;

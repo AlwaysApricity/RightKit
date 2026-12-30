@@ -234,7 +234,8 @@ internal sealed class ClassicPopupSession : IDisposable
                 TryArrange(window, menu, rule);
             }
             if (changes.Count > 0 && Menu(window) == menu) InvalidateRect(window, 0, false);
-            if (orders.Length > 0) OrderCommands(window, root, pid, menu, pendingTime);
+            if (orders.Length > 0 && NativePopupEditor.ProbeOrders(menu, orders) is { } probe)
+                OrderCommands(window, root, pid, menu, pendingTime, probe);
         }
         catch (Exception) { /* The user may have dismissed the popup. */ }
         finally { updating = false; }
@@ -243,59 +244,40 @@ internal sealed class ClassicPopupSession : IDisposable
     // Only an already visible classic popup with both captions warrants an
     // async selection check. Never launch a preview host or load a provider
     // on this path. A late answer must not change a newly opened menu.
-    private async void OrderCommands(nint window, nint root, uint pid, nint menu, uint opened)
+    private async void OrderCommands(nint window, nint root, uint pid, nint menu, uint opened,
+        NativePopupEditor.OrderProbe probe)
     {
         using var pendingOrder = new CancellationTokenSource();
         try
         {
-            string Caption(int index)
-            {
-                buffer.Clear();
-                int length = GetMenuStringW(menu, index, buffer, buffer.Capacity, 0x400);
-                return length > 0 && length < buffer.Capacity - 1 ? buffer.ToString() : "";
-            }
-            int count = GetMenuItemCount(menu);
-            if (count is < 2 or > 128) return;
-            var labels = new string[count];
-            for (int i = 0; i < count; i++) labels[i] = ClassicPopupRule.Normalize(Caption(i));
-            if (!orders.Any(o => o.Locate(labels, out _, out _))) return;
             orderingWindow = window;
             ordering = pendingOrder;
-            var selected = await ExplorerTarget.SelectedScopeAsync(root, pid, pendingOrder.Token);
+            var selected = await ExplorerTarget.SelectedScopeAsync(root, pid, probe.SelectionLimit, pendingOrder.Token);
             if (selected is not { } scope || pendingOrder.IsCancellationRequested ||
                 ordering != pendingOrder || listener == 0 || unchecked(GetTickCount() - opened) > 200 ||
                 !IsWindowVisible(window) || Menu(window) != menu ||
                 GetWindowThreadProcessId(window, out var current) == 0 || current != pid) return;
 
             bool changed = false;
-            NativeNode[]? rows = null;
+            NativePopupEditor.OrderProbe? currentMenu = probe;
             foreach (var rule in ClassicOrder.ForSelection(orders, scope.Scene, scope.Extension))
             {
-                // Cross-process selection reads can outlive a menu update.
-                // Recheck the actual menu and refresh after each move only
-                // if another rule needs to run.
-                if (unchecked(GetTickCount() - opened) > 200 || Menu(window) != menu) break;
-                if (rows == null)
-                {
-                    rows = ReadPopup(window, menu);
-                    if (rows == null || rows.Length != GetMenuItemCount(menu)) break;
-                    labels = rows.Select(n => n.Name).ToArray();
-                }
-                if (!rule.Locate(labels, out int from, out int anchor, out int to)) continue;
+                // MoveCommand revalidates the complete caption snapshot and
+                // native flags. Only a successful move needs a fresh probe.
+                if (unchecked(GetTickCount() - opened) > 200) break;
+                currentMenu ??= NativePopupEditor.ProbeOrders(menu, orders);
+                if (currentMenu == null) break;
+                if (!rule.Locate(currentMenu.Labels, out int from, out int anchor, out int to) || from == to) continue;
+                if (Menu(window) != menu) break;
                 matched[rule.Key] = false;
-                if (rows[from].Submenu || !rows[from].Enabled ||
-                    rows[anchor].Submenu != rule.AnchorSubmenu || !rows[anchor].Enabled) continue;
-                if (from == to) { matched[rule.Key] = true; continue; }
-                string caption = Caption(from), target = Caption(anchor);
-                if (ClassicPopupRule.Normalize(caption) != labels[from] ||
-                    ClassicPopupRule.Normalize(target) != labels[anchor]) break;
-                var edit = NativePopupEditor.MoveCommand(menu, from, anchor, caption, target, rule.After, rule.AnchorSubmenu);
+                var edit = NativePopupEditor.MoveCommand(menu, from, anchor, currentMenu.Captions[from],
+                    currentMenu.Captions[anchor], rule.After, rule.AnchorSubmenu, currentMenu);
                 if (edit == null) continue;
                 changes.Add(edit);
                 active = window;
                 matched[rule.Key] = true;
                 changed = true;
-                rows = null;
+                currentMenu = null;
             }
             if (changed && Menu(window) == menu) InvalidateRect(window, 0, false);
         }

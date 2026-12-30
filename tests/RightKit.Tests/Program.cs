@@ -8,13 +8,18 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        if (args.Length != 0 && args is not ["--scan"] and not ["--live-test"])
+        if (args.Length != 0 && args is not ["--scan"] and not ["--live-test"] and not ["--menu-perf"])
         {
-            Console.Error.WriteLine("Usage: RightKit.Tests [--scan | --live-test]");
+            Console.Error.WriteLine("Usage: RightKit.Tests [--scan | --live-test | --menu-perf]");
             return 2;
         }
         try
         {
+            if (args is ["--menu-perf"])
+            {
+                NativePopupEditorTests.MeasureOrderCost();
+                return 0;
+            }
             if (args is ["--live-test"])
             {
                 Run(nameof(LiveTests), LiveTests.Run);

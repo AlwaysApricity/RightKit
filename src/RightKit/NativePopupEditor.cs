@@ -103,14 +103,54 @@ internal static class NativePopupEditor
         return GetMenuInfo(menu, ref style) && (style.Style & 0x08000000 /* MNS_NOTIFYBYPOS */) == 0;
     }
 
+    // Retain captions for this popup only. No selection query is needed for
+    // missing, ambiguous or already adjacent pairs, or after the user hovers.
+    internal sealed record OrderProbe(string[] Captions, string[] Labels, int SelectionLimit);
+
+    internal static OrderProbe? ProbeOrders(nint menu, IReadOnlyList<ClassicOrder> orders)
+    {
+        if (orders.Count == 0) return null;
+        int count = GetMenuItemCount(menu);
+        if (count is < 2 or > 128 || !DispatchById(menu)) return null;
+        var captions = new string[count];
+        var labels = new string[count];
+        nint buffer = Marshal.AllocHGlobal(Characters * 2);
+        try
+        {
+            for (int i = 0; i < count; ++i)
+            {
+                if (!Read(menu, i, buffer, out var row, rejectHighlight: true) ||
+                    row.Caption.Length == 0 && (row.Type & 0x800) == 0) return null;
+                captions[i] = row.Caption;
+                labels[i] = ClassicPopupRule.Normalize(row.Caption);
+            }
+        }
+        finally { Marshal.FreeHGlobal(buffer); }
+
+        int limit = 0;
+        for (int i = 0; i < orders.Count; i++)
+        {
+            var rule = orders[i];
+            if (!rule.Locate(labels, out int from, out int to) || from == to) continue;
+            if (rule.Scene is Scene.Multi or Scene.Mixed)
+            {
+                limit = MenuTarget.MaxSelection;
+                break;
+            }
+            limit = 1;
+        }
+        return limit == 0 || count != GetMenuItemCount(menu) ? null : new(captions, labels, limit);
+    }
+
     // The caller has verified the Explorer window and command provider. Bind
     // that decision to this exact popup, including both raw accelerator strings.
     internal static IDisposable? MoveCommand(nint menu, int sourceIndex, int anchorIndex,
-        string expectedCaption, string expectedAnchor, bool afterAnchor, bool anchorSubmenu = false)
+        string expectedCaption, string expectedAnchor, bool afterAnchor, bool anchorSubmenu = false,
+        OrderProbe? probe = null)
     {
         int count = GetMenuItemCount(menu);
         if (count is < 2 or > MaxRows || (uint)sourceIndex >= count || (uint)anchorIndex >= count ||
-            sourceIndex == anchorIndex || !DispatchById(menu)) return null;
+            sourceIndex == anchorIndex || probe != null && probe.Captions.Length != count || !DispatchById(menu)) return null;
         int destinationIndex = ClassicOrder.Destination(sourceIndex, anchorIndex, afterAnchor);
         if (sourceIndex == destinationIndex) return null;
         nint buffer = Marshal.AllocHGlobal(Characters * 2);
@@ -119,7 +159,8 @@ internal static class NativePopupEditor
         {
             var rows = new Row[count];
             for (int i = 0; i < count; i++)
-                if (!Read(menu, i, buffer, out rows[i], rejectHighlight: true)) return null;
+                if (!Read(menu, i, buffer, out rows[i], rejectHighlight: true) ||
+                    probe != null && rows[i].Caption != probe.Captions[i]) return null;
             var source = rows[sourceIndex];
             var target = rows[anchorIndex];
             if (source.Caption != expectedCaption || target.Caption != expectedAnchor ||
@@ -135,7 +176,7 @@ internal static class NativePopupEditor
             {
                 var row = rows[i];
                 if (i != sourceIndex && row.Submenu == 0 && (row.Id & 0xffff) == source.Id) return null;
-                string label = ClassicPopupRule.Normalize(row.Caption);
+                string label = probe?.Labels[i] ?? ClassicPopupRule.Normalize(row.Caption);
                 if (i != sourceIndex && from.Equals(label, StringComparison.OrdinalIgnoreCase) ||
                     i != anchorIndex && to.Equals(label, StringComparison.OrdinalIgnoreCase)) return null;
             }

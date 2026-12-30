@@ -79,6 +79,9 @@ internal static class MenuTargetTests
             Expect(MenuTarget.Resolve($"\"{folder}\\\"", layout), "", Scene.Folder, Scene.Background);
             Expect(MenuTarget.Resolve(temp.Root.FullName, layout), "", Scene.Drive);
             Expect(MenuTarget.FromPaths([file, plain], layout), "", Scene.Multi);
+            int checks = 0;
+            Check(MenuTarget.FromPaths([file, plain], layout, () => ++checks >= 2) == null && checks == 2,
+                "stop metadata lookups when the popup closes");
             Check(MenuTarget.FromPaths([folder, temp.FullName], layout) == null, "no multi-folder menu");
             Check(MenuTarget.FromPaths([temp.Root.FullName, file], layout) == null, "no drive and file menu");
             Check(MenuTarget.FromPaths([file, file], layout) == null, "duplicate selection");

@@ -19,9 +19,23 @@ internal static class ClassicPopupRuleTests
 
     public static void Run()
     {
+        Captions();
         Positions();
         Providers();
         Persistence();
+    }
+
+    private static void Captions()
+    {
+        const string plain = "通过 TRAE 打开";
+        Check(ReferenceEquals(ClassicPopupRule.Normalize(plain), plain), "reuse plain captions");
+        foreach (var (caption, expected) in new[]
+        {
+            ("", ""), ("  \tCtrl+A", ""), ("  通过 Code 打开 \tCtrl+C", "通过 Code 打开"),
+            ("格式化 (&A)...\tCtrl+F", "格式化..."), ("設定（&1）…", "設定…"),
+            (" A && B (&X) ... ", "A & B (X) ..."), (" A && B (&X)... ", "A & B..."),
+            (" O&pen && E&dit\tCtrl+O", "Open & Edit"), ("&&&", "&"), ("A\0B", "A&B")
+        }) Check(ClassicPopupRule.Normalize(caption) == expected, "caption normalization: " + caption);
     }
 
     private static void Positions()

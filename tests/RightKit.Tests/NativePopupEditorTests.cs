@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Diagnostics;
+using RightKit.Core;
 
 namespace RightKit.Tests;
 
@@ -16,9 +18,86 @@ internal static class NativePopupEditorTests
         LiveGroups();
         MoveIsolatedSubmenu();
         MoveCommands();
+        ProbeOrders();
         MoveAcrossDividers();
         CommandGuards();
         CommandLifetime();
+    }
+
+    // Repeatable local HMENU work only. Explorer, providers, COM selection
+    // and display latency are deliberately outside the measurement.
+    internal static void MeasureOrderCost()
+    {
+        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
+        Console.WriteLine("In-process HMENU, 32 items, 1000 warm samples, no Explorer or input");
+        var menu = CreatePopupMenu();
+        try
+        {
+            for (int i = 0; i < 32; i++)
+                Check(AppendMenuW(menu, 0, 100 + i, i switch
+                {
+                    3 => "通过 Code 打开", 6 => "通过 TRAE 打开", _ => $"Command {i} (&A)"
+                }), "benchmark menu");
+            var rule = new ClassicOrder(Scene.File, "", @"classic:*\shell\Trae", "通过 TRAE 打开",
+                "packaged:{1C6DF0C0-192A-4451-BE36-6A59A86A692E}", "通过 Code 打开", false);
+            void Measure(string name, ClassicOrder[] orders, bool move = false)
+            {
+                var us = new double[1000];
+                for (int i = -100; i < us.Length; ++i)
+                {
+                    long start = Stopwatch.GetTimestamp();
+                    var probe = NativePopupEditor.ProbeOrders(menu, orders);
+                    Check(move == (probe != null), "unexpected selection request");
+                    if (probe != null)
+                    {
+                        using var change = NativePopupEditor.MoveCommand(menu, 6, 3, rule.Source, rule.Anchor,
+                            false, probe: probe);
+                        Check(change != null && GetMenuItemID(menu, 3) == 106, "benchmark move");
+                    }
+                    if (i >= 0) us[i] = Stopwatch.GetElapsedTime(start).TotalMicroseconds;
+                    Check(GetMenuItemID(menu, 6) == 106, "benchmark restore");
+                }
+                Array.Sort(us);
+                Console.WriteLine($"{name} p50={us[499]:F2} us p95={us[949]:F2} us p99={us[989]:F2} us");
+            }
+            Measure("Disabled", []);
+            Measure("Missing", [rule with { Anchor = "Absent" }]);
+            Measure("Already placed", [rule with { Anchor = "Command 7" }]);
+            Measure("Move and restore", [rule], true);
+        }
+        finally { DestroyMenu(menu); }
+    }
+
+    private static void ProbeOrders()
+    {
+        nint menu = CreatePopupMenu();
+        try
+        {
+            var rule = new ClassicOrder(Scene.File, "", @"classic:*\shell\Trae", "TRAE",
+                "packaged:{1C6DF0C0-192A-4451-BE36-6A59A86A692E}", "Code", false);
+            Check(AppendMenuW(menu, 0, 1, "&Code") && AppendMenuW(menu, 0, 2, "Other") &&
+                AppendMenuW(menu, 0, 3, "TRAE"), "probe setup");
+            NativePopupEditor.OrderProbe? Probe(params ClassicOrder[] rules) =>
+                NativePopupEditor.ProbeOrders(menu, rules);
+            var single = Probe(rule);
+            Check(single?.SelectionLimit == 1 && Probe(rule, rule with { Scene = Scene.Mixed, Source = "Absent" })?.SelectionLimit == 1,
+                "a single-file rule never enumerates a multi-selection");
+            Check(Probe(rule, rule with { Scene = Scene.Multi })?.SelectionLimit == MenuTarget.MaxSelection &&
+                Probe(rule with { Scene = Scene.Mixed })?.SelectionLimit == MenuTarget.MaxSelection,
+                "matching multi rules can inspect multiple files");
+            Check(Probe() == null && Probe(rule with { Anchor = "Absent" }) == null &&
+                Probe(rule with { Anchor = "Other", After = true }) == null, "skip empty, missing and adjacent rules");
+            using (var move = NativePopupEditor.MoveCommand(menu, 2, 0, "TRAE", "&Code", false, probe: single))
+                Check(move != null && Probe(rule) == null, "an applied order needs no second selection lookup");
+            using (var temporary = NativePopupEditor.MoveCommand(menu, 1, 0, "Other", "&Code", false))
+                Check(temporary != null && NativePopupEditor.MoveCommand(menu, 2, 0, "TRAE", "&Code", false,
+                    probe: single) == null, "stale menu rejected after async selection query");
+            Check(AppendMenuW(menu, 0, 4, "Code") && Probe(rule) == null, "ambiguous target skips selection lookup");
+            var state = new Item { Size = Marshal.SizeOf<Item>(), Mask = 1, State = 0x80 };
+            Check(SetMenuItemInfoW(menu, 0, true, ref state) && Probe(rule with { Anchor = "Other" }) == null,
+                "no selection lookup once hovering");
+        }
+        finally { DestroyMenu(menu); }
     }
 
     private static void MoveCommands()

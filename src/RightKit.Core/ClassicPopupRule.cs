@@ -33,14 +33,24 @@ public sealed record ClassicPopupRule(string Provider, string Name = "", string 
     public static string Normalize(string caption)
     {
         int end = caption.IndexOf('\t');
-        if (end >= 0) caption = caption[..end];
-        caption = caption.Trim();
+        var label = caption.AsSpan(0, end < 0 ? caption.Length : end).Trim();
+        // Most Shell labels have no accelerator. Return the original string
+        // without allocating or running the escape replacements on each row.
+        if (label.IndexOfAny('&', '\0') < 0)
+            return label.Length == caption.Length ? caption : label.ToString();
+
         // A localized access key can precede an ellipsis, e.g. 格式化(&A)...
-        int tail = caption.EndsWith("...", StringComparison.Ordinal) ? 3 : caption.EndsWith('…') ? 1 : 0;
-        int i = caption.Length - tail - 4;
-        if (i >= 0 && caption[i] is '(' or '（' && caption[i + 1] == '&' &&
-            char.IsAsciiLetterOrDigit(caption[i + 2]) && caption[i + 3] is ')' or '）')
-            caption = caption[..i].TrimEnd() + caption[(i + 4)..];
+        int tail = label.EndsWith("...") ? 3 : label[^1] == '…' ? 1 : 0;
+        int i = label.Length - tail - 4;
+        if (i >= 0 && label[i] is '(' or '（' && label[i + 1] == '&' &&
+            char.IsAsciiLetterOrDigit(label[i + 2]) && label[i + 3] is ')' or '）')
+        {
+            var prefix = label[..i].TrimEnd();
+            caption = string.Concat(prefix, label[(i + 4)..]);
+            if (prefix.IndexOfAny('&', '\0') < 0) return caption;
+        }
+        else if (label.Length != caption.Length) caption = label.ToString();
+
         return caption.Replace("&&", "\0").Replace("&", "").Replace('\0', '&');
     }
 

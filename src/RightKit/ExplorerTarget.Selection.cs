@@ -47,9 +47,9 @@ internal sealed partial record ExplorerTarget
     }
 
     internal static async Task<(Scene Scene, string Extension)?> SelectedScopeAsync(
-        nint explorerRoot, uint pid, CancellationToken cancel)
+        nint explorerRoot, uint pid, int maxItems, CancellationToken cancel)
     {
-        var selection = await QueryAsync(rules, explorerRoot, pid, MaxItems, 120, cancel).ConfigureAwait(false);
+        var selection = await QueryAsync(rules, explorerRoot, pid, maxItems, 120, cancel).ConfigureAwait(false);
         return selection == null ? null : (selection.Scene, selection.Extension);
     }
 
@@ -168,13 +168,13 @@ internal sealed partial record ExplorerTarget
                 finally { Release(items); Release(view); Release(browser); Release(dispatch); }
             }
             if (paths == null || !Current(selectedView)) return null;
-            var snapshot = ValidateSelection(paths);
+            var snapshot = ValidateSelection(paths, timedOut);
             return Current(root) && Current(selectedView) && Foreground() ? snapshot : null;
         }
         finally { Release(windows); }
     }
 
-    private static SelectionSnapshot? ValidateSelection(string[] paths)
+    private static SelectionSnapshot? ValidateSelection(string[] paths, Func<bool> timedOut)
     {
         // Like GetUIObjectOf, the preview requires a single physical parent.
         // Reuse the locator's checks for devices, duplicate names, offline
@@ -185,7 +185,7 @@ internal sealed partial record ExplorerTarget
             var directory = Path.GetDirectoryName(paths[0]);
             if (directory == null || paths.Any(p => Path.GetDirectoryName(p) != directory)) return null;
         }
-        var target = MenuTarget.FromPaths(paths, new Layout());
+        var target = MenuTarget.FromPaths(paths, new Layout(), timedOut);
         if (target == null) return null;
         // Use the locator's existing metadata pass. The menu concerns the
         // selected object, never the editor's extension or background pages.
