@@ -8,12 +8,12 @@ RightKit 是一款用 C# 和 WinUI 3 开发的 Windows 右键菜单管理器。�
 
 Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
 
-## 下载与安装 · [v0.3.0-preview.2](https://github.com/AlwaysApricity/RightKit/releases/tag/v0.3.0-preview.2)
+## 下载与安装 · [v0.3.0-preview.3](https://github.com/AlwaysApricity/RightKit/releases/tag/v0.3.0-preview.3)
 
 | 版本 | 下载 | 校验值 | 使用方法 |
 | --- | --- | --- | --- |
-| 安装版（推荐） | [RightKit-Setup-win-x64.exe](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-Setup-win-x64.exe) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-Setup-win-x64.exe.sha256) | 运行安装程序，为当前用户安装，无需管理员权限。 |
-| 便携版 | [RightKit-win-x64.zip](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-win-x64.zip) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-win-x64.zip.sha256) | 完整解压到固定目录，运行 `RightKit.exe`。 |
+| 安装版（推荐） | [RightKit-Setup-win-x64.exe](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.3/RightKit-Setup-win-x64.exe) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.3/RightKit-Setup-win-x64.exe.sha256) | 运行安装程序，为当前用户安装，无需管理员权限。 |
+| 便携版 | [RightKit-win-x64.zip](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.3/RightKit-win-x64.zip) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.3/RightKit-win-x64.zip.sha256) | 完整解压到固定目录，运行 `RightKit.exe`。 |
 
 两种版本都包含所需的运行时，且共用 `%LOCALAPPDATA%\RightKit` 中的设置、布局和历史记录。
 
@@ -137,6 +137,12 @@ StartAllBack 兼容性仍在验证。受跨进程位图限制，移动或分组�
 
 识别到兼容的经典菜单注册后，可在桌面或文件夹空白处、选中文件夹和文件菜单中改名或隐藏。要拖拽排序或分组，可选择「转为可排序命令」（若可用）或「复制到经典菜单分组」。复制共享入口时会保留原项，应用前请核对影响范围。命令是否可用仍由 Oink 判断，程序和参数不可更改。更改在退出 RightKit 后仍有效，可在「历史记录」中撤销。
 
+### Visual Studio 和 VS Code 的原生入口
+
+**Visual Studio**　识别到受支持的 `VSLauncher` 注册时，「经典菜单」会按资源管理器的语言显示 `AnyCode` 的名称和访问键，例如「使用 Visual Studio 打开(V)」。
+
+**VS Code**　核实安装包中的 `OpenWithCode` 命令和当前用户注册的标题后，「经典菜单」和「Win 11 首层」会显示同一个原生入口，不会新增命令。重命名或停用会影响列出的所有位置，应用前请核对范围。
+
 ### 其他菜单
 
 | 位置 | 可用操作与影响范围 |
@@ -162,7 +168,7 @@ StartAllBack 兼容性仍在验证。受跨进程位图限制，移动或分组�
 
 脚本还原依赖、构建 Release 并运行 18 组测试，然后在 `artifacts` 下生成自包含目录、ZIP 和 SHA-256 校验文件。依赖已缓存时可加 `-Offline`。加 `-Scan` 可只读扫描本机 13 个场景，统计的是注册项数量。
 
-如需生成安装包及其 SHA-256 校验文件，请先安装 NSIS 3.13，再运行 `.\build.ps1 -Installer -Output .\artifacts\release-0.3.0-preview.2`。可用 `-MakeNSIS` 指定 `makensis.exe` 的完整路径。
+如需生成安装包及其 SHA-256 校验文件，请先安装 NSIS 3.13，再运行 `.\build.ps1 -Installer -Output .\artifacts\release-0.3.0-preview.3`。可用 `-MakeNSIS` 指定 `makensis.exe` 的完整路径。
 
 可选的实机测试命令 `dotnet run --project tests/RightKit.Tests -c Release -- --live-test` 会在当前用户注册表中为随机扩展名创建临时关联，通过 Windows Shell 核对菜单并清理测试数据。
 

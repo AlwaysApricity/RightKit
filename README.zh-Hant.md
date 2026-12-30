@@ -8,12 +8,12 @@ RightKit 是以 C# 和 WinUI 3 開發的 Windows 右鍵選單管理器。你可�
 
 Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
 
-## 下載與安裝 · [v0.3.0-preview.2](https://github.com/AlwaysApricity/RightKit/releases/tag/v0.3.0-preview.2)
+## 下載與安裝 · [v0.3.0-preview.3](https://github.com/AlwaysApricity/RightKit/releases/tag/v0.3.0-preview.3)
 
 | 版本 | 下載 | 校驗檔 | 使用方式 |
 | --- | --- | --- | --- |
-| 安裝版（建議） | [RightKit-Setup-win-x64.exe](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-Setup-win-x64.exe) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-Setup-win-x64.exe.sha256) | 執行安裝程式，僅為目前的使用者安裝，不需要系統管理員權限。 |
-| 免安裝版 | [RightKit-win-x64.zip](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-win-x64.zip) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-win-x64.zip.sha256) | 完整解壓縮至固定的資料夾，執行 `RightKit.exe`。 |
+| 安裝版（建議） | [RightKit-Setup-win-x64.exe](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.3/RightKit-Setup-win-x64.exe) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.3/RightKit-Setup-win-x64.exe.sha256) | 執行安裝程式，僅為目前的使用者安裝，不需要系統管理員權限。 |
+| 免安裝版 | [RightKit-win-x64.zip](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.3/RightKit-win-x64.zip) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.3/RightKit-win-x64.zip.sha256) | 完整解壓縮至固定的資料夾，執行 `RightKit.exe`。 |
 
 兩種版本都包含所需的執行階段，並共用 `%LOCALAPPDATA%\RightKit` 中的設定、版面配置和歷程記錄。
 
@@ -135,6 +135,12 @@ Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
 
 辨識到相容的傳統選單登錄項目後，可在桌面或資料夾空白處、選取的資料夾及檔案選單中重新命名或隱藏。若要拖曳排序或分組，可選擇「轉為可排序命令」（若可用）或「複製到傳統選單群組」。複製共用項目時會保留原項目，請在套用前確認影響範圍。命令是否可用仍由 Oink 決定，無法變更程式與參數。結束 RightKit 後變更仍有效，可在「歷程記錄」中復原。
 
+### Visual Studio 和 VS Code 的原生項目
+
+**Visual Studio**　辨識到支援的 `VSLauncher` 登錄項目時，「傳統選單」會顯示 `AnyCode` 在檔案總管中的當地語系名稱和存取鍵。
+
+**VS Code**　確認套件中的 `OpenWithCode` 命令和目前使用者登錄的標題後，「傳統選單」與「Win 11 第一層」會顯示同一個原生項目，不會新增命令。重新命名或停用會影響列出的所有位置，請在套用前確認範圍。
+
 ### 其他選單
 
 | 位置 | 操作與影響範圍 |
@@ -160,7 +166,7 @@ Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
 
 指令碼會還原相依套件、建置 Release、執行 18 組測試，並在 `artifacts` 下產生包含執行階段的資料夾、ZIP 和 SHA-256 校驗檔。若已有相依套件快取，可加上 `-Offline`。加上 `-Scan` 可唯讀掃描本機 13 種情境，統計已註冊的項目數。
 
-若要產生安裝程式與 SHA-256 校驗檔，請先安裝 NSIS 3.13，再執行 `.\build.ps1 -Installer -Output .\artifacts\release-0.3.0-preview.2`。可用 `-MakeNSIS` 指定 `makensis.exe` 的完整路徑。
+若要產生安裝程式與 SHA-256 校驗檔，請先安裝 NSIS 3.13，再執行 `.\build.ps1 -Installer -Output .\artifacts\release-0.3.0-preview.3`。可用 `-MakeNSIS` 指定 `makensis.exe` 的完整路徑。
 
 選用的實機測試命令 `dotnet run --project tests/RightKit.Tests -c Release -- --live-test` 會在目前使用者的登錄中為隨機副檔名建立暫時的關聯，透過 Windows Shell 核對選單後清除測試資料。
 

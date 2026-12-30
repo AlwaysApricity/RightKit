@@ -8,12 +8,12 @@ RightKit は C# と WinUI 3 で開発した Windows 用の右クリックメニ�
 
 Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
 
-## ダウンロードとインストール · [v0.3.0-preview.2](https://github.com/AlwaysApricity/RightKit/releases/tag/v0.3.0-preview.2)
+## ダウンロードとインストール · [v0.3.0-preview.3](https://github.com/AlwaysApricity/RightKit/releases/tag/v0.3.0-preview.3)
 
 | 種類 | ダウンロード | チェックサム | 使い方 |
 | --- | --- | --- | --- |
-| インストーラー版（推奨） | [RightKit-Setup-win-x64.exe](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-Setup-win-x64.exe) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-Setup-win-x64.exe.sha256) | 現在のユーザーだけにインストールします。管理者権限は不要です。 |
-| ポータブル版 | [RightKit-win-x64.zip](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-win-x64.zip) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-win-x64.zip.sha256) | 保存先を決めて ZIP ファイルをすべて展開し、`RightKit.exe` を実行します。 |
+| インストーラー版（推奨） | [RightKit-Setup-win-x64.exe](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.3/RightKit-Setup-win-x64.exe) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.3/RightKit-Setup-win-x64.exe.sha256) | 現在のユーザーだけにインストールします。管理者権限は不要です。 |
+| ポータブル版 | [RightKit-win-x64.zip](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.3/RightKit-win-x64.zip) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.3/RightKit-win-x64.zip.sha256) | 保存先を決めて ZIP ファイルをすべて展開し、`RightKit.exe` を実行します。 |
 
 どちらの版にも必要なランタイムが含まれています。設定、レイアウト、履歴は `%LOCALAPPDATA%\RightKit` で共有されます。
 
@@ -135,6 +135,12 @@ Coodesker 2.2.2.7 を起動した状態で **デスクトップの背景 → ク
 
 対応するクラシックメニューの登録を確認できた場合、デスクトップやフォルダーの背景、選択したフォルダーやファイルのメニューで名前を変更したり非表示にしたりできます。ドラッグで並べ替えやグループ化を行うには、**並べ替えを可能にする** が使える場合はそれを選ぶか、**クラシックメニューのグループにコピー** を選びます。共有項目をコピーすると元の項目が残るため、適用前に対象範囲を確認してください。コマンドの有効・無効は引き続き Oink が判断します。プログラムや引数は変更できません。変更は RightKit の終了後も有効で、**履歴** から元に戻せます。
 
+### Visual Studio と VS Code の標準コマンド
+
+**Visual Studio**　対応する `VSLauncher` の登録を確認できると、**クラシック** に `AnyCode` の名前とアクセスキーがエクスプローラーと同じ言語で表示されます。
+
+**VS Code**　パッケージの `OpenWithCode` コマンドと現在のユーザーに登録された表示名を確認できると、**クラシック** と **Win 11 最上位** に同じ標準コマンドが表示されます。新しいコマンドは追加されません。名前の変更や無効化は一覧にあるすべての場所に反映されるので、適用前に範囲を確認してください。
+
 ### その他のメニュー
 
 | メニュー | 操作と制限 |
@@ -160,7 +166,7 @@ Windows x64 に .NET 10 SDK、Windows SDK、WinUI 3 のビルドツールを用�
 
 依存関係を復元し、Release ビルドと 18 組のテストを実行した後、`artifacts` にランタイムを含むフォルダー、ZIP、SHA-256 チェックサムが出力されます。依存関係がキャッシュ済みであれば `-Offline` を指定できます。`-Scan` を追加すると、13 種類の状況ごとに登録項目を読み取り専用で集計します。
 
-インストーラーと SHA-256 チェックサムを作成するには、NSIS 3.13 をインストールし、`.\build.ps1 -Installer -Output .\artifacts\release-0.3.0-preview.2` を実行します。必要に応じて `-MakeNSIS` で `makensis.exe` のフルパスを指定できます。
+インストーラーと SHA-256 チェックサムを作成するには、NSIS 3.13 をインストールし、`.\build.ps1 -Installer -Output .\artifacts\release-0.3.0-preview.3` を実行します。必要に応じて `-MakeNSIS` で `makensis.exe` のフルパスを指定できます。
 
 任意の実機テスト `dotnet run --project tests/RightKit.Tests -c Release -- --live-test` は、現在のユーザーのレジストリにランダムな拡張子の関連付けを一時的に作成します。Windows Shell を通じてメニューを確認した後、テストデータを削除します。
 

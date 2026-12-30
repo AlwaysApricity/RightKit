@@ -8,12 +8,12 @@ RightKit is a Windows context menu manager built with C# and WinUI 3. Group Git 
 
 Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
 
-## Download and install · [v0.3.0-preview.2](https://github.com/AlwaysApricity/RightKit/releases/tag/v0.3.0-preview.2)
+## Download and install · [v0.3.0-preview.3](https://github.com/AlwaysApricity/RightKit/releases/tag/v0.3.0-preview.3)
 
 | Version | Download | Checksum | How to use it |
 | --- | --- | --- | --- |
-| Installer (recommended) | [RightKit-Setup-win-x64.exe](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-Setup-win-x64.exe) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-Setup-win-x64.exe.sha256) | Run the installer for your Windows account. No administrator rights are required. |
-| Portable ZIP | [RightKit-win-x64.zip](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-win-x64.zip) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.2/RightKit-win-x64.zip.sha256) | Extract the entire archive to a permanent folder and run `RightKit.exe`. |
+| Installer (recommended) | [RightKit-Setup-win-x64.exe](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.3/RightKit-Setup-win-x64.exe) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.3/RightKit-Setup-win-x64.exe.sha256) | Run the installer for your Windows account. No administrator rights are required. |
+| Portable ZIP | [RightKit-win-x64.zip](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.3/RightKit-win-x64.zip) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.3/RightKit-win-x64.zip.sha256) | Extract the entire archive to a permanent folder and run `RightKit.exe`. |
 
 Both versions include the required runtimes and share settings, layouts, and history in `%LOCALAPPDATA%\RightKit`.
 
@@ -135,6 +135,12 @@ With Coodesker 2.2.2.7 running, select **Desktop background → Classic → Cood
 
 With a recognized classic menu registration, you can rename or hide this command on desktop and folder backgrounds, selected folders and files. To drag it into position or into a group, choose **Make sortable** when available or **Copy into a Classic group**. Copying a shared entry keeps the original. Check the affected locations before applying. Oink still determines when the command is available. The program and arguments are fixed. Changes persist after you quit RightKit and can be undone in **History**.
 
+### Native Visual Studio and VS Code entries
+
+**Visual Studio** For supported `VSLauncher` registrations, **Classic** shows the localized name and access key that Explorer uses for `AnyCode`.
+
+**VS Code** After verifying the packaged `OpenWithCode` command and its title for your account, RightKit shows the same native entry in **Classic** and **Win 11 top level**. It adds no new command. Check the listed locations before you rename or disable the entry. The change applies to all of them.
+
 ### Other menus
 
 | Menu | Controls and limitations |
@@ -160,7 +166,7 @@ On Windows x64, install the .NET 10 SDK, Windows SDK, and WinUI 3 build tools. R
 
 The script restores dependencies, builds Release, runs 18 test suites, and writes a self-contained folder, ZIP, and SHA-256 checksum to `artifacts`. Use `-Offline` with cached dependencies. Add `-Scan` for a read-only count of registrations across 13 local contexts.
 
-To build the installer and its SHA-256 checksum, install NSIS 3.13 and run `.\build.ps1 -Installer -Output .\artifacts\release-0.3.0-preview.2`. Use `-MakeNSIS` to specify the full path to `makensis.exe` if needed.
+To build the installer and its SHA-256 checksum, install NSIS 3.13 and run `.\build.ps1 -Installer -Output .\artifacts\release-0.3.0-preview.3`. Use `-MakeNSIS` to specify the full path to `makensis.exe` if needed.
 
 The optional integration test `dotnet run --project tests/RightKit.Tests -c Release -- --live-test` creates temporary associations for a random file extension in the current user's registry, checks menu contents through the Windows Shell, and cleans up its test data.
 
