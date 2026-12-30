@@ -6,17 +6,26 @@
 
 RightKit は C# と WinUI 3 で開発した Windows 用の右クリックメニュー管理ツールです。Git Bash と Git GUI を「開発ツール」にまとめたり、コマンドの名前やアイコンを変えたり、特定の拡張子のときだけアプリを表示したりできます。
 
-**[公開版をダウンロード](https://github.com/AlwaysApricity/RightKit/releases)** · Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
+Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
 
-このブランチでは **RightKit 0.3** を開発中です。公開済みの旧版では、以下の機能の一部を利用できない場合があります。
+## ダウンロードとインストール · [v0.3.0-preview.1](https://github.com/AlwaysApricity/RightKit/releases/tag/v0.3.0-preview.1)
+
+| 種類 | ダウンロード | チェックサム | 使い方 |
+| --- | --- | --- | --- |
+| インストーラー版（推奨） | [RightKit-Setup-win-x64.exe](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-Setup-win-x64.exe) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-Setup-win-x64.exe.sha256) | 現在のユーザーだけにインストールします。管理者権限は不要です。 |
+| ポータブル版 | [RightKit-win-x64.zip](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-win-x64.zip) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-win-x64.zip.sha256) | 保存先を決めて ZIP ファイルをすべて展開し、`RightKit.exe` を実行します。 |
+
+どちらの版にも必要なランタイムが含まれています。設定、レイアウト、履歴は `%LOCALAPPDATA%\RightKit` で共有されます。
+
+このプレビュー版は未署名です。実行前にダウンロード先のフォルダーで PowerShell を開き、`Get-FileHash .\RightKit-Setup-win-x64.exe` の結果を上の表の SHA-256 チェックサムと照合してください。ポータブル版の場合は、コマンド内のファイル名を `RightKit-win-x64.zip` に置き換えます。
+
+インストール前や別の版に切り替える前に、起動中の RightKit で未適用の変更を確認し、通知領域のアイコンを右クリックして **RightKit を終了** を選びます。
 
 [ポータブル版ガイド](docs/portable.md) · [アプリ本体](src/RightKit) · [コアライブラリ](src/RightKit.Core) · [テスト](tests/RightKit.Tests)
 
 ## グループを作ってみる
 
-このブランチのプレビュービルドは未署名です。`RightKit-win-x64.zip` をダウンロードし、SHA-256 ハッシュ値が同じリリースページの `.sha256` ファイルに記載された値と一致することを確認してください。保存先を決めて ZIP ファイルをすべて展開し、`RightKit.exe` を実行します。下記の手順でソースからビルドすることもできます。
-
-このブランチでは日本語、簡体字中国語、繁体字中国語、英語、ベトナム語、韓国語の 6 言語に対応しています。**設定 → 表示言語** で **日本語** を選べます。**システムの言語を使用** を選ぶと Windows の表示言語に合わせ、未対応の言語では英語で表示します。旧版では選べる言語が異なる場合があります。
+日本語、簡体字中国語、繁体字中国語、英語、ベトナム語、韓国語の 6 言語に対応しています。**設定 → 表示言語** で **日本語** を選べます。**システムの言語を使用** を選ぶと Windows の表示言語に合わせ、未対応の言語では英語で表示します。
 
 初回起動時は **設定 → RightKit メニューを有効にする** がオフです。**Win 11 最上位** と **クラシック** はそのまま管理できます。**RightKit メニュー** タブ、**メニューの外観**、右クリックの切り替え設定は表示されません。RightKit はマウスフックを登録せず、Windows または StartAllBack が右クリックメニューを表示します。旧版で **既定で RightKit メニューを使う** をオンにしていた場合、更新後もその設定が引き継がれます。
 
@@ -146,7 +155,9 @@ Windows x64 に .NET 10 SDK、Windows SDK、WinUI 3 のビルドツールを用�
 .\build.ps1
 ```
 
-依存関係を復元し、Release ビルドと 15 組のテストを実行した後、`artifacts` にランタイムを含むフォルダー、ZIP、SHA-256 チェックサムが出力されます。依存関係がキャッシュ済みであれば `-Offline` を指定できます。`-Scan` を追加すると、13 種類の状況ごとに登録項目を読み取り専用で集計します。
+依存関係を復元し、Release ビルドと 18 組のテストを実行した後、`artifacts` にランタイムを含むフォルダー、ZIP、SHA-256 チェックサムが出力されます。依存関係がキャッシュ済みであれば `-Offline` を指定できます。`-Scan` を追加すると、13 種類の状況ごとに登録項目を読み取り専用で集計します。
+
+インストーラーと SHA-256 チェックサムを作成するには、NSIS 3.13 をインストールし、`.\build.ps1 -Installer -Output .\artifacts\release-0.3.0-preview.1` を実行します。必要に応じて `-MakeNSIS` で `makensis.exe` のフルパスを指定できます。
 
 任意の実機テスト `dotnet run --project tests/RightKit.Tests -c Release -- --live-test` は、現在のユーザーのレジストリにランダムな拡張子の関連付けを一時的に作成します。Windows Shell を通じてメニューを確認した後、テストデータを削除します。
 

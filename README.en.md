@@ -6,15 +6,26 @@
 
 RightKit is a Windows context menu manager built with C# and WinUI 3. Group Git Bash and Git GUI under **Developer tools**, rename a command, change its icon, or add an app for a single file type.
 
-**[Download releases](https://github.com/AlwaysApricity/RightKit/releases)** · Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
+Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
 
-**RightKit 0.3 is in development on this branch.** Older releases may lack some of the features described below.
+## Download and install · [v0.3.0-preview.1](https://github.com/AlwaysApricity/RightKit/releases/tag/v0.3.0-preview.1)
+
+| Version | Download | Checksum | How to use it |
+| --- | --- | --- | --- |
+| Installer (recommended) | [RightKit-Setup-win-x64.exe](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-Setup-win-x64.exe) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-Setup-win-x64.exe.sha256) | Run the installer for your Windows account. No administrator rights are required. |
+| Portable ZIP | [RightKit-win-x64.zip](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-win-x64.zip) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-win-x64.zip.sha256) | Extract the entire archive to a permanent folder and run `RightKit.exe`. |
+
+Both versions include the required runtimes and share settings, layouts, and history in `%LOCALAPPDATA%\RightKit`.
+
+This preview is unsigned. Before running it, open PowerShell in the download folder, run `Get-FileHash .\RightKit-Setup-win-x64.exe`, and compare the result with the matching SHA-256 checksum above. For the portable version, replace the filename in the command with `RightKit-win-x64.zip`.
+
+If RightKit is running, review pending changes before installing or switching versions. Right-click the tray icon and choose **Exit RightKit**.
 
 [Portable guide](docs/portable.md) · [WinUI app](src/RightKit) · [Core library](src/RightKit.Core) · [Tests](tests/RightKit.Tests)
 
 ## Try a group without changing the original menu
 
-Preview builds from this branch are unsigned. Download `RightKit-win-x64.zip` and check its SHA-256 hash against the `.sha256` file on the same release page. If the hashes match, extract the entire archive to a permanent folder and run `RightKit.exe`. You can also build it from source below. In **Settings → Display language**, follow Windows or choose Simplified Chinese, Traditional Chinese, English, Japanese, Vietnamese, or Korean. Changes take effect immediately.
+In **Settings → Display language**, follow Windows or choose Simplified Chinese, Traditional Chinese, English, Japanese, Vietnamese, or Korean. Changes take effect immediately.
 
 On a new installation, **Settings → Enable RightKit menu** is off. You can manage **Win 11 top level** and **Classic** directly. RightKit hides the **RightKit menu** tab, **Appearance**, and right-click controls. It installs no mouse hook, so Windows or StartAllBack handles right-clicks. If you previously turned on **Use RightKit menu by default**, the upgrade keeps that choice.
 
@@ -144,7 +155,9 @@ On Windows x64, install the .NET 10 SDK, Windows SDK, and WinUI 3 build tools. R
 .\build.ps1
 ```
 
-The script restores dependencies, builds Release, runs 15 test suites, and writes a self-contained folder, ZIP, and SHA-256 checksum to `artifacts`. Use `-Offline` with cached dependencies. Add `-Scan` for a read-only count of registrations across 13 local contexts.
+The script restores dependencies, builds Release, runs 18 test suites, and writes a self-contained folder, ZIP, and SHA-256 checksum to `artifacts`. Use `-Offline` with cached dependencies. Add `-Scan` for a read-only count of registrations across 13 local contexts.
+
+To build the installer and its SHA-256 checksum, install NSIS 3.13 and run `.\build.ps1 -Installer -Output .\artifacts\release-0.3.0-preview.1`. Use `-MakeNSIS` to specify the full path to `makensis.exe` if needed.
 
 The optional integration test `dotnet run --project tests/RightKit.Tests -c Release -- --live-test` creates temporary associations for a random file extension in the current user's registry, checks menu contents through the Windows Shell, and cleans up its test data.
 

@@ -6,15 +6,26 @@
 
 RightKit 是以 C# 和 WinUI 3 開發的 Windows 右鍵選單管理器。你可以把 Git Bash 和 Git GUI 收進「開發工具」群組，為常用命令重新命名、更換圖示，或只在特定檔案類型的選單中加入應用程式。
 
-**[下載已發行的版本](https://github.com/AlwaysApricity/RightKit/releases)** · Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
+Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
 
-此分支正在開發 **RightKit 0.3**。發行頁面上的舊版可能尚未包含下列功能。
+## 下載與安裝 · [v0.3.0-preview.1](https://github.com/AlwaysApricity/RightKit/releases/tag/v0.3.0-preview.1)
+
+| 版本 | 下載 | 校驗檔 | 使用方式 |
+| --- | --- | --- | --- |
+| 安裝版（建議） | [RightKit-Setup-win-x64.exe](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-Setup-win-x64.exe) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-Setup-win-x64.exe.sha256) | 執行安裝程式，僅為目前的使用者安裝，不需要系統管理員權限。 |
+| 免安裝版 | [RightKit-win-x64.zip](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-win-x64.zip) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-win-x64.zip.sha256) | 完整解壓縮至固定的資料夾，執行 `RightKit.exe`。 |
+
+兩種版本都包含所需的執行階段，並共用 `%LOCALAPPDATA%\RightKit` 中的設定、版面配置和歷程記錄。
+
+此預覽版未經數位簽署。執行前，請在下載資料夾開啟 PowerShell，執行 `Get-FileHash .\RightKit-Setup-win-x64.exe`，將結果與上表對應的 SHA-256 雜湊值比對。若下載的是免安裝版，請將指令中的檔名替換為 `RightKit-win-x64.zip`。
+
+安裝或切換版本前，若 RightKit 正在執行，請先處理尚未套用的變更，再以滑鼠右鍵按一下系統匣圖示，選擇「完全結束」。
 
 [免安裝版說明](docs/portable.md) · [管理器](src/RightKit) · [核心程式庫](src/RightKit.Core) · [測試](tests/RightKit.Tests)
 
 ## 試著建立一個群組
 
-此分支的預覽組建未簽署。下載 `RightKit-win-x64.zip` 後，請先用同一發行頁面上的 `.sha256` 檔案核對壓縮檔的 SHA-256 雜湊值。確認相符後，完整解壓縮至固定的資料夾，再執行 `RightKit.exe`。也可以依照下方步驟從原始碼建置。在「設定 → 介面語言」可選擇跟隨系統、简体中文、繁體中文、English、日本語、Tiếng Việt 或 한국어。切換後立即生效。
+在「設定 → 介面語言」可選擇跟隨系統、简体中文、繁體中文、English、日本語、Tiếng Việt 或 한국어。切換後立即生效。
 
 首次使用時，「設定 → 啟用 RightKit 獨立選單」預設為關閉。你可以直接管理「Win 11 第一層」和「傳統選單」。RightKit 會隱藏獨立選單索引標籤、「選單外觀」與接管右鍵的選項，不安裝滑鼠攔截程序，按右鍵時由 Windows 或 StartAllBack 顯示選單。升級時，已開啟的「預設使用 RightKit 選單」會保留。
 
@@ -144,7 +155,9 @@ RightKit 是以 C# 和 WinUI 3 開發的 Windows 右鍵選單管理器。你可�
 .\build.ps1
 ```
 
-指令碼會還原相依套件、建置 Release、執行 15 組測試，並在 `artifacts` 下產生包含執行階段的資料夾、ZIP 和 SHA-256 校驗檔。若已有相依套件快取，可加上 `-Offline`。加上 `-Scan` 可唯讀掃描本機 13 種情境，統計已註冊的項目數。
+指令碼會還原相依套件、建置 Release、執行 18 組測試，並在 `artifacts` 下產生包含執行階段的資料夾、ZIP 和 SHA-256 校驗檔。若已有相依套件快取，可加上 `-Offline`。加上 `-Scan` 可唯讀掃描本機 13 種情境，統計已註冊的項目數。
+
+若要產生安裝程式與 SHA-256 校驗檔，請先安裝 NSIS 3.13，再執行 `.\build.ps1 -Installer -Output .\artifacts\release-0.3.0-preview.1`。可用 `-MakeNSIS` 指定 `makensis.exe` 的完整路徑。
 
 選用的實機測試命令 `dotnet run --project tests/RightKit.Tests -c Release -- --live-test` 會在目前使用者的登錄中為隨機副檔名建立暫時的關聯，透過 Windows Shell 核對選單後清除測試資料。
 

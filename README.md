@@ -6,15 +6,26 @@
 
 RightKit 是一款用 C# 和 WinUI 3 开发的 Windows 右键菜单管理器。你可以把 Git Bash 和 Git GUI 收进「开发工具」分组，给常用命令改名、换图标，或者只在特定文件类型的菜单中添加程序。
 
-**[下载已发布版本](https://github.com/AlwaysApricity/RightKit/releases)** · Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
+Windows 11 x64 · WinUI 3 · .NET 10 · [AGPL-3.0-only](LICENSE)
 
-本分支正在开发 **RightKit 0.3**。发布页中的旧版可能尚未包含下述功能。
+## 下载与安装 · [v0.3.0-preview.1](https://github.com/AlwaysApricity/RightKit/releases/tag/v0.3.0-preview.1)
+
+| 版本 | 下载 | 校验值 | 使用方法 |
+| --- | --- | --- | --- |
+| 安装版（推荐） | [RightKit-Setup-win-x64.exe](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-Setup-win-x64.exe) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-Setup-win-x64.exe.sha256) | 运行安装程序，为当前用户安装，无需管理员权限。 |
+| 便携版 | [RightKit-win-x64.zip](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-win-x64.zip) | [SHA-256](https://github.com/AlwaysApricity/RightKit/releases/download/v0.3.0-preview.1/RightKit-win-x64.zip.sha256) | 完整解压到固定目录，运行 `RightKit.exe`。 |
+
+两种版本都包含所需的运行时，且共用 `%LOCALAPPDATA%\RightKit` 中的设置、布局和历史记录。
+
+此预览版未签名。运行前，在下载目录中打开 PowerShell，运行 `Get-FileHash .\RightKit-Setup-win-x64.exe`，将结果与上表对应的 SHA-256 校验值核对。下载便携版时，请将命令中的文件名替换为 `RightKit-win-x64.zip`。
+
+安装或切换版本前，若已有 RightKit 在运行，请先处理待应用的更改，再右键单击托盘图标，选择「完全退出」。
 
 [便携版使用说明](docs/portable.md) · [管理器](src/RightKit) · [核心库](src/RightKit.Core) · [测试](tests/RightKit.Tests)
 
 ## 先试着整理一个分组
 
-本分支的预览构建未签名。下载 `RightKit-win-x64.zip` 后，请先用同一发布页的 `.sha256` 文件核对压缩包的 SHA-256 校验值。确认一致后，将压缩包完整解压到固定目录，运行 `RightKit.exe`。也可以按下方步骤从源码构建。在「设置 → 界面语言」中可选择跟随系统、简体中文、繁體中文、English、日本語、Tiếng Việt 或 한국어。切换后立即生效。
+在「设置 → 界面语言」中可选择跟随系统、简体中文、繁體中文、English、日本語、Tiếng Việt 或 한국어。切换后立即生效。
 
 首次使用时，「设置 → 启用 RightKit 独立菜单」默认关闭。你可以直接管理「Win 11 首层」和「经典菜单」。RightKit 隐藏独立菜单页签、「菜单外观」和右键接管选项，不安装鼠标钩子，右键由 Windows 或 StartAllBack 处理。升级时，已开启的「默认使用 RightKit 菜单」会保留。
 
@@ -146,7 +157,9 @@ StartAllBack 兼容性仍在验证。受跨进程位图限制，移动或分组�
 .\build.ps1
 ```
 
-脚本还原依赖、构建 Release 并运行 15 组测试，然后在 `artifacts` 下生成自包含目录、ZIP 和 SHA-256 校验文件。依赖已缓存时可加 `-Offline`。加 `-Scan` 可只读扫描本机 13 个场景，统计的是注册项数量。
+脚本还原依赖、构建 Release 并运行 18 组测试，然后在 `artifacts` 下生成自包含目录、ZIP 和 SHA-256 校验文件。依赖已缓存时可加 `-Offline`。加 `-Scan` 可只读扫描本机 13 个场景，统计的是注册项数量。
+
+如需生成安装包及其 SHA-256 校验文件，请先安装 NSIS 3.13，再运行 `.\build.ps1 -Installer -Output .\artifacts\release-0.3.0-preview.1`。可用 `-MakeNSIS` 指定 `makensis.exe` 的完整路径。
 
 可选的实机测试命令 `dotnet run --project tests/RightKit.Tests -c Release -- --live-test` 会在当前用户注册表中为随机扩展名创建临时关联，通过 Windows Shell 核对菜单并清理测试数据。
 
