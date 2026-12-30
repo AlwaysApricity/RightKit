@@ -18,6 +18,8 @@ internal sealed class ClassicPopupSession : IDisposable
     private readonly Dictionary<string, bool> matched = [];
     private ClassicPopupRule[] rules = [];
     private ClassicOrder[] orders = [];
+    private ClassicLeaf[] leaves = [];
+    private readonly Dictionary<string, string> activeAliases = new(StringComparer.OrdinalIgnoreCase);
     private CancellationTokenSource? ordering;
     private nint orderingWindow;
     private nint active;
@@ -65,7 +67,7 @@ internal sealed class ClassicPopupSession : IDisposable
 
                 // Snapshot both the popup and our temporary edits before a
                 // slow Shell provider can outlive the user's open menu.
-                var observed = ReadPopup(window, menu);
+                var observed = ReadSample(window, menu);
                 if (observed == null) return;
                 ClassicPopupRule[] applied = active == window ? [.. activeRules] : [];
                 var target = await Task.Run(() => MenuTarget.FromPaths(paths, new Layout()), token);
@@ -84,7 +86,7 @@ internal sealed class ClassicPopupSession : IDisposable
                     if (baseline != null) await Task.Delay(180, token);
                     if (session.sampledWindow == window && IsWindowVisible(window) &&
                         GetWindowThreadProcessId(window, out var owner) != 0 && owner == pid &&
-                        Menu(window) == menu && ReadPopup(window, menu) is { } settled)
+                        Menu(window) == menu && ReadSample(window, menu) is { } settled)
                     {
                         observed = settled;
                         applied = active == window ? [.. activeRules] : [];
@@ -102,6 +104,18 @@ internal sealed class ClassicPopupSession : IDisposable
         try { return await result.Task.WaitAsync(token); }
         catch (OperationCanceledException) { return null; }
         finally { capture = null; }
+    }
+
+    private NativeNode[]? ReadSample(nint window, nint menu)
+    {
+        var observed = ReadPopup(window, menu);
+        // Only reverse names we actually changed in this exact popup. A
+        // missing or skipped command must not appear as a successful edit.
+        if (active == window && observed != null && activeAliases.Count > 0)
+            for (int i = 0; i < observed.Length; ++i)
+                if (!observed[i].Submenu && activeAliases.TryGetValue(observed[i].Name, out var original))
+                    observed[i] = observed[i] with { Name = original, PopupCaption = observed[i].Name };
+        return observed;
     }
 
     private static NativeNode[]? ReadPopup(nint window, nint menu)
@@ -140,22 +154,28 @@ internal sealed class ClassicPopupSession : IDisposable
         settle.Tick += (_, _) => Arrange();
     }
 
-    internal string Status(string provider) => listener == 0 ? "LiveError" :
-        matched.TryGetValue(provider, out var ok) ? ok ? "LiveMatched" : "LiveSkipped" : "LiveCheck";
+    internal string Status(string provider) =>
+        matched.TryGetValue(provider, out var ok) ? ok ? "LiveMatched" : "LiveSkipped" :
+        listener == 0 ? "LiveError" : "LiveCheck";
+
+    internal bool Includes(ClassicLeaf rule) => leaves.Contains(rule);
 
     internal bool Configure(Layout layout, bool refresh = false)
     {
-        if (!refresh && rules.SequenceEqual(layout.ClassicPopups) &&
+        if (!refresh && rules.SequenceEqual(layout.ClassicPopups) && leaves.SequenceEqual(layout.ClassicLeaves) &&
             orders.SequenceEqual(layout.ClassicOrders) && listener != 0) return true;
         Dispose();
-        if (layout.ClassicPopups.Count == 0 && layout.ClassicOrders.Count == 0) return true;
-        if (!ClassicPopupRule.ValidSet(layout.ClassicPopups) || !ClassicOrder.ValidSet(layout.ClassicOrders)) return false;
+        if (!ClassicPopupRule.ValidSet(layout.ClassicPopups) || !ClassicOrder.ValidSet(layout.ClassicOrders) ||
+            !ClassicLeaf.ValidSet(layout.ClassicLeaves)) return false;
+        leaves = ClassicLeaf.Active(layout.ClassicLeaves);
+        foreach (var absent in layout.ClassicLeaves.Except(leaves)) matched[absent.Id] = false;
+        if (layout.ClassicPopups.Count == 0 && layout.ClassicOrders.Count == 0 && leaves.Length == 0) return true;
         // Explorer can start a new process for each folder window. Verify its
         // image from a limited query handle before reading any menu captions.
         listener = SetWinEventHook(6, 7, 0, callback, 0, 0, 2 /* WINEVENT_SKIPOWNPROCESS */);
         rules = [.. layout.ClassicPopups];
         orders = [.. layout.ClassicOrders];
-        settle.Interval = TimeSpan.FromMilliseconds(rules.Length == 0 && orders.Length > 0 ? 12 : 40);
+        settle.Interval = TimeSpan.FromMilliseconds(rules.Length == 0 ? 12 : 40);
         if (listener != 0 && orders.Length > 0) ExplorerTarget.PrepareOrderReader();
         return listener != 0;
     }
@@ -218,7 +238,7 @@ internal sealed class ClassicPopupSession : IDisposable
             if (GetWindowThreadProcessId(root, out var owner) == 0 || owner != pid) return;
             var ownerClass = Class(root);
             if (ownerClass is not ("Progman" or "WorkerW" or "CabinetWClass" or "ExploreWClass")) return;
-            if (sample == null && orders.Length == 0 && ownerClass is ("CabinetWClass" or "ExploreWClass") &&
+            if (sample == null && orders.Length == 0 && leaves.Length == 0 && ownerClass is ("CabinetWClass" or "ExploreWClass") &&
                 rules.All(r => r.Provider == Coodesker.EntryId)) return;
             using var process = OpenProcess(0x1000, false, pid);
             int size = buffer.Capacity;
@@ -228,13 +248,14 @@ internal sealed class ClassicPopupSession : IDisposable
             var menu = Menu(window);
             if (menu == 0 || GetMenuItemCount(menu) is < 2 or > 128) return;
             if (sample != null) { sample(window, root, pid, menu); return; }
+            if (leaves.Length > 0) EditLeaves(window, menu);
             foreach (var rule in rules)
             {
                 if (rule.Provider == Coodesker.EntryId && ownerClass is not ("Progman" or "WorkerW")) continue;
                 TryArrange(window, menu, rule);
             }
             if (changes.Count > 0 && Menu(window) == menu) InvalidateRect(window, 0, false);
-            if (orders.Length > 0 && NativePopupEditor.ProbeOrders(menu, orders) is { } probe)
+            if (orders.Length > 0 && NativePopupEditor.ProbeOrders(menu, orders, activeAliases) is { } probe)
                 OrderCommands(window, root, pid, menu, pendingTime, probe);
         }
         catch (Exception) { /* The user may have dismissed the popup. */ }
@@ -265,7 +286,7 @@ internal sealed class ClassicPopupSession : IDisposable
                 // MoveCommand revalidates the complete caption snapshot and
                 // native flags. Only a successful move needs a fresh probe.
                 if (unchecked(GetTickCount() - opened) > 200) break;
-                currentMenu ??= NativePopupEditor.ProbeOrders(menu, orders);
+                currentMenu ??= NativePopupEditor.ProbeOrders(menu, orders, activeAliases);
                 if (currentMenu == null) break;
                 if (!rule.Locate(currentMenu.Labels, out int from, out int anchor, out int to) || from == to) continue;
                 if (Menu(window) != menu) break;
@@ -288,8 +309,43 @@ internal sealed class ClassicPopupSession : IDisposable
         }
     }
 
+    private void EditLeaves(nint window, nint menu)
+    {
+        // One pass even with several preferences. Never consult the file
+        // selection, start a preview or query a provider while opening.
+        int count = GetMenuItemCount(menu);
+        if (count is < 2 or > 128) return;
+        Dictionary<string, string>? found = null;
+        for (int i = 0; i < count; i++)
+        {
+            buffer.Clear();
+            int length = GetMenuStringW(menu, i, buffer, buffer.Capacity, 0x400);
+            if (length <= 0 || length >= buffer.Capacity - 1) continue;
+            var caption = buffer.ToString();
+            if (ClassicLeaf.Identify(caption) is not { } id) continue;
+            found ??= [];
+            if (!found.TryAdd(id, ClassicPopupRule.Normalize(caption))) found[id] = "";
+        }
+        if (found == null) return;
+        foreach (var rule in leaves)
+        {
+            if (!found.TryGetValue(rule.Id, out var original)) continue;
+            matched[rule.Id] = false;
+            if (original == "" || unchecked(GetTickCount() - pendingTime) > 200 ||
+                !IsWindowVisible(window) || Menu(window) != menu) continue;
+            var name = rule.Display(original);
+            var edit = NativePopupEditor.EditLeaf(menu, original, name, rule.Hidden);
+            if (edit == null) continue;
+            changes.Add(edit);
+            active = window;
+            if (!rule.Hidden) activeAliases[name] = original;
+            matched[rule.Id] = true;
+        }
+    }
+
     private void TryArrange(nint window, nint menu, ClassicPopupRule rule)
     {
+        if (activeAliases.ContainsKey(rule.Anchor)) return;
         int count = GetMenuItemCount(menu);
         if (count is < 2 or > 128) return;
         var captions = new string[count];
@@ -330,6 +386,7 @@ internal sealed class ClassicPopupSession : IDisposable
     private void ReleaseMenu()
     {
         active = 0;
+        activeAliases.Clear();
         activeRules.Clear();
         for (int i = changes.Count - 1; i >= 0; --i) changes[i].Dispose();
         changes.Clear();
@@ -346,6 +403,7 @@ internal sealed class ClassicPopupSession : IDisposable
         ReleaseMenu();
         rules = [];
         orders = [];
+        leaves = [];
         matched.Clear();
     }
 

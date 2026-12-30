@@ -103,11 +103,137 @@ internal static class NativePopupEditor
         return GetMenuInfo(menu, ref style) && (style.Style & 0x08000000 /* MNS_NOTIFYBYPOS */) == 0;
     }
 
+    // A provider may emit several leaves with one registration. Verify the
+    // individual label and command ID on this popup, never on a previous one.
+    internal static IDisposable? EditLeaf(nint menu, string original, string rename, bool hide)
+    {
+        int count = GetMenuItemCount(menu);
+        if (count is < 1 or > MaxRows || !DispatchById(menu) ||
+            !ClassicPopupRule.TextAllowed(original, 256) || original.Length == 0 ||
+            !ClassicPopupRule.TextAllowed(rename, 256) || !hide && (rename.Length == 0 || rename == original)) return null;
+        nint buffer = Marshal.AllocHGlobal(Characters * 2);
+        try
+        {
+            var rows = new Row[count];
+            int index = -1;
+            bool Boundary(int i) => (uint)i >= count || (rows[i].Type & 0x800) != 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (!Read(menu, i, buffer, out rows[i], rejectHighlight: true)) return null;
+                var label = ClassicPopupRule.Normalize(rows[i].Caption);
+                if (original.Equals(label, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (index >= 0) return null;
+                    index = i;
+                }
+                else if (!hide && rename.Equals(label, StringComparison.OrdinalIgnoreCase)) return null;
+            }
+            if (index < 0) return null;
+            var source = rows[index];
+            if (!source.Movable || source.Submenu != 0 || source.Type != 0 || source.State != 0 ||
+                source.Id is <= 0 or >= 0xffff) return null;
+            for (int i = 0; i < count; i++)
+                if (i != index && rows[i].Submenu == 0 && (rows[i].Id & 0xffff) == source.Id) return null;
+
+            int divider = -1;
+            if (hide)
+            {
+                // Only remove the divider orphaned by the last leaf in a
+                // section. Never remove a custom, owner-drawn separator.
+                if (Boundary(index - 1) && Boundary(index + 1))
+                {
+                    if (index + 1 < count && rows[index + 1].PlainSeparator) divider = index + 1;
+                    else if (index > 0 && rows[index - 1].PlainSeparator) divider = index - 1;
+                    else return null;
+                    // Reject a malformed target section, but tolerate unrelated
+                    // owner-provided dividers elsewhere on the popup.
+                    if (Boundary(Math.Min(index, divider) - 1) && Boundary(Math.Max(index, divider) + 1)) return null;
+                }
+            }
+            else
+            {
+                int tab = source.Caption.IndexOf('\t');
+                rows[index] = source with { Caption = Escape(rename) + (tab < 0 ? "" : source.Caption[tab..]) };
+                if (!rows[index].TextOnly) return null;
+            }
+
+            var edit = new LeafEdit(menu, rows, index, source, hide);
+            if (GetMenuItemCount(menu) != count || !DispatchById(menu) ||
+                !Read(menu, index, buffer, out var current, rejectHighlight: true) || current != source) return null;
+            if (hide ? !RemoveMenu(menu, index, ByPosition) : !Write(menu, index, rows[index], rename: true)) return null;
+            if ((divider >= 0 && !edit.RemoveDivider(divider, buffer)) || !edit.Matches(buffer, rejectHighlight: true))
+            {
+                edit.Dispose();
+                return null;
+            }
+            return edit;
+        }
+        finally { Marshal.FreeHGlobal(buffer); }
+    }
+
+    private sealed class LeafEdit(nint menu, Row[] rows, int index, Row source, bool hidden) : IDisposable
+    {
+        private int divider = -1, disposed;
+
+        public bool RemoveDivider(int position, nint buffer)
+        {
+            int slot = position > index ? position - 1 : position;
+            if (GetMenuItemCount(menu) != rows.Length - 1 ||
+                !Read(menu, slot, buffer, out var row, rejectHighlight: true) || row != rows[position] ||
+                !RemoveMenu(menu, slot, ByPosition)) return false;
+            divider = position;
+            return true;
+        }
+
+        public bool Matches(nint buffer, bool rejectHighlight = false) =>
+            MatchesSnapshot(menu, buffer, rows, divider, hidden ? index : -1, rejectHighlight);
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref disposed, 1) != 0) return;
+            nint buffer = Marshal.AllocHGlobal(Characters * 2);
+            try
+            {
+                if (!Matches(buffer)) return;
+                if (!hidden)
+                {
+                    Write(menu, index, source, rename: true);
+                    return;
+                }
+                int slot = divider >= 0 && divider < index ? index - 1 : index;
+                // Restore the actual command first. Explorer may refuse to
+                // reinsert a bitmap that belongs to the other process.
+                if (!Write(menu, slot, source) &&
+                    (source == source.WithoutImages || !Matches(buffer) || !Write(menu, slot, source.WithoutImages))) return;
+                if (divider >= 0 && MatchesSnapshot(menu, buffer, rows, divider))
+                    Write(menu, divider, rows[divider]);
+            }
+            finally { Marshal.FreeHGlobal(buffer); }
+        }
+    }
+
+    private static bool MatchesSnapshot(nint menu, nint buffer, Row[] rows,
+        int divider, int leaf = -1, bool rejectHighlight = false)
+    {
+        // Same-sized owner replacements must not be undone. A later edit in
+        // the same stack may have had to restore a row without its bitmap.
+        int count = rows.Length - (divider >= 0 ? 1 : 0) - (leaf >= 0 ? 1 : 0);
+        if (!DispatchById(menu) || GetMenuItemCount(menu) != count) return false;
+        for (int i = 0, slot = 0; i < rows.Length; i++)
+        {
+            if (i == divider || i == leaf) continue;
+            if (!Read(menu, slot++, buffer, out var item, rejectHighlight) ||
+                item != rows[i] && item != rows[i].WithoutImages) return false;
+        }
+        return GetMenuItemCount(menu) == count;
+    }
+
     // Retain captions for this popup only. No selection query is needed for
     // missing, ambiguous or already adjacent pairs, or after the user hovers.
     internal sealed record OrderProbe(string[] Captions, string[] Labels, int SelectionLimit);
 
-    internal static OrderProbe? ProbeOrders(nint menu, IReadOnlyList<ClassicOrder> orders)
+    internal static OrderProbe? ProbeOrders(nint menu, IReadOnlyList<ClassicOrder> orders,
+        IReadOnlyDictionary<string, string>? aliases = null)
     {
         if (orders.Count == 0) return null;
         int count = GetMenuItemCount(menu);
@@ -123,6 +249,9 @@ internal static class NativePopupEditor
                     row.Caption.Length == 0 && (row.Type & 0x800) == 0) return null;
                 captions[i] = row.Caption;
                 labels[i] = ClassicPopupRule.Normalize(row.Caption);
+                // A display alias must not impersonate a missing sort source
+                // or anchor. Preserve the raw caption for snapshot checks.
+                if (aliases is { Count: > 0 } && aliases.ContainsKey(labels[i])) labels[i] = "";
             }
         }
         finally { Marshal.FreeHGlobal(buffer); }
@@ -347,20 +476,9 @@ internal static class NativePopupEditor
 
         private bool CanRestore(nint buffer)
         {
-            if (GetMenuItemCount(menu) != (removedDivider < 0 ? count : count - 1)) return false;
             if (commandRows != null)
-            {
-                // A same-sized popup can have been repopulated by its owner.
-                // Other temporary moves may already have lost a private bitmap.
-                if (!DispatchById(menu)) return false;
-                for (int i = 0, index = 0; i < count; i++)
-                {
-                    if (i == removedDivider) continue;
-                    if (!Read(menu, index++, buffer, out var item) ||
-                        item != commandRows[i] && item != commandRows[i].WithoutImages) return false;
-                }
-                return true;
-            }
+                return MatchesSnapshot(menu, buffer, commandRows, removedDivider);
+            if (GetMenuItemCount(menu) != count) return false;
             for (int i = 0; i < completed; i++)
             {
                 var shift = shifts[i];
@@ -385,7 +503,11 @@ internal static class NativePopupEditor
                 {
                     for (int i = completed - 1; i >= 0; i--)
                     {
-                        if (shifts[i].Reverse.Perform(menu, count, buffer)) continue;
+                        var undo = shifts[i].Reverse;
+                        if (commandRows != null && undo.Original != undo.Original.WithoutImages &&
+                            Read(menu, undo.Start, buffer, out var effective) && effective == undo.Original.WithoutImages)
+                            undo = undo with { Original = effective };
+                        if (undo.Perform(menu, count, buffer)) continue;
                         restored = false;
                         break;
                     }

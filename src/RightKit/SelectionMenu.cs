@@ -8,6 +8,52 @@ internal sealed class SelectionMenu
 {
     internal Dictionary<string, NativeNode> Nodes { get; } = [];
     internal List<MenuEntry> Rows { get; } = [];
+    internal Dictionary<string, string> LeafIds { get; } = [];
+    internal static string LeafRowId(string id) => "leaf:" + id;
+
+    // The preview row remains a non-callable native command with no registry
+    // capabilities. The stable ID only identifies a display preference.
+    internal void ApplyLeaves(Scope scope, IReadOnlyList<MenuEntry> registrations,
+        IReadOnlyList<ClassicLeaf> draft, IReadOnlyList<ClassicLeaf> applied, NativeNode[]? capturedBaseline)
+    {
+        if (scope.Surface != Surface.Classic) return;
+        var counts = Nodes.Values.Select(n => ClassicLeaf.Identify(n.Name)).OfType<string>()
+            .CountBy(id => id).ToDictionary();
+        bool Eligible(NativeNode node) => node is { Verb: "", Enabled: true, Separator: false,
+            Submenu: false, Checked: false, Default: false };
+        // Sync omits hidden commands. Keep them reachable under Show hidden
+        // only if the same selection actually offers them in the Shell.
+        if (capturedBaseline != null)
+        {
+            foreach (var rule in applied.Where(r => r.Hidden && !counts.ContainsKey(r.Id)))
+            {
+                var originals = capturedBaseline.Where(n => ClassicLeaf.Identify(n.Name) == rule.Id).ToArray();
+                if (originals.Length != 1 || !Eligible(originals[0]) || !ClassicLeaf.Available(rule.Id, registrations)) continue;
+                var key = LeafRowId(rule.Id);
+                var original = originals[0] with { Token = int.MinValue + Rows.Count };
+                Rows.Add(new MenuEntry { Id = key, Name = original.Name, Kind = EntryKind.Native,
+                    Scene = scope.Scene, Extension = scope.Extension, Hidden = true });
+                Nodes.Add(key, original);
+                counts.Add(rule.Id, 1);
+            }
+        }
+        for (int i = 0; i < Rows.Count; ++i)
+        {
+            var row = Rows[i];
+            if (row.Kind != EntryKind.Native || !Nodes.TryGetValue(row.Id, out var node) || !Eligible(node) ||
+                ClassicLeaf.Identify(node.Name) is not { } id || counts[id] != 1 ||
+                !ClassicLeaf.Available(id, registrations)) continue;
+            string key = LeafRowId(id);
+            var rule = draft.FirstOrDefault(r => r.Id == id);
+            bool observed = capturedBaseline != null && rule == applied.FirstOrDefault(r => r.Id == id);
+            var title = observed ? node.PopupCaption.Length > 0 ? node.PopupCaption : node.Name :
+                rule?.Display(node.Name) ?? node.Name;
+            Rows[i] = row with { Id = key, Hidden = observed ? row.Hidden : rule?.Hidden == true };
+            Nodes.Remove(row.Id);
+            Nodes.Add(key, node with { Name = title });
+            LeafIds.Add(key, id);
+        }
+    }
 
     // OnlyInBrowserWindow verbs are provided by Explorer's view. Use the
     // installed, localized labels and only fill missing slots beside Open.

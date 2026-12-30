@@ -60,6 +60,15 @@ public sealed partial class MainWindow
             foreach (var rule in draft.Layout.ClassicPopups.Except(editor.Applied.ClassicPopups))
                 summary.Children.Add(Text(PopupDescription(rule), 14, true, Teal, true));
         }
+        if (!draft.Layout.ClassicLeaves.SequenceEqual(editor.Applied.ClassicLeaves))
+        {
+            summary.Children.Add(HistoryNote(T("LeafHint"), false));
+            foreach (var leaf in draft.Layout.ClassicLeaves.Except(editor.Applied.ClassicLeaves))
+                summary.Children.Add(Text(LeafTitle(leaf.Id) + " · " + (leaf.Hidden ? T("Hide") :
+                    leaf.Display(LeafTitle(leaf.Id))), 14, true, Teal, true));
+            foreach (var old in editor.Applied.ClassicLeaves.Where(r => !draft.Layout.ClassicLeaves.Any(n => n.Id == r.Id)))
+                summary.Children.Add(Text(T("LeafReset") + " · " + LeafTitle(old.Id), 14, true, Teal, true));
+        }
         if (!draft.Layout.ClassicOrders.SequenceEqual(editor.Applied.ClassicOrders))
         {
             summary.Children.Add(HistoryNote(T("OrderNativeHint"), false));
@@ -161,8 +170,13 @@ public sealed partial class MainWindow
         return row;
     }
 
-    private string ChangeLabel(Change step) =>
-        string.IsNullOrEmpty(step.Name) ? T(step.Action) : $"{T(step.Action)}  ·  {step.Name}";
+    private string ChangeLabel(Change step)
+    {
+        if (string.IsNullOrEmpty(step.Name)) return T(step.Action);
+        var name = step.Action is "LeafEdit" or "LeafReset" && ClassicLeaf.Identify(step.Name) is { } id
+            ? LeafTitle(id) : step.Name;
+        return $"{T(step.Action)}  ·  {name}";
+    }
 
     private Grid ChangeRow(Change step)
     {

@@ -22,6 +22,9 @@ internal static class NativePopupEditorTests
         MoveAcrossDividers();
         CommandGuards();
         CommandLifetime();
+        LeafEdits();
+        LeafGuards();
+        LeafLifetime();
     }
 
     // Repeatable local HMENU work only. Explorer, providers, COM selection
@@ -80,6 +83,15 @@ internal static class NativePopupEditorTests
             NativePopupEditor.OrderProbe? Probe(params ClassicOrder[] rules) =>
                 NativePopupEditor.ProbeOrders(menu, rules);
             var single = Probe(rule);
+            var aliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["trae"] = "上传到百度网盘" };
+            Check(NativePopupEditor.ProbeOrders(menu, [rule], aliases) == null, "alias cannot be the source");
+            aliases.Clear();
+            aliases.Add("Code", "整理网盘快捷入口");
+            Check(NativePopupEditor.ProbeOrders(menu, [rule], aliases) == null, "alias cannot be the anchor");
+            aliases.Clear();
+            aliases.Add("Other", "使用火绒安全解锁占用");
+            Check(NativePopupEditor.ProbeOrders(menu, [rule], aliases)?.Captions[1] == "Other",
+                "preserve an unrelated alias in the raw popup snapshot");
             Check(single?.SelectionLimit == 1 && Probe(rule, rule with { Scene = Scene.Mixed, Source = "Absent" })?.SelectionLimit == 1,
                 "a single-file rule never enumerates a multi-selection");
             Check(Probe(rule, rule with { Scene = Scene.Multi })?.SelectionLimit == MenuTarget.MaxSelection &&
@@ -98,6 +110,116 @@ internal static class NativePopupEditorTests
                 "no selection lookup once hovering");
         }
         finally { DestroyMenu(menu); }
+    }
+
+    private static void LeafEdits()
+    {
+        const string upload = "上传到百度网盘", shortcut = "整理网盘快捷入口";
+        const string scan = "使用火绒安全进行杀毒", unlock = "使用火绒安全解锁占用", shred = "使用火绒安全粉碎文件";
+        nint menu = CreatePopupMenu(), logo = CreateBitmap(16, 16, 1, 32, 0);
+        try
+        {
+            string[] original = [scan, unlock, shred, "", "Open", "", upload + "(&U)\tCtrl+U", shortcut, "", "Copy"];
+            for (int i = 0; i < original.Length; i++)
+                Check(AppendMenuW(menu, original[i] == "" ? 0x800 : 0, 10 + i, original[i]), "leaf setup");
+            var data = new Item { Size = Marshal.SizeOf<Item>(), Mask = 0xa0, Data = 0x1234, Bitmap = logo };
+            Check(logo != 0 && SetMenuItemInfoW(menu, 6, true, ref data), "leaf metadata");
+            string[] Read() => Enumerable.Range(0, GetMenuItemCount(menu)).Select(i => Caption(menu, i)).ToArray();
+            void Verify(int i)
+            {
+                var info = new Item { Size = Marshal.SizeOf<Item>(), Mask = 0xa0 };
+                Check(GetMenuItemID(menu, i) == 16 && GetMenuItemInfoW(menu, i, true, ref info) &&
+                    info.Data == data.Data && info.Bitmap == logo, "leaf ID, provider data and image preserved");
+            }
+            IDisposable? Hide(string label) => NativePopupEditor.EditLeaf(menu, label, "", true);
+            using (var rename = NativePopupEditor.EditLeaf(menu, upload, "A & B", false))
+            {
+                Check(rename != null && Caption(menu, 6) == "A && B\tCtrl+U", "rename only the verified caption");
+                Verify(6);
+                using var one = Hide(shortcut);
+                using var move = NativePopupEditor.MoveCommand(menu, 6, 4, "A && B\tCtrl+U", "Open", false);
+                Check(one != null && move != null && Caption(menu, 4) == "A && B\tCtrl+U", "active orders coexist");
+            }
+            Check(Read().SequenceEqual(original), "restore order before undoing hide and rename");
+            using (var one = Hide(upload))
+            {
+                Check(one != null && Caption(menu, 6) == shortcut && GetMenuItemID(menu, 6) == 17,
+                    "hide upload without touching the second Baidu command");
+                using var two = Hide(shortcut);
+                Check(two != null && Read().SequenceEqual([scan, unlock, shred, "", "Open", "", "Copy"]),
+                    "hide both Baidu leaves and keep exactly one divider");
+                using var three = Hide(unlock);
+                using var four = Hide(scan);
+                using var five = Hide(shred);
+                Check(three != null && four != null && five != null && Read().SequenceEqual(["Open", "", "Copy"]),
+                    "hide three adjacent leaves without a leading separator");
+                using var last = Hide("Copy");
+                Check(last != null && Read().SequenceEqual(["Open"]) && Hide("Open") == null,
+                    "no trailing separator or empty popup");
+            }
+            Check(Read().SequenceEqual(original), "restore all leaves and dividers in reverse order");
+            Verify(6);
+            var cleared = new Item { Size = Marshal.SizeOf<Item>(), Mask = 0x80 };
+            using (var move = NativePopupEditor.MoveCommand(menu, 6, 4, original[6], "Open", false))
+            {
+                using var changed = Hide(shortcut);
+                Check(move != null && changed != null && SetMenuItemInfoW(menu, 4, true, ref cleared),
+                    "simulate a missing external bitmap on the moved row");
+            }
+            Check(Read().SequenceEqual(original), "an earlier ordering rule can still restore after a leaf edit");
+            Verify(6);
+            var change = Hide(shortcut);
+            Check(change != null && SetMenuItemInfoW(menu, 6, true, ref cleared), "simulate a later bitmap fallback");
+            change!.Dispose();
+            change.Dispose();
+            Check(Read().SequenceEqual(original), "restore after bitmap fallback exactly once");
+        }
+        finally { DestroyMenu(menu); DeleteObject(logo); }
+    }
+
+    private static void LeafGuards()
+    {
+        nint menu = CreatePopupMenu(), child = CreatePopupMenu();
+        try
+        {
+            Check(AppendMenuW(menu, 0, 1, "A") && AppendMenuW(menu, 0, 2, "&B") &&
+                AppendMenuW(menu, 16, child, "Group") && AppendMenuW(menu, 3, 3, "Disabled") &&
+                AppendMenuW(menu, 8, 4, "Checked") && AppendMenuW(menu, 0, 0, "Invalid"), "leaf guard setup");
+            bool Reject(string label, string? alias = null) =>
+                NativePopupEditor.EditLeaf(menu, label, alias ?? "", alias == null) == null;
+            Check(Reject("Group") && Reject("Disabled") && Reject("Checked") && Reject("Invalid") &&
+                Reject("Absent") && Reject("A", "b") && Reject("A", "") && Reject("A", "x\ty"), "unsafe leaf edits");
+            var style = new Style { Size = Marshal.SizeOf<Style>(), Mask = 0x10, Flags = 0x08000000 };
+            Check(SetMenuInfo(menu, ref style) && Reject("A") && Reject("A", "Test"), "no positional dispatch");
+            style.Flags = 0;
+            Check(SetMenuInfo(menu, ref style) && AppendMenuW(menu, 0, 5, "b\tCtrl+B") && Reject("B") &&
+                AppendMenuW(menu, 0, 1, "Other") && Reject("A"), "duplicate label or ID");
+            Check(AppendMenuW(menu, 0, 6, "New"), "independent leaf");
+            using (var valid = NativePopupEditor.EditLeaf(menu, "New", "Changed", false))
+                Check(valid != null, "eligible leaf before hover");
+            var state = new Item { Size = Marshal.SizeOf<Item>(), Mask = 1, State = 0x80 };
+            Check(SetMenuItemInfoW(menu, 2, true, ref state) &&
+                Reject("New") && Reject("New", "Changed"), "no edits while a peer is highlighted");
+        }
+        finally { DestroyMenu(menu); }
+    }
+
+    private static void LeafLifetime()
+    {
+        nint menu = CreatePopupMenu();
+        try
+        {
+            Check(AppendMenuW(menu, 0, 6, "New") && AppendMenuW(menu, 0, 7, "Peer"), "independent pair");
+            var hidden = NativePopupEditor.EditLeaf(menu, "New", "", true);
+            var replacement = new Item { Size = Marshal.SizeOf<Item>(), Mask = 2, Id = 42 };
+            Check(hidden != null && SetMenuItemInfoW(menu, 0, true, ref replacement), "owner replacement");
+            hidden!.Dispose();
+            Check(GetMenuItemCount(menu) == 1 && GetMenuItemID(menu, 0) == 42, "do not touch repopulated popup");
+            using var closing = NativePopupEditor.EditLeaf(menu, "Peer", "Changed", false);
+            Check(closing != null && DestroyMenu(menu), "owner closes before restoration");
+            menu = 0;
+        }
+        finally { if (menu != 0) DestroyMenu(menu); }
     }
 
     private static void MoveCommands()

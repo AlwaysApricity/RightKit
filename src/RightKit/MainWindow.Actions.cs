@@ -112,6 +112,7 @@ public sealed partial class MainWindow
         if (!editor.Dirty) return true;
         var draft = editor.Current;
         bool popupChanges = !editor.Applied.ClassicPopups.SequenceEqual(draft.Layout.ClassicPopups) ||
+            !editor.Applied.ClassicLeaves.SequenceEqual(draft.Layout.ClassicLeaves) ||
             !editor.Applied.ClassicOrders.SequenceEqual(draft.Layout.ClassicOrders);
         bool committed;
         try { committed = editor.Apply(); }
@@ -130,11 +131,17 @@ public sealed partial class MainWindow
         else if (!committed) ApplyNotice(InfoBarSeverity.Informational, "", T("NothingChanged"));
         else
         {
-            string message = !prefs.MenuEnabled || draft.Writes.Count != 0 ? T("Applied") :
+            string message = popupChanges || !prefs.MenuEnabled || draft.Writes.Count != 0 ? T("Applied") :
                 direct != null && prefs.Provider == MenuProvider.Layout ? T("LayoutApplied") : T("LayoutInactive");
             if (draft.Changes.TryGetValue(Coodesker.EntryId, out var change) && Coodesker.IsEntry(change.Before))
                 message = change.After.Hidden ? T("CoodeskerSaved") : T("Applied") + " " + T("CoodeskerNote");
-            if (popupChanges && (draft.Layout.ClassicPopups.Count > 0 || draft.Layout.ClassicOrders.Count > 0))
+            if (popupChanges && draft.Layout.ClassicLeaves.Any(rule => !classicPopups.Includes(rule)))
+            {
+                ApplyNotice(InfoBarSeverity.Warning, lang.AppliedCount(draft.Steps.Count), T("LeafInactive"));
+                return true;
+            }
+            if (popupChanges && (draft.Layout.ClassicPopups.Count > 0 || draft.Layout.ClassicOrders.Count > 0 ||
+                draft.Layout.ClassicLeaves.Count > 0))
                 message = draft.Writes.Count == 0 ? T("LiveSaved") : message + " " + T("LiveSaved");
             ApplyNotice(InfoBarSeverity.Success, lang.AppliedCount(draft.Steps.Count), message);
         }
@@ -223,11 +230,30 @@ public sealed partial class MainWindow
 
         if (sampled != null && item.Kind == EntryKind.Native)
         {
+            if (selectionMenu?.LeafIds.GetValueOrDefault(item.Id) is { } leafId)
+            {
+                LeafControls(panel, leafId, item.Name, colors);
+                return card;
+            }
             panel.Children.Add(InspectorNote(colors, T("DriveReadOnly")));
             var all = Btn("DriveShowInventory", ShowInventory, "\uE8FD");
             all.HorizontalAlignment = HorizontalAlignment.Stretch;
             panel.Children.Add(all);
             return card;
+        }
+        var managedLeaves = item.Kind == EntryKind.Handler ?
+            ClassicLeaf.Ids.Where(id => ClassicLeaf.Available(id, [item])).ToArray() : [];
+        if (managedLeaves.Length != 0)
+        {
+            panel.Children.Add(Text(T("LeafManage"), 15, true, colors.Text, true));
+            panel.Children.Add(InspectorNote(colors, T("LeafHint")));
+            foreach (var id in managedLeaves)
+            {
+                panel.Children.Add(Text(LeafTitle(id), 14, true, colors.Text, true));
+                LeafControls(panel, id, ClassicLeaf.Caption(id), colors, inventory: true);
+            }
+            if (!item.Can(Capability.Block)) return card;
+            panel.Children.Add(Rule());
         }
         if (selectionMenu != null && (item.Caps != Capability.None || item.IsCustom))
             panel.Children.Add(InspectorNote(colors, PreviewHint));

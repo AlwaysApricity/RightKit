@@ -448,7 +448,8 @@ public sealed partial class MainWindow
             }
             string suffix = hidden ? "\uED1A" : row.Kind == EntryKind.Group || visual?.Submenu == true ? "\uE76C" :
                 !icons && native?.Checked == true ? "\uE73E" :
-                draggable ? "\uE700" : row.Kind == EntryKind.External ? "\uE713" :
+                draggable ? "\uE700" : selectionMenu?.LeafIds.ContainsKey(row.Id) == true ? "\uE70F" :
+                row.Kind == EntryKind.External ? "\uE713" :
                 row.Caps == Capability.None ? "\uE72E" : row.Can(Capability.Block) ? "\uE71B" : "";
             if (suffix != "")
             {
@@ -488,6 +489,11 @@ public sealed partial class MainWindow
                 if (focused && native is { Submenu: true, Enabled: true })
                 {
                     EnterSubmenu(row);
+                    return;
+                }
+                if (focused && selectionMenu?.LeafIds.GetValueOrDefault(row.Id) is { } leafId)
+                {
+                    EditLeafName(leafId, row.Name);
                     return;
                 }
                 if (focused && row.Kind != EntryKind.Group && (live || row.Can(Capability.Rename)))

@@ -32,6 +32,7 @@ internal static class FileMenuTests
     public static void Run()
     {
         Classic();
+        ClassicLeaves();
         Selections();
         Modern();
         Translations();
@@ -81,6 +82,66 @@ internal static class FileMenuTests
             e.Id == code.Id ? e with { Name = "Editor" } : e.Id == Plus.Id ? e with { Hidden = true } : e);
         Check(draft.Nodes[code.Id].Name == "Editor" && draft.Rows.Single(e => e.Id == Plus.Id).Hidden,
             "preview preserves pending rename and hide edits");
+    }
+
+    private static void ClassicLeaves()
+    {
+        var baidu = Handler("handler:{6D85624F-305A-491D-8848-C1927AA0D790}", "YunShellExt", "yun.dll");
+        var upload = new NativeNode(1, "上传到百度网盘", "");
+        var organize = new NativeNode(2, "整理网盘快捷入口", "");
+        var hide = new ClassicLeaf("baidu.upload", Hidden: true);
+        var rename = new ClassicLeaf("baidu.organize", "Manage");
+        const string uploadKey = "leaf:baidu.upload", organizeKey = "leaf:baidu.organize";
+
+        SelectionMenu Preview(NativeNode[] nodes, ClassicLeaf[] draft, ClassicLeaf[]? saved = null,
+            NativeNode[]? baseline = null, MenuEntry? handler = null, Scope? scope = null)
+        {
+            var context = scope ?? Files;
+            MenuEntry[] registrations = [handler ?? baidu];
+            var view = SelectionMenu.Project(context, nodes, registrations, [], [], e => e);
+            view.ApplyLeaves(context, registrations, draft, saved ?? [], baseline);
+            return view;
+        }
+
+        var draft = Preview([upload, organize], [hide, rename]);
+        Check(draft.LeafIds[uploadKey] == hide.Id && draft.LeafIds[organizeKey] == rename.Id &&
+            draft.Rows.Single(e => e.Id == uploadKey).Hidden && !draft.Rows.Single(e => e.Id == organizeKey).Hidden &&
+            draft.Nodes[uploadKey].Name == upload.Name && draft.Nodes[organizeKey].Name == rename.Name,
+            "independent hide and alias for two commands from the same handler");
+        Check(draft.Rows.All(e => e is { Kind: EntryKind.Native, Caps: Capability.None, Clsid: "", Command: "" }) &&
+            baidu.Can(Capability.Block), "leaf display rules never inherit shared registration permissions");
+
+        NativeNode[] shell = [upload, organize, new(3, "剪切", "cut"), new(4, "复制", "copy"),
+            new(5, "属性", "properties")];
+        // Explorer omits the hidden command. The observer has correlated
+        // the other caption to the exact leaf that it changed in this popup.
+        NativeNode[] observed = [organize with { PopupCaption = rename.Name }, .. shell[2..]];
+        var captured = SelectionMenu.FromExplorer(Scene.File, shell, observed)!;
+        var synced = Preview(captured, [hide, rename], [hide, rename], shell);
+        Check(synced.Rows.Single(e => e.Id == uploadKey) is { Hidden: true, Caps: Capability.None } &&
+            synced.Nodes[organizeKey].Name == rename.Name, "hidden entry stays reachable after sync");
+        var revealed = Preview(captured, [rename with { Name = "More" }], [hide, rename], shell);
+        Check(!revealed.Rows.Single(e => e.Id == uploadKey).Hidden && revealed.Nodes[uploadKey].Name == upload.Name &&
+            revealed.Nodes[organizeKey].Name == "More", "pending reveal and rename override the captured snapshot");
+        Check(Preview(captured, [hide], [hide], shell[1..]).Rows.All(e => e.Id != uploadKey) &&
+            Preview(captured, [hide], [hide], [.. shell, upload with { Token = 6 }]).Rows.All(e => e.Id != uploadKey),
+            "missing or ambiguous baseline cannot synthesize a hidden command");
+        var skipped = Preview([upload, organize], [hide, rename], [hide, rename], shell);
+        Check(!skipped.Rows.Single(e => e.Id == uploadKey).Hidden && skipped.Nodes[organizeKey].Name == organize.Name,
+            "sync reports what Explorer displayed if an applied change was skipped");
+
+        foreach (var node in new[] { upload with { Enabled = false }, upload with { Checked = true },
+            upload with { Default = true }, upload with { Verb = "unrelated" }, upload with { Submenu = true } })
+            Check(Preview([node], [hide]).LeafIds.Count == 0, "only eligible enabled leaf commands");
+        var duplicates = Preview([upload, upload with { Token = 3, Name = "上傳到百度網盤" }, organize], [hide, rename]);
+        Check(duplicates.LeafIds.Count == 1 && duplicates.LeafIds.ContainsKey(organizeKey) &&
+            duplicates.Rows.All(e => !e.Hidden), "ambiguous caption locks only that leaf");
+        Check(Preview([upload], [hide], handler: baidu with { ExternalDisabled = true }).LeafIds.Count == 0 &&
+            Preview([upload], [hide], handler: baidu with { Hidden = true }).LeafIds.Count == 0,
+            "ignore a disabled shared handler");
+        var modern = Preview([upload, organize], [hide, rename], scope: Files with { Surface = Surface.Modern });
+        Check(modern.LeafIds.Count == 0 && modern.Rows.All(e => !e.Hidden) &&
+            modern.Nodes.Values.SequenceEqual([upload, organize]), "classic leaves never change Win11 commands");
     }
 
     private static void Selections()

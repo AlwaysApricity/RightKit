@@ -63,6 +63,7 @@ public sealed record Layout
     public List<NativeRule> NativeRules { get; init; } = [];
     public List<NativeOrder> NativeOrder { get; init; } = [];
     public List<ClassicPopupRule> ClassicPopups { get; init; } = [];
+    public List<ClassicLeaf> ClassicLeaves { get; init; } = [];
     public List<ClassicOrder> ClassicOrders { get; init; } = [];
     public string Launcher { get; init; } = "";
 
@@ -72,6 +73,7 @@ public sealed record Layout
         var layout = ReadSavedLayout(json);
         if (layout is not { Version: 1, Style: not null, Items: not null, NativeRules: not null, NativeOrder: not null } ||
             !ClassicPopupRule.ValidSet(layout.ClassicPopups) || !ClassicOrder.ValidSet(layout.ClassicOrders) ||
+            !ClassicLeaf.ValidSet(layout.ClassicLeaves) ||
             layout.Items.Any(row => row == null || row.Kind is EntryKind.Native or EntryKind.External ||
                 row.Id == Coodesker.EntryId || !ClassicMenus.ValidStateBinding(row)))
             throw new InvalidDataException("Layout");
@@ -314,6 +316,21 @@ public sealed class Editor
         style = style.Sanitized();
         if (style == Current.Layout.Style) return;
         Stage(Current with { Layout = Current.Layout with { Style = style } }, new("Appearance", "", null));
+    }
+
+    public void SetClassicLeaf(ClassicLeaf rule)
+    {
+        if (!rule.Valid) throw new ArgumentException(nameof(rule));
+        var previous = Current.Layout.ClassicLeaves;
+        var prior = previous.FirstOrDefault(r => r.Id == rule.Id);
+        if (prior == rule || prior == null && rule.Original) return;
+        var next = previous.Where(r => r.Id != rule.Id).ToList();
+        if (!rule.Original) next.Add(rule);
+        if (!ClassicLeaf.ValidSet(next)) throw new ArgumentException(nameof(rule));
+        next.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
+        var layout = Current.Layout with { ClassicLeaves = next };
+        Push(Current with { Layout = layout }, new(rule.Original ? "LeafReset" : "LeafEdit",
+            ClassicLeaf.Caption(rule.Id), null));
     }
 
     public void ArrangePopup(MenuEntry entry, ClassicPopupRule rule)

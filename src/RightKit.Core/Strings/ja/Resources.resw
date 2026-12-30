@@ -114,6 +114,19 @@
   <data name="LiveStateHint" xml:space="preserve"><value>コマンドを使用できるかどうかは元のアプリが判断します。プログラムや引数は変更できません。</value></data>
   <data name="OrderNative" xml:space="preserve"><value>標準メニューの並べ替え</value></data>
   <data name="OrderReset" xml:space="preserve"><value>元の順序に戻す</value></data>
+  <data name="LeafEdit" xml:space="preserve"><value>メニューの表示を変更</value></data>
+  <data name="LeafReset" xml:space="preserve"><value>このメニュー項目を元に戻す</value></data>
+  <data name="LeafHint" xml:space="preserve"><value>Windows のすべてのクラシック右クリックメニューで、この項目の表示だけを変更します。適用するには RightKit を起動したままにしてください。拡張機能の無効化やアプリの設定変更は行いません。</value></data>
+  <data name="LeafShredHint" xml:space="preserve"><value>誤ってファイルを完全に削除しないように、カスタム名の前に元のコマンド名を表示します。</value></data>
+  <data name="LeafConflict" xml:space="preserve"><value>名前は空欄にできません。他のコマンドと異なる名前を入力してください。</value></data>
+  <data name="LeafInactive" xml:space="preserve"><value>変更を保存しました。一部の拡張機能が無効か、識別できないため、該当するコマンドの表示ルールは適用されていません。</value></data>
+  <data name="LeafManage" xml:space="preserve"><value>メニュー項目を個別に管理</value></data>
+  <data name="LeafName" xml:space="preserve"><value>メニューの表示名</value></data>
+  <data name="LeafBaiduUpload" xml:space="preserve"><value>Baidu Netdisk にアップロード</value></data>
+  <data name="LeafBaiduOrganize" xml:space="preserve"><value>Baidu Netdisk のショートカットを整理</value></data>
+  <data name="LeafHuorongScan" xml:space="preserve"><value>Huorong でウイルススキャン</value></data>
+  <data name="LeafHuorongUnlock" xml:space="preserve"><value>Huorong でファイルのロックを解除</value></data>
+  <data name="LeafHuorongShred" xml:space="preserve"><value>Huorong でファイルを完全に削除</value></data>
   <data name="OrderNativeHint" xml:space="preserve"><value>別の項目の上半分または下半分にドロップすると、その前または後ろに移動します。クラシックメニューの並べ替えは RightKit の実行中のみ有効です。移動した項目のアイコンが表示されないことがあります。</value></data>
   <data name="OrderUnsupported" xml:space="preserve"><value>ここには移動できません。名前が重複しないアプリのコマンドを選ぶか、両方の項目が標準メニューにあることを確認してください。</value></data>
   <data name="OrderAmbiguous" xml:space="preserve"><value>同名のコマンドや識別できないコマンドは安全に並べ替えられません。エクスプローラーと同期してから再試行してください。</value></data>

@@ -184,6 +184,8 @@ internal static class EditorTests
             "Pending", "OnePending", "PathHint", "PathsHint",
             "ConfirmApply", "ReviewApply", "AppliedCount", "OneApplied", "ApplyFailed",
             "LayoutApplied", "LayoutInactive", "NothingChanged",
+            "LeafEdit", "LeafReset", "LeafHint", "LeafShredHint", "LeafConflict", "LeafInactive", "LeafManage",
+            "LeafName", "LeafBaiduUpload", "LeafBaiduOrganize", "LeafHuorongScan", "LeafHuorongUnlock", "LeafHuorongShred",
             "MenuEnabled", "MenuEnabledHint", "MenuDraftHint", "InterfaceSettings",
             "External", "CoodeskerGuide", "CoodeskerGuideButton", "CoodeskerHelp", "CoodeskerVisibility",
             "CoodeskerSaved", "CoodeskerNote", "CoodeskerUnavailable",

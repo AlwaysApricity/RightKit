@@ -114,6 +114,19 @@
   <data name="LiveStateHint" xml:space="preserve"><value>사용할 수 있는 명령은 원래 앱에서 결정합니다. 프로그램과 인수는 변경할 수 없습니다.</value></data>
   <data name="OrderNative" xml:space="preserve"><value>기본 메뉴 순서 변경</value></data>
   <data name="OrderReset" xml:space="preserve"><value>원래 순서로 복원</value></data>
+  <data name="LeafEdit" xml:space="preserve"><value>메뉴 표시 방식 변경</value></data>
+  <data name="LeafReset" xml:space="preserve"><value>이 메뉴 항목 복원</value></data>
+  <data name="LeafHint" xml:space="preserve"><value>Windows의 모든 클래식 우클릭 메뉴에서 이 항목의 표시 방식만 변경합니다. 적용하려면 RightKit을 계속 실행하세요. 확장 기능을 끄거나 앱 설정을 변경하지 않습니다.</value></data>
+  <data name="LeafShredHint" xml:space="preserve"><value>실수로 파일을 완전히 삭제하지 않도록 사용자 지정 이름 앞에 원래 명령 이름을 표시합니다.</value></data>
+  <data name="LeafConflict" xml:space="preserve"><value>이름을 입력하세요. 다른 명령과 같은 이름은 사용할 수 없습니다.</value></data>
+  <data name="LeafInactive" xml:space="preserve"><value>변경 사항을 저장했습니다. 일부 확장 기능이 꺼져 있거나 식별되지 않아 해당 명령의 표시 규칙이 적용되지 않았습니다.</value></data>
+  <data name="LeafManage" xml:space="preserve"><value>메뉴 항목 개별 관리</value></data>
+  <data name="LeafName" xml:space="preserve"><value>메뉴 표시 이름</value></data>
+  <data name="LeafBaiduUpload" xml:space="preserve"><value>Baidu Netdisk에 업로드</value></data>
+  <data name="LeafBaiduOrganize" xml:space="preserve"><value>Baidu Netdisk 바로 가기 정리</value></data>
+  <data name="LeafHuorongScan" xml:space="preserve"><value>Huorong으로 바이러스 검사</value></data>
+  <data name="LeafHuorongUnlock" xml:space="preserve"><value>Huorong으로 파일 잠금 해제</value></data>
+  <data name="LeafHuorongShred" xml:space="preserve"><value>Huorong으로 파일 완전 삭제</value></data>
   <data name="OrderNativeHint" xml:space="preserve"><value>다른 항목의 위쪽 또는 아래쪽 절반에 놓으면 해당 항목 앞이나 뒤로 이동합니다. 클래식 메뉴 순서는 RightKit 실행 중에만 적용됩니다. 이동한 명령의 아이콘이 표시되지 않을 수 있습니다.</value></data>
   <data name="OrderUnsupported" xml:space="preserve"><value>여기로 이동할 수 없습니다. 이름이 중복되지 않는 앱 명령을 선택하거나 두 항목이 모두 기본 메뉴에 있는지 확인하세요.</value></data>
   <data name="OrderAmbiguous" xml:space="preserve"><value>이름이 같거나 식별할 수 없는 명령은 순서를 안전하게 변경할 수 없습니다. 탐색기에서 동기화한 후 다시 시도하세요.</value></data>

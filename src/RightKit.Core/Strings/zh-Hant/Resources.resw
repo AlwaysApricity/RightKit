@@ -114,6 +114,19 @@
   <data name="LiveStateHint" xml:space="preserve"><value>命令是否可用仍由原軟體決定。無法變更程式與參數。</value></data>
   <data name="OrderNative" xml:space="preserve"><value>調整原生順序</value></data>
   <data name="OrderReset" xml:space="preserve"><value>還原原生順序</value></data>
+  <data name="LeafEdit" xml:space="preserve"><value>修改選單顯示方式</value></data>
+  <data name="LeafReset" xml:space="preserve"><value>還原此選單項目</value></data>
+  <data name="LeafHint" xml:space="preserve"><value>僅調整這個項目在所有 Windows 傳統右鍵選單中的顯示方式。請保持 RightKit 執行，這項調整不會停用擴充功能或變更軟體設定。</value></data>
+  <data name="LeafShredHint" xml:space="preserve"><value>為避免誤操作，粉碎檔案的原始名稱會保留在自訂名稱前。</value></data>
+  <data name="LeafConflict" xml:space="preserve"><value>名稱不能空白，也不能與其他命令重複。</value></data>
+  <data name="LeafInactive" xml:space="preserve"><value>已儲存變更。部分擴充功能未啟用或無法辨識，對應命令的顯示規則尚未生效。</value></data>
+  <data name="LeafManage" xml:space="preserve"><value>管理個別選單項目</value></data>
+  <data name="LeafName" xml:space="preserve"><value>選單顯示名稱</value></data>
+  <data name="LeafBaiduUpload" xml:space="preserve"><value>上傳到百度網盤</value></data>
+  <data name="LeafBaiduOrganize" xml:space="preserve"><value>整理網盤快捷入口</value></data>
+  <data name="LeafHuorongScan" xml:space="preserve"><value>使用火絨安全進行掃毒</value></data>
+  <data name="LeafHuorongUnlock" xml:space="preserve"><value>使用火絨安全解除佔用</value></data>
+  <data name="LeafHuorongShred" xml:space="preserve"><value>使用火絨安全粉碎檔案</value></data>
   <data name="OrderNativeHint" xml:space="preserve"><value>拖曳到另一個項目的上半部或下半部，放在該項目之前或之後。僅在 RightKit 執行時調整傳統選單順序。移動的命令可能不會顯示圖示。</value></data>
   <data name="OrderUnsupported" xml:space="preserve"><value>無法移到這裡。請選擇名稱不重複的軟體命令，或確認兩個項目都在原生選單中。</value></data>
   <data name="OrderAmbiguous" xml:space="preserve"><value>無法安全地排列名稱重複或無法辨識的命令。請同步實況後再試一次。</value></data>
