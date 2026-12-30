@@ -20,7 +20,7 @@ internal sealed class TrayIcon : IDisposable
     private string _tip = "RightKit", _openText = "", _toggleText = "", _exitText = "";
     private nint _icon;
     private int _iconSize, _attempts;
-    private readonly TrayInput _input = new();
+    private readonly TrayInput _input = new(GetDoubleClickTime());
     private bool _registered, _version4, _tracking, _disposed;
 
     public TrayIcon(nint hwnd, Action show, Action toggle, Action exit, Action lost, Action minimized)
@@ -271,6 +271,7 @@ internal sealed class TrayIcon : IDisposable
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out Point point);
     [DllImport("user32.dll")] private static extern nint CreatePopupMenu();
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool AppendMenuW(nint menu, uint flags, nuint command, string? text);
+    [DllImport("user32.dll")] private static extern uint GetDoubleClickTime();
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(nint hwnd);
     [DllImport("user32.dll")] private static extern uint TrackPopupMenuEx(nint menu, uint flags, int x, int y, nint hwnd, nint options);
     [DllImport("user32.dll")] private static extern bool DestroyMenu(nint menu);

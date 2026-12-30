@@ -1,6 +1,7 @@
-using Microsoft.UI.Windowing;
+using Microsoft.UI.Dispatching;
 using RightKit.Core;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 
 namespace RightKit;
 
@@ -39,12 +40,23 @@ public sealed partial class MainWindow
         if (closing) return;
         restoreRequested = true;
         hidden = false;
-        if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } p)
-            p.Restore();
+        // Hide and minimize are independent HWND states. The presenter can
+        // lag WM_SIZE, and restoring an already maximized window unsnaps it.
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+        if (IsIconic(hwnd)) ShowWindow(hwnd, 9 /* SW_RESTORE */);
         if (!AppWindow.IsVisible) AppWindow.Show();
         Activate();
+        // WinUI activation alone can leave a visible window behind another
+        // app. Make a single foreground request, respecting Windows focus
+        // restrictions without changing the window's always-on-top state.
+        if (GetForegroundWindow() != hwnd) SetForegroundWindow(hwnd);
         RefreshSessionStatus();
     }
+
+    [DllImport("user32.dll")] private static extern bool IsIconic(nint window);
+    [DllImport("user32.dll")] private static extern bool ShowWindow(nint window, int command);
+    [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(nint window);
 
     private void RefreshSessionStatus()
     {
@@ -62,12 +74,13 @@ public sealed partial class MainWindow
             if (tray == null)
             {
                 var queue = DispatcherQueue;
-                void Post(Action action) => queue.TryEnqueue(() =>
-                {
-                    if (!closing) Attempt(action);
-                });
+                void Post(Action action, DispatcherQueuePriority priority = DispatcherQueuePriority.Normal) =>
+                    queue.TryEnqueue(priority, () =>
+                    {
+                        if (!closing) Attempt(action);
+                    });
                 tray = new TrayIcon(WinRT.Interop.WindowNative.GetWindowHandle(this),
-                    () => Post(ShowManager), () => Post(SwitchDirect),
+                    () => Post(ShowManager, DispatcherQueuePriority.High), () => Post(SwitchDirect),
                     () => Post(() => ExitManager()), () => Post(TrayUnavailable),
                     () => Post(Minimized));
                 UpdateTray();
@@ -99,8 +112,9 @@ public sealed partial class MainWindow
 
     private void Minimized()
     {
-        if (hidden || !prefs.MinimizeToTray ||
-            AppWindow.Presenter is not OverlappedPresenter { State: OverlappedPresenterState.Minimized }) return;
+        // A tray click can have already restored the HWND by the time the
+        // queued WM_SIZE callback is dispatched.
+        if (hidden || !prefs.MinimizeToTray || !IsIconic(WinRT.Interop.WindowNative.GetWindowHandle(this))) return;
         // A pending confirmation keeps the editor busy and makes direct
         // requests fall back to Explorer. Keep that prompt accessible.
         if (busy) { ShowManager(); return; }

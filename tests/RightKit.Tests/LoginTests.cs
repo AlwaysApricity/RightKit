@@ -55,17 +55,25 @@ internal static class LoginTests
 
     private static void TrayCallbacks()
     {
-        var input = new TrayInput();
+        var input = new TrayInput(doubleClickTime: 500);
         const uint id = TrayInput.IconId;
         static nint Pack(uint message) => (nint)((id << 16) | message);
         Check(input.Read(true, 0, Pack(0x202), 10) == TrayInput.Command.Open, "left click opens manager");
         Check(input.Read(true, 0, Pack(0x400), 20) == TrayInput.Command.Ignore, "deduplicate selection");
+        Check(input.Read(true, 0, Pack(0x203), 160) == TrayInput.Command.Ignore &&
+            input.Read(true, 0, Pack(0x202), 175) == TrayInput.Command.Ignore, "double-click opens only once");
         Check(input.Read(true, 0, Pack(0x401), 200) == TrayInput.Command.Open, "keyboard selection");
         Check(input.Read(true, 0, Pack(0x7b), 205) == TrayInput.Command.Menu, "right click opens menu");
         Check(input.Read(true, id, 0x202, 400) == TrayInput.Command.Ignore, "reject wrong icon id");
         Check(input.Read(false, id, 0x202, 500) == TrayInput.Command.Open, "legacy activation");
         Check(input.Read(false, id, 0x205, 510) == TrayInput.Command.Menu, "legacy context menu");
         Check(input.Read(false, id + 1, 0x205, 520) == TrayInput.Command.Ignore, "another icon");
+        Check(input.Read(false, id, 0x202, 530) == TrayInput.Command.Open &&
+            input.Read(false, id, 0x202, 950) == TrayInput.Command.Ignore, "legacy double-click");
+        Check(input.Read(true, 0, Pack(0x400), 1040) == TrayInput.Command.Open &&
+            input.Read(true, 0, Pack(0x202), 1050) == TrayInput.Command.Ignore, "selection before release");
+        Check(input.Read(true, 0, Pack(0x205), 1100) == TrayInput.Command.Ignore &&
+            input.Read(true, 0, Pack(0x7b), 1101) == TrayInput.Command.Menu, "single context menu on v4");
     }
 
     private static void PreferencesRoundTrip()
@@ -153,12 +161,19 @@ internal static class LoginTests
         using var raised = new AutoResetEvent(false);
         using (var instance = ManagerInstance.Acquire(true, name)!)
         {
+            using (var map = System.IO.MemoryMappedFiles.MemoryMappedFile.OpenExisting(name + ".owner"))
+            using (var view = map.CreateViewAccessor())
+                Check(view.ReadInt32(0) == Environment.ProcessId, "publish the hidden manager PID at login");
             Check(ManagerInstance.Acquire(true, name) == null, "no second manager at login");
             instance.Listen(() => raised.Set());
             Check(!raised.WaitOne(80), "duplicate login command cannot open the manager");
             Check(ManagerInstance.Acquire(false, name) == null && raised.WaitOne(2000), "manual launch restores manager");
             Check(ManagerInstance.Acquire(false, name) == null && raised.WaitOne(2000), "repeated manual launch");
         }
+        Throws<FileNotFoundException>(() => System.IO.MemoryMappedFiles.MemoryMappedFile.OpenExisting(name + ".owner").Dispose());
+        using (var previous = new EventWaitHandle(false, EventResetMode.AutoReset, name))
+            Check(ManagerInstance.Acquire(false, name) == null && previous.WaitOne(1000),
+                "wake an older manager even without published ownership");
         using var fresh = ManagerInstance.Acquire(false, name);
         Check(fresh != null, "clean shutdown releases manager");
     }

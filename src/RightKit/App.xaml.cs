@@ -1,3 +1,4 @@
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using RightKit.Core;
 
@@ -91,7 +92,7 @@ public partial class App : Application
                     // Another copy may be starting just as the UI thread exits.
                     try
                     {
-                        queue.TryEnqueue(() =>
+                        queue.TryEnqueue(DispatcherQueuePriority.High, () =>
                         {
                             try { manager.ShowManager(); }
                             catch (Exception error) { Log(error); }
