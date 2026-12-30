@@ -94,6 +94,7 @@
   <data name="CoodeskerSaved" xml:space="preserve"><value>已保存酷呆桌面的入口设置。松开 Shift 后右键验证。要恢复显示，请打开「显示已隐藏项」，也可从历史记录撤销。</value></data>
   <data name="CoodeskerUnavailable" xml:space="preserve"><value>此版本或当前配置暂不支持直接切换。你仍可在酷呆桌面中设置。</value></data>
   <data name="Shared" xml:space="preserve"><value>同一扩展的入口会一起变化，其他位置也可能受影响。</value></data>
+  <data name="VSCodeShared" xml:space="preserve"><value>经典菜单和 Windows 11 首层菜单共用这条 VS Code 命令。重命名或禁用会影响列出的所有位置。</value></data>
   <data name="OpenWithWarning" xml:space="preserve"><value>更改此应用在所有文件类型中的候选状态，不更改默认程序。</value></data>
   <data name="Locations" xml:space="preserve"><value>已知影响范围</value></data>
   <data name="Locked" xml:space="preserve"><value>此来源暂时只读，以保留原有菜单行为。</value></data>

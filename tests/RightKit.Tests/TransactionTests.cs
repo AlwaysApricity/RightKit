@@ -29,6 +29,25 @@ public static class TransactionTests
         Isolated(ExternalVisibility);
         Isolated(ExternalConflicts);
         Isolated(ExternalWhiteList);
+        Isolated(CodeMenuTitle);
+    }
+
+    private static void CodeMenuTitle(TransactionStore store, MemoryRegistry registry, string path)
+    {
+        const string key = VSCodeMenu.TitlePath;
+        var old = new RegistrySnapshot("通过 Code 打开", Expand: true);
+        var row = VSCodeMenu.WithTitle(VisualStudioMenuTests.Package(), old);
+        var edit = VSCodeMenu.Rename(new(row, row with { Name = "开发工具" }));
+        Equal(new RegistryEdit(key, "Title", "开发工具", Expand: true) { Expected = old }, edit);
+        registry.Write(key, "Title", old);
+        store.Apply("rename", "", "", [edit]);
+        Equal(new RegistrySnapshot("开发工具", Expand: true), registry.Read(key, "Title"));
+        var restarted = new TransactionStore(path, registry);
+        restarted.Undo(restarted.History().Single().Id);
+        Equal(old, registry.Read(key, "Title"));
+        registry.Write(key, "Title", new("Other manager"));
+        Throws<InvalidOperationException>(() => store.Apply("stale", "", "", [edit]));
+        Equal(new RegistrySnapshot("Other manager"), registry.Read(key, "Title"));
     }
 
     private static MenuEntry DesktopEntry(RegistrySnapshot? original)

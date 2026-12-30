@@ -9,7 +9,6 @@ namespace RightKit.Core;
 /// </summary>
 public static class ApplicationCatalog
 {
-    private const string CodeFamily = "Microsoft.VisualStudioCode_8wekyb3d8bbwe";
     private static readonly StringComparer Equal = StringComparer.OrdinalIgnoreCase;
     private sealed record Product(string Name, bool OpensDirectories = true, string[]? Extensions = null,
         bool OpensMultiple = false)
@@ -62,7 +61,7 @@ public static class ApplicationCatalog
 
     public static MenuEntry? ForPackage(MenuEntry item, Surface surface)
     {
-        if (item is not { Kind: EntryKind.Packaged, Surface: Surface.Modern, Source: CodeFamily }
+        if (!VSCodeMenu.IsCommand(item)
             || !item.Can(Capability.Block)) return null;
         var code = Read("Code.exe", item.Scene, item.Extension, surface);
         if (code == null) return null;
@@ -70,11 +69,20 @@ public static class ApplicationCatalog
         // Re-check package identity against the discovered manifest. A same-named
         // executable from a different installation is not a package shortcut.
         var live = ModernMenus.Scan(item.Scene, item.Extension).FirstOrDefault(i =>
-            i.Id == item.Id && i.Clsid == item.Clsid && i.Source == CodeFamily && i.Can(Capability.Block));
+            i.Id == item.Id && VSCodeMenu.IsCommand(i) && i.Can(Capability.Block));
         string folder = Path.GetDirectoryName(code.Program)!;
         return live != null && live.Icon.StartsWith(Path.TrimEndingDirectorySeparator(folder) + "\\",
                     StringComparison.OrdinalIgnoreCase)
             ? code with { OriginId = live.Id } : null;
+    }
+
+    internal static string? CodeIcon(MenuEntry entry)
+    {
+        if (!VSCodeMenu.IsCommand(entry) || Read("Code.exe", Scene.File, "", Surface.Classic) is not { } app)
+            return null;
+        var directory = Path.GetDirectoryName(app.Program);
+        return directory != null && entry.Icon.StartsWith(directory + "\\", StringComparison.OrdinalIgnoreCase)
+            ? app.Program : null;
     }
 
     private static MenuEntry? Read(string exe, Scene scene, string extension, Surface surface)

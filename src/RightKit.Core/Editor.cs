@@ -228,9 +228,12 @@ public sealed class Editor
     {
         if (item.ExternalDisabled) return item;
         if (!Current.Changes.TryGetValue(VisibilityKey(item), out var pair)) return item;
+        if (VSCodeMenu.IsCommand(item) && VSCodeMenu.IsCommand(pair.Before) && pair.Before.Name != pair.After.Name)
+            return item with { Hidden = pair.After.Hidden, Name = pair.After.Name };
         return pair.Before.Can(Capability.Block) || pair.Before.Kind == EntryKind.External
             ? item with { Hidden = pair.After.Hidden }
-            : item with { Hidden = pair.After.Hidden, Name = pair.After.Name, Icon = pair.After.Icon };
+            : item with { Hidden = pair.After.Hidden, Name = pair.After.Name, Icon = pair.After.Icon,
+                ShellCaption = pair.Before.Name == pair.After.Name ? item.ShellCaption : "" };
     }
 
     public void Update(MenuEntry before, MenuEntry after, string action)
@@ -269,6 +272,12 @@ public sealed class Editor
         var target = source with { Hidden = after.Hidden, Name = after.Name, Icon = after.Icon };
         if (source.Can(Capability.Block) || source.Kind == EntryKind.External)
             target = source with { Hidden = after.Hidden };
+        if (VSCodeMenu.IsCommand(source))
+        {
+            var name = VSCodeMenu.IsCommand(before) && before.Name != after.Name
+                ? after.Name : pending?.After.Name ?? source.Name;
+            target = target with { Name = name };
+        }
         if (target == source) changes.Remove(key);
         else changes[key] = new(source, target);
     }
@@ -479,9 +488,12 @@ public sealed class Editor
         foreach (var pair in next.Changes.Values)
         {
             if (pair.Before.Kind == EntryKind.External) plans.Add(Coodesker.Plan(pair.Before, pair.After));
-            else plans.AddRange(pair.Before.Can(Capability.Block)
-                ? ModernMenus.PlanBlock(pair.Before, pair.After.Hidden)
-                : ClassicMenus.Plan(pair.Before, pair.After));
+            else if (pair.Before.Can(Capability.Block))
+            {
+                plans.AddRange(ModernMenus.PlanBlock(pair.Before, pair.After.Hidden));
+                if (pair.Before.Name != pair.After.Name) plans.Add(VSCodeMenu.Rename(pair));
+            }
+            else plans.AddRange(ClassicMenus.Plan(pair.Before, pair.After));
         }
 
         foreach (var scope in applied.Items.Concat(next.Layout.Items).Select(Scope.Of).Distinct())

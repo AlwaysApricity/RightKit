@@ -23,6 +23,7 @@ internal static class Program
             Run(nameof(TransactionTests), TransactionTests.Run);
             Run(nameof(SendToTests), SendToTests.Run);
             Run(nameof(ModernTests), ModernTests.Run);
+            Run(nameof(VisualStudioMenuTests), VisualStudioMenuTests.Run);
             Run(nameof(InventoryTests), InventoryTests.Run);
             Run(nameof(MenuSearchTests), MenuSearchTests.Run);
             Run(nameof(MenuTargetTests), MenuTargetTests.Run);

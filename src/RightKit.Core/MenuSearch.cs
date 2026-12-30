@@ -102,13 +102,15 @@ public static class MenuSearch
         return entry =>
         {
             var title = TitleSeparators.Replace(entry.Name, "");
+            var caption = TitleSeparators.Replace(entry.ShellCaption, "");
             var alias = Coodesker.Alias(entry);
             var products = ProviderNames.Aliases(entry);
             int titleHits = 0;
             foreach (var (word, key, clsid) in words)
             {
                 if (entry.Name.Contains(word, compare) || key.Length > 0 &&
-                    (title.Contains(key, compare) || alias.Contains(key, compare)))
+                    (title.Contains(key, compare) || alias.Contains(key, compare) ||
+                     caption.Length != 0 && caption.Contains(key.Replace('（', '(').Replace('）', ')'), compare)))
                 {
                     titleHits++;
                     continue;

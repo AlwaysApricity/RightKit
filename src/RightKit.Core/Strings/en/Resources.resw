@@ -94,6 +94,7 @@
   <data name="CoodeskerSaved" xml:space="preserve"><value>Saved the Coodesker setting. Right-click without Shift to check. To restore the entry, show hidden items or undo the change in History.</value></data>
   <data name="CoodeskerUnavailable" xml:space="preserve"><value>Direct changes are unavailable for this version or configuration. You can still use Coodesker’s settings.</value></data>
   <data name="Shared" xml:space="preserve"><value>This affects all commands from the same extension, possibly in other locations.</value></data>
+  <data name="VSCodeShared" xml:space="preserve"><value>The classic and Windows 11 menus share this VS Code command. Renaming or disabling it affects all listed locations.</value></data>
   <data name="OpenWithWarning" xml:space="preserve"><value>Affects all file types without changing the default app.</value></data>
   <data name="Locations" xml:space="preserve"><value>Known locations</value></data>
   <data name="Locked" xml:space="preserve"><value>Read-only to preserve existing menu behavior.</value></data>

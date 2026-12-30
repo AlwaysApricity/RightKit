@@ -24,6 +24,7 @@ public static partial class ClassicMenus
             if (original.Kind == EntryKind.Handler) VerifyHandler(original);
             var current = applied ? pair.After : original;
             _ = ModernMenus.PlanBlock(current, current.Hidden);
+            if (original.Name != pair.After.Name) VSCodeMenu.VerifyRename(pair, applied);
             return;
         }
         if (original is not { Kind: EntryKind.Static, Surface: Surface.Classic }) return;

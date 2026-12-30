@@ -94,6 +94,7 @@
   <data name="CoodeskerSaved" xml:space="preserve"><value>已儲存酷呆桌面的選單設定。放開 Shift 後按右鍵確認。若要恢復顯示，請開啟「顯示已隱藏項目」，或從歷程記錄復原。</value></data>
   <data name="CoodeskerUnavailable" xml:space="preserve"><value>此版本或目前的設定不支援直接切換，仍可在酷呆桌面中設定。</value></data>
   <data name="Shared" xml:space="preserve"><value>同一擴充功能的項目會一起變更，其他位置也可能受影響。</value></data>
+  <data name="VSCodeShared" xml:space="preserve"><value>傳統選單和 Windows 11 第一層選單共用這個 VS Code 命令。重新命名或停用會影響列出的所有位置。</value></data>
   <data name="OpenWithWarning" xml:space="preserve"><value>變更所有檔案類型的候選程式，不會變更預設程式。</value></data>
   <data name="Locations" xml:space="preserve"><value>已知影響範圍</value></data>
   <data name="Locked" xml:space="preserve"><value>此來源目前唯讀，以保留原有選單行為。</value></data>

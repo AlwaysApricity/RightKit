@@ -219,7 +219,9 @@ public sealed partial class MainWindow
             panel.Children.Add(block);
         }
 
-        if (item.Can(Capability.Block) || item.Kind == EntryKind.OpenWith && item.Can(Capability.Hide))
+        if (VSCodeMenu.IsCommand(item) && item.Can(Capability.Rename))
+            panel.Children.Add(InspectorNote(colors, T("VSCodeShared"), true));
+        else if (item.Can(Capability.Block) || item.Kind == EntryKind.OpenWith && item.Can(Capability.Hide))
         {
             panel.Children.Add(InspectorNote(colors, T(item.Kind == EntryKind.OpenWith ? "OpenWithWarning" : "Shared"), true));
         }
@@ -294,7 +296,7 @@ public sealed partial class MainWindow
             panel.Children.Add(Text(T("Locked"), 14, false, colors.Secondary, true));
         if (item.Can(Capability.Rename) || item.Can(Capability.Edit))
         {
-            var edit = Btn(item.Kind is EntryKind.Static or EntryKind.Native || item.CommandStateHandler.Length != 0 ? "Rename" : "Edit",
+            var edit = Btn(item.Kind is EntryKind.Static or EntryKind.Native or EntryKind.Packaged || item.CommandStateHandler.Length != 0 ? "Rename" : "Edit",
                 () => EditDialog(item, false), "\uE70F", native?.Submenu != true);
             edit.HorizontalAlignment = HorizontalAlignment.Stretch;
             panel.Children.Add(edit);
@@ -426,6 +428,7 @@ public sealed partial class MainWindow
             var heading = adding ? item.Kind == EntryKind.Group ? "NewGroup" : "AddCommand" : "Properties";
             panel.Children.Add(DialogText($"{SceneLabel(item)}  /  {T(item.Surface.ToString())}", true, Teal));
             if (source != null) panel.Children.Add(DialogText(T("CopyCheck"), color: Muted));
+            if (VSCodeMenu.IsCommand(item)) panel.Children.Add(DialogText(T("VSCodeShared"), color: Muted));
             var name = new TextBox { Header = T("Name"), Text = item.Name, MaxLength = 256 };
             panel.Children.Add(name);
             var file = new TextBox { Header = T("Program"), Text = item.Program, PlaceholderText = @"C:\…\App.exe" };

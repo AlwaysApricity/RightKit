@@ -46,7 +46,9 @@ public sealed partial class MainWindow
             .Distinct().ToArray();
         if (locations.Length > 0)
             summary.Children.Add(Text(string.Join("  /  ", locations), 14, false, Muted, true));
-        if (draft.Changes.Values.Any(p => p.Before.Can(Capability.Block)))
+        if (draft.Changes.Values.Any(p => VSCodeMenu.IsCommand(p.Before) && p.Before.Can(Capability.Rename)))
+            summary.Children.Add(HistoryNote(T("VSCodeShared"), true));
+        if (draft.Changes.Values.Any(p => p.Before.Can(Capability.Block) && !p.Before.Can(Capability.Rename)))
             summary.Children.Add(HistoryNote(T("Shared"), true));
         if (draft.Changes.Values.Any(p => p.Before.Kind == EntryKind.OpenWith))
             summary.Children.Add(HistoryNote(T("OpenWithWarning"), true));

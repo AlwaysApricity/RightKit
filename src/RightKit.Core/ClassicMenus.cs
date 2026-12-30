@@ -60,6 +60,10 @@ public static partial class ClassicMenus
                 catch (Exception ex) when (ReadError(ex)) { /* an individual registration is unavailable */ }
             }
         }
+        // Explorer also exposes VS Code's packaged command in the classic
+        // menu. Reuse its one switch, without synthesizing a shell verb.
+        if (ModernMenus.ClassicCode(scene, ext) is { } code)
+            VSCodeMenu.Include(rows, code);
         rows.AddRange(ReadHandlers(scene, ext, roots));
         if (scene == Scene.Desktop) Coodesker.IncludeDesktop(rows);
         return rows;
@@ -96,7 +100,7 @@ public static partial class ClassicMenus
         if (scene is Scene.Multi or Scene.Mixed && !IgnoreCase.Equals(model, "Player")) return null;
         using var user = Registry.CurrentUser.OpenSubKey(Classes + relative);
         using var machine = Registry.LocalMachine.OpenSubKey(Classes + relative);
-        string label = Resolve(Read(key, "MUIVerb"), Resolve(Read(key), verb));
+        var (name, shellCaption) = VerbCaption(root, verb, command, Read(key), Read(key, "MUIVerb"));
         bool hidden = key.GetValue("LegacyDisable") != null;
         // A user override cannot restore a machine-level disablement. Do
         // not offer partial edits to a command another tool has switched off.
@@ -124,7 +128,7 @@ public static partial class ClassicMenus
         return new MenuEntry
         {
             Id = "classic:" + relative,
-            Name = MenuLabel(label),
+            Name = name, ShellCaption = shellCaption,
             Kind = EntryKind.Static, Scene = scene, Extension = ext, Caps = caps,
             Source = ((user?.OpenSubKeyExists("command") == true || machine == null) ? @"HKCU\" : @"HKLM\") + Classes + relative,
             Command = command, Icon = Read(key, "Icon"), Hidden = hidden, ExternalDisabled = externallyDisabled,
@@ -303,7 +307,9 @@ public static partial class ClassicMenus
         catch (Exception e) when (ReadError(e)) { return ""; }
     }
 
-    private static string MenuLabel(string value) => Regex.Replace(value, @"\(&[a-zA-Z]\)", "")
+    private static string MenuLabel(string value) => StripAccelerators(Regex.Replace(value, @"\(&[a-zA-Z]\)", ""));
+
+    private static string StripAccelerators(string value) => value
         .Replace("&&", "\0").Replace("&", "").Replace("\0", "&").Trim();
 
     // Only resolve MUI resources from the Windows system directory, never arbitrary shell extensions.

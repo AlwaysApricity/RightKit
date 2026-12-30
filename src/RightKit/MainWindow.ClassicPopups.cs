@@ -49,7 +49,8 @@ public sealed partial class MainWindow
     }
 
     private static bool PopupAnchor(MenuEntry entry) => entry.Surface == Surface.Classic &&
-        entry.ParentId.Length == 0 && !entry.Hidden && entry.Kind is EntryKind.Static or EntryKind.Custom or EntryKind.Group &&
+        entry.ParentId.Length == 0 && !entry.Hidden &&
+        (entry.Kind is EntryKind.Static or EntryKind.Custom or EntryKind.Group || VSCodeMenu.IsCommand(entry)) &&
         entry.Name.Length > 0 && ClassicPopupRule.TextAllowed(entry.Name, 256);
 
     private void ArrangePreview(MenuEntry[] found)

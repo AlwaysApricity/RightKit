@@ -235,7 +235,9 @@ public sealed partial class MainWindow
         var first = match.Entries[0];
         panel.Children.Add(Text(PopupTitle(first), 18, true, Ink, true));
         if (first.ExternalDisabled) panel.Children.Add(HistoryNote(T("ExternalDisabled"), false));
-        if (first.Can(Capability.Block)) panel.Children.Add(HistoryNote(T("Shared"), true));
+        if (first.Can(Capability.Block))
+            panel.Children.Add(HistoryNote(T(VSCodeMenu.IsCommand(first) && first.Can(Capability.Rename)
+                ? "VSCodeShared" : "Shared"), true));
         if (first.Kind == EntryKind.OpenWith && first.Can(Capability.Hide))
             panel.Children.Add(HistoryNote(T("OpenWithWarning"), true));
         if (match.AffectedEntries.Count > 1 || first.Locations.Length > 1)

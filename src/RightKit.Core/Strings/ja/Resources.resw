@@ -94,6 +94,7 @@
   <data name="CoodeskerSaved" xml:space="preserve"><value>Coodesker の設定を保存しました。Shift を押さずに右クリックして確認してください。再表示するには非表示の項目を表示するか、履歴から元に戻します。</value></data>
   <data name="CoodeskerUnavailable" xml:space="preserve"><value>このバージョンまたは構成では直接変更できません。Coodesker の設定画面で変更してください。</value></data>
   <data name="Shared" xml:space="preserve"><value>同じ拡張機能のすべてのコマンドが対象です。他の場所のメニューにも影響する場合があります。</value></data>
+  <data name="VSCodeShared" xml:space="preserve"><value>この VS Code コマンドはクラシックメニューと Windows 11 のメニューで共通です。名前の変更や無効化は、一覧にあるすべての場所に適用されます。</value></data>
   <data name="OpenWithWarning" xml:space="preserve"><value>すべてのファイル形式でこのアプリの候補表示が変わります。既定のアプリは変わりません。</value></data>
   <data name="Locations" xml:space="preserve"><value>確認済みの対象範囲</value></data>
   <data name="Locked" xml:space="preserve"><value>メニューの動作を維持するため、この項目は読み取り専用です。</value></data>

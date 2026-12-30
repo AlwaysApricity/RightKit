@@ -27,19 +27,22 @@ public static class ProviderNames
             "HRContextMenu_m6ed0pe7fcjg8" => ("Huorong", "火绒安全软件 火絨安全軟體"),
             "QQExtension_fv0hcek9q9tbw" => ("QQ", "腾讯 QQ 騰訊"),
             "LegionZoneExt_81edz0a2fczaj" => ("Lenovo Legion Zone", "联想 拯救者 聯想"),
-            "Microsoft.VisualStudioCode_8wekyb3d8bbwe" => ("", "VS Code 通过 Code 打开 Open with Code"),
+            VSCodeMenu.Family => ("", "VS Code VSCode Visual Studio Code Code.exe 通过 Code 打开 Open with Code"),
             "Microsoft.WindowsTerminal_8wekyb3d8bbwe" => ("", "Windows Terminal 在终端中打开 在終端機開啟"),
             "OpenAI.Codex_2p2nqsd0c76g0" => ("", "Open project in ChatGPT"),
             _ => ("", "")
         },
         EntryKind.Static when entry.Id.EndsWith(@"\shell\AnyCode", StringComparison.OrdinalIgnoreCase) &&
             entry.Command.Contains("VSLauncher.exe", StringComparison.OrdinalIgnoreCase)
-            => ("", "Visual Studio 使用 Visual Studio 打开"),
+            => ("", "Visual Studio AnyCode 使用 Visual Studio 打开 Open with Visual Studio"),
         _ => ("", "")
     };
 
     public static IEnumerable<string> IconResources(MenuEntry entry)
     {
+        // VS Code's sparse package can point at an iconless command DLL.
+        // Prefer the application icon only if the registered install matches.
+        if (ApplicationCatalog.CodeIcon(entry) is { } icon) yield return icon;
         // nvshext.dll can be iconless. Keep the registered server in entry.Icon
         // for change verification and only look beside it for display resources.
         if (entry is { Surface: Surface.Classic, Kind: EntryKind.Handler, Clsid: ClassicMenus.NvidiaPanel }
@@ -54,6 +57,7 @@ public static class ProviderNames
 
     public static string Title(MenuEntry entry, Language language)
     {
+        if (entry.ShellCaption.Length > 0) return entry.ShellCaption;
         var (name, _) = Lookup(entry);
         if (name.Length == 0) return entry.Name;
         if (language.Code is "zh-Hans" or "zh-Hant")
@@ -76,6 +80,7 @@ public static class ProviderNames
     // Search them together without treating them as a single switch.
     public static string RelatedQuery(MenuEntry entry) => entry.Kind switch
     {
+        EntryKind.Packaged when VSCodeMenu.IsCommand(entry) => "VSCode",
         EntryKind.Handler when Lookup(entry).Name.StartsWith("WPS ", StringComparison.Ordinal) => "WPS",
         EntryKind.Handler when Lookup(entry).Name.StartsWith("NVIDIA", StringComparison.Ordinal) => "NVIDIA",
         EntryKind.Handler when Lookup(entry).Name == "Baidu Netdisk" => "Baidu",

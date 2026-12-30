@@ -94,6 +94,7 @@
   <data name="CoodeskerSaved" xml:space="preserve"><value>Đã lưu cài đặt Coodesker. Nhấp chuột phải mà không giữ Shift để kiểm tra. Để khôi phục, hãy hiện các mục đã ẩn hoặc hoàn tác trong Lịch sử.</value></data>
   <data name="CoodeskerUnavailable" xml:space="preserve"><value>Phiên bản hoặc cấu hình này chưa hỗ trợ thay đổi trực tiếp. Bạn vẫn có thể dùng phần cài đặt của Coodesker.</value></data>
   <data name="Shared" xml:space="preserve"><value>Thay đổi này áp dụng cho mọi lệnh của cùng một tiện ích mở rộng và có thể ảnh hưởng đến các vị trí khác.</value></data>
+  <data name="VSCodeShared" xml:space="preserve"><value>Menu cổ điển và menu Windows 11 dùng chung lệnh VS Code này. Việc đổi tên hoặc tắt lệnh sẽ áp dụng cho tất cả vị trí trong danh sách.</value></data>
   <data name="OpenWithWarning" xml:space="preserve"><value>Thay đổi này áp dụng cho mọi loại tệp và giữ nguyên ứng dụng mặc định.</value></data>
   <data name="Locations" xml:space="preserve"><value>Vị trí bị ảnh hưởng</value></data>
   <data name="Locked" xml:space="preserve"><value>Mục này ở chế độ chỉ đọc để giữ nguyên cách hoạt động của menu.</value></data>

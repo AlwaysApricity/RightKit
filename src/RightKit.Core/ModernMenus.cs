@@ -44,28 +44,50 @@ public static class ModernMenus
 
         var matches = Catalog().Where(command => command.Matches(scene, extension)).ToArray();
         var states = ReadBlocks(matches.Select(command => command.Clsid));
-        var entries = new List<MenuEntry>(matches.Length);
-        foreach (var command in matches)
-        {
-            var status = states[command.Clsid];
-            entries.Add(new MenuEntry
-            {
-                Id = "packaged:" + command.Clsid,
-                Clsid = command.Clsid,
-                Name = command.Title,
-                Source = command.Family,
-                Icon = command.Icon,
-                Scene = scene,
-                Surface = Surface.Modern,
-                Extension = scene == Scene.Extension ? NormalizeExtension(extension) : "",
-                Kind = EntryKind.Packaged,
-                Caps = command.Verified && status.Editable ? Capability.Block : Capability.None,
-                Locations = command.AffectedLocations(),
-                Hidden = status.Hidden || command.ExternalDisabled,
-                ExternalDisabled = command.ExternalDisabled || status.Hidden && !status.Editable
-            });
-        }
+        var entries = matches.Select(command => Entry(command, scene, extension, states[command.Clsid]));
         return entries.OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(e => e.Id).ToList();
+    }
+
+    internal static MenuEntry? ClassicCode(Scene scene, string extension)
+    {
+        if (!Supports(scene) || scene == Scene.Drive) return null;
+        try
+        {
+            // Avoid initializing the package catalog during classic scans on
+            // systems without an OpenWithCode registration.
+            if (VSCodeMenu.ReadTitle() is not { } title) return null;
+            var command = Catalog().FirstOrDefault(c => c.Family == VSCodeMenu.Family &&
+                c.Clsid == VSCodeMenu.Clsid && (c.Verified || c.ExternalDisabled) && c.Matches(scene, extension));
+            return command == null ? null : Entry(command, scene, extension, ReadBlock(command.Clsid), title);
+        }
+        catch (Exception ex) when (PackageUnavailable(ex) || ex is XmlException)
+        {
+            // A package update must never prevent the classic scan.
+            return null;
+        }
+    }
+
+    private static MenuEntry Entry(RegisteredCommand command, Scene scene, string extension,
+        (bool Hidden, bool Editable) status, RegistrySnapshot? codeTitle = null)
+    {
+        var entry = new MenuEntry
+        {
+            Id = "packaged:" + command.Clsid,
+            Clsid = command.Clsid,
+            Name = command.Title,
+            Source = command.Family,
+            Icon = command.Icon,
+            Scene = scene,
+            Surface = Surface.Modern,
+            Extension = scene == Scene.Extension ? NormalizeExtension(extension) : "",
+            Kind = EntryKind.Packaged,
+            Caps = command.Verified && status.Editable ? Capability.Block : Capability.None,
+            Locations = command.AffectedLocations(),
+            Hidden = status.Hidden || command.ExternalDisabled,
+            ExternalDisabled = command.ExternalDisabled || status.Hidden && !status.Editable
+        };
+        return VSCodeMenu.IsCommand(entry) && (command.Verified || command.ExternalDisabled)
+            ? VSCodeMenu.WithTitle(entry, codeTitle ?? VSCodeMenu.ReadTitle()) : entry;
     }
 
     public static bool IsBlocked(string clsid) => TryId(clsid, out var id) && ReadBlock(id).Hidden;

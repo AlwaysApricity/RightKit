@@ -36,6 +36,8 @@ public sealed record MenuEntry
     public string WorkingDirectory { get; init; } = "";
     // Inventory evidence only. A null reference is not the same as a
     // supported configuration whose value was absent when it was read.
+    internal string ShellCaption { get; init; } = "";
+    internal RegistrySnapshot? CodeTitle { get; init; }
     internal RegistrySnapshot? ExternalVisibility { get; init; }
     internal string? NewTemplateSignature { get; init; }
     internal string[] HandlerRegistrations { get; init; } = [];
