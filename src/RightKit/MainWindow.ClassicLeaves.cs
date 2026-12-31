@@ -84,7 +84,7 @@ public sealed partial class MainWindow
                 string value = name.Text.Trim();
                 var next = rule with { Name = value == original ? "" : value };
                 var others = editor.Current.Layout.ClassicLeaves.Where(r => r.Id != id);
-                if (value == "" || !next.Valid || !next.Original && !ClassicLeaf.ValidSet([.. others, next]) ||
+                if (value == "" || !next.Valid || !next.Original && !ClassicLeaf.ValidSet(others.Append(next).ToArray()) ||
                     rows.Any(r => r.Id != ClassicLeaf.RowId(id) && string.Equals(PopupTitle(r),
                         next.Display(original), StringComparison.OrdinalIgnoreCase)))
                 {

@@ -189,6 +189,10 @@ internal static class NativePopupEditorTests
                 Check(AppendMenuW(menu, original[i] == "" ? 0x800 : 0, 10 + i, original[i]), "leaf setup");
             var data = new Item { Size = Marshal.SizeOf<Item>(), Mask = 0xa0, Data = 0x1234, Bitmap = logo };
             Check(logo != 0 && SetMenuItemInfoW(menu, 6, true, ref data), "leaf metadata");
+            Check(NativePopupEditor.PreviewInfo(menu, 6) is { Image: true, Separator: false } &&
+                NativePopupEditor.PreviewInfo(menu, 7) is { Image: false } &&
+                NativePopupEditor.PreviewInfo(menu, 8) is { Separator: true } &&
+                NativePopupEditor.PreviewInfo(menu, original.Length) == null, "read-only preview flags");
             string[] Read() => Enumerable.Range(0, GetMenuItemCount(menu)).Select(i => Caption(menu, i)).ToArray();
             void Verify(int i)
             {
@@ -250,6 +254,9 @@ internal static class NativePopupEditorTests
             Check(AppendMenuW(menu, 0, 1, "A") && AppendMenuW(menu, 0, 2, "&B") &&
                 AppendMenuW(menu, 16, child, "Group") && AppendMenuW(menu, 3, 3, "Disabled") &&
                 AppendMenuW(menu, 8, 4, "Checked") && AppendMenuW(menu, 0, 0, "Invalid"), "leaf guard setup");
+            Check(NativePopupEditor.PreviewInfo(menu, 2) is { Submenu: true, Separator: false } &&
+                (NativePopupEditor.PreviewInfo(menu, 3)?.State & 3) == 3 &&
+                (NativePopupEditor.PreviewInfo(menu, 4)?.State & 8) == 8, "popup state flags");
             bool Reject(string label, string? alias = null) =>
                 NativePopupEditor.EditLeaf(menu, label, alias ?? "", alias == null) == null;
             Check(Reject("Group") && Reject("Disabled") && Reject("Checked") && Reject("Invalid") &&

@@ -30,7 +30,7 @@ internal static partial class ClassicShellMenu
                 if (previewOnly) flags |= 0x10; // CMF_CANRENAME
                 int hr = context.QueryContextMenu(menu, 0, First, Last, flags);
                 if (hr < 0 || (hr & 0xffff) == 0) return false;
-                using var session = new ShellSession(context, owner, directory, (uint)(hr & 0xffff), items, ready);
+                using var session = new ShellSession(context, owner, directory, (uint)(hr & 0xffff), items, ready, previewOnly);
                 var nodes = session.Read(menu, null);
                 if (!previewOnly && items != null && nodes.Length > 0 && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
                     nodes = session.Supplement(nodes, scene, paths, commands);
@@ -87,7 +87,7 @@ internal static partial class ClassicShellMenu
     private sealed record Slot(nint Menu, int Index, uint Id, nint Submenu, string Caption, Slot? Parent);
 
     private sealed partial class ShellSession(IContextMenu context, nint owner, string? directory, uint count,
-        IShellItemArray? items, Func<bool>? ready) : IDisposable
+        IShellItemArray? items, Func<bool>? ready, bool previewOnly) : IDisposable
     {
         private readonly Dictionary<int, Slot> entries = [];
         private readonly Dictionary<int, NativeNode[]> expanded = [];
@@ -119,7 +119,9 @@ internal static partial class ClassicShellMenu
                 string verb = InRange(item.Id) ? Verb(context, item.Id) : "";
                 if (enabled) entries.Add(token, new(menu, i, item.Id, item.Submenu, caption, parent));
                 nodes.Add(new(token, name, verb, submenu, enabled, Checked: (item.State & 8) != 0,
-                    Icon: MenuIcon(item.Bitmap), Default: (item.State & 0x1000) != 0));
+                    Icon: MenuIcon(previewOnly && item.Bitmap == 0 ? item.Unchecked : item.Bitmap),
+                    Default: (item.State & 0x1000) != 0,
+                    MenuText: !previewOnly || caption == name ? "" : caption));
             }
             if (nodes.Count != 0 && nodes[^1].Separator) nodes.RemoveAt(nodes.Count - 1);
             return [.. nodes];
@@ -273,7 +275,7 @@ internal static partial class ClassicShellMenu
 
     private static bool ReadInfo(nint menu, int index, out ItemInfo info)
     {
-        info = new() { Size = (uint)Marshal.SizeOf<ItemInfo>(), Mask = 0x187 }; // FTYPE, BITMAP, STATE, ID, SUBMENU
+        info = new() { Size = (uint)Marshal.SizeOf<ItemInfo>(), Mask = 0x18f }; // FTYPE, BITMAP, CHECKMARKS, STATE, ID, SUBMENU
         return GetMenuItemInfoW(menu, (uint)index, true, ref info);
     }
 

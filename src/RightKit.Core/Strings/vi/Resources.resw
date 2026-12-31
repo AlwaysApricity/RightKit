@@ -9,6 +9,15 @@
   <data name="Folder" xml:space="preserve"><value>Thư mục đã chọn</value></data>
   <data name="File" xml:space="preserve"><value>Tất cả tệp</value></data>
   <data name="Files" xml:space="preserve"><value>Tệp và vùng chọn</value></data>
+  <data name="FolderPreview" xml:space="preserve"><value>Xem trước menu</value></data>
+  <data name="FolderScopeHint" xml:space="preserve"><value>Bản xem trước dựa trên mẫu hiện tại. Các thay đổi áp dụng cho mọi vị trí dùng chung mục đăng ký. Menu thực tế có thể khác tùy theo mục đã chọn và các tiện ích mở rộng đã tải. Dùng “Đồng bộ từ Explorer” để đối chiếu.</value></data>
+  <data name="FolderWaiting" xml:space="preserve"><value>Trong vòng 45 giây, hãy bấm chuột phải vào một thư mục. Giữ menu cổ điển mở trong giây lát.</value></data>
+  <data name="BackgroundWaiting" xml:space="preserve"><value>Trong vòng 45 giây, hãy bấm chuột phải vào vùng trống trong một thư mục. Giữ menu cổ điển mở trong giây lát.</value></data>
+  <data name="BackgroundWaitingExact" xml:space="preserve"><value>Trong vòng 45 giây, hãy bấm chuột phải vào vùng trống trong “{0}”. Giữ menu cổ điển mở trong giây lát.</value></data>
+  <data name="DesktopWaiting" xml:space="preserve"><value>Trong vòng 45 giây, hãy bấm chuột phải vào vùng trống trên màn hình nền. Giữ menu cổ điển mở trong giây lát.</value></data>
+  <data name="FolderUnavailable" xml:space="preserve"><value>Không đọc được menu. Đang hiển thị tất cả mục đăng ký.</value></data>
+  <data name="FolderSelection" xml:space="preserve"><value>Thư mục đã chọn · {0}</value></data>
+  <data name="DesktopSample" xml:space="preserve"><value>Xem trước màn hình nền · Dùng “Đồng bộ từ Explorer” để đối chiếu menu</value></data>
   <data name="FilePreview" xml:space="preserve"><value>Xem trước tệp</value></data>
   <data name="FileExample" xml:space="preserve"><value>Mẫu · {0}</value></data>
   <data name="FileSelection" xml:space="preserve"><value>Đã chọn · {0}</value></data>

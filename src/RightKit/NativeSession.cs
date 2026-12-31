@@ -172,7 +172,9 @@ internal sealed class NativeSession : IDisposable
         // the first level, even if more data was written to the pipe.
         if (target.Preview != null)
         {
-            if (target.Scene is not (Scene.Drive or Scene.File or Scene.Multi or Scene.Mixed) ||
+            bool folderView = target.Scene is Scene.Folder or Scene.Desktop or Scene.Background;
+            if (folderView && target.Preview != Surface.Classic ||
+                !folderView && target.Scene is not (Scene.Drive or Scene.File or Scene.Multi or Scene.Mixed) ||
                 MenuTarget.FromPaths(target.Paths, new Layout()) == null) return;
             if (target.Preview == Surface.Modern)
             {

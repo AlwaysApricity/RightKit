@@ -9,7 +9,7 @@ public sealed partial class MainWindow
 {
     // Packaged commands can keep their Modern inventory identity even when
     // projected onto the classic menu. Require an actual leaf in this view.
-    private bool NativeOrderSource(MenuEntry item) => surface == Surface.Classic &&
+    private bool NativeOrderSource(MenuEntry item) => surface == Surface.Classic && !FolderEditor &&
         selectionMenu?.Nodes.GetValueOrDefault(item.Id) is { Enabled: true, Submenu: false, Default: false } &&
         (item.Kind != EntryKind.Native || selectionMenu.LeafIds.TryGetValue(item.Id, out var id) && !LeafRule(id).Hidden) &&
         ClassicOrder.Supports(item);
@@ -18,7 +18,7 @@ public sealed partial class MainWindow
     // Its preview token is valid only for this selection and is never saved.
     private string? OrderTargetId(MenuEntry item)
     {
-        if (surface != Surface.Classic || item.Hidden || item.ExternalDisabled || item.IsCustom ||
+        if (surface != Surface.Classic || FolderEditor || item.Hidden || item.ExternalDisabled || item.IsCustom ||
             item.ParentId != "" || item.Branch != "" ||
             selectionMenu?.Nodes.GetValueOrDefault(item.Id) is not { Enabled: true } node) return null;
         if (NativeOrderSource(item) || node.Submenu && item.Id is ClassicPopupRule.Zip or ClassicPopupRule.WpsCloud &&

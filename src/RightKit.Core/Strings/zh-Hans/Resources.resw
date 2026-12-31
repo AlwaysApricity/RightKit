@@ -9,6 +9,15 @@
   <data name="Folder" xml:space="preserve"><value>选中文件夹</value></data>
   <data name="File" xml:space="preserve"><value>普通文件</value></data>
   <data name="Files" xml:space="preserve"><value>文件与多选</value></data>
+  <data name="FolderPreview" xml:space="preserve"><value>菜单预览</value></data>
+  <data name="FolderScopeHint" xml:space="preserve"><value>预览基于当前示例，修改会影响共用该注册项的位置。实际菜单可能因选择和扩展加载状态而异，可用「同步实况」核对。</value></data>
+  <data name="FolderWaiting" xml:space="preserve"><value>请在 45 秒内右键单击一个文件夹，保持经典菜单打开片刻。</value></data>
+  <data name="BackgroundWaiting" xml:space="preserve"><value>请在 45 秒内右键单击文件夹空白处，保持经典菜单打开片刻。</value></data>
+  <data name="BackgroundWaitingExact" xml:space="preserve"><value>请在 45 秒内右键单击「{0}」内的空白处，保持经典菜单打开片刻。</value></data>
+  <data name="DesktopWaiting" xml:space="preserve"><value>请在 45 秒内右键单击桌面空白处，保持经典菜单打开片刻。</value></data>
+  <data name="FolderUnavailable" xml:space="preserve"><value>无法读取菜单，已显示全部注册项。</value></data>
+  <data name="FolderSelection" xml:space="preserve"><value>所选目录 · {0}</value></data>
+  <data name="DesktopSample" xml:space="preserve"><value>桌面预览 · 同步实况可核对实际菜单</value></data>
   <data name="FilePreview" xml:space="preserve"><value>文件预览</value></data>
   <data name="FileExample" xml:space="preserve"><value>示例 · {0}</value></data>
   <data name="FileSelection" xml:space="preserve"><value>所选文件 · {0}</value></data>

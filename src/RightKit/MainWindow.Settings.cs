@@ -149,6 +149,8 @@ public sealed partial class MainWindow
         {
             StopDirect();
             navigation.LeaveIndependentMenu();
+            ClearSamples();
+            examples.Clear();
             SetExample(scene, []);
             ResetSelection();
             if (reviewReturn == "Appearance") reviewReturn = "Settings";

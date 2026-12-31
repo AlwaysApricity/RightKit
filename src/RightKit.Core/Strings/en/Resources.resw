@@ -9,6 +9,15 @@
   <data name="Folder" xml:space="preserve"><value>Selected folder</value></data>
   <data name="File" xml:space="preserve"><value>All files</value></data>
   <data name="Files" xml:space="preserve"><value>Files and selections</value></data>
+  <data name="FolderPreview" xml:space="preserve"><value>Menu preview</value></data>
+  <data name="FolderScopeHint" xml:space="preserve"><value>The preview uses the current sample. Edits affect all locations that share the same registration. The menu can vary with your selection and the extensions that have loaded. Use “Sync from Explorer” to check the actual menu.</value></data>
+  <data name="FolderWaiting" xml:space="preserve"><value>Within 45 seconds, right-click a folder. Leave the classic menu open for a moment.</value></data>
+  <data name="BackgroundWaiting" xml:space="preserve"><value>Within 45 seconds, right-click an empty area inside a folder. Leave the classic menu open for a moment.</value></data>
+  <data name="BackgroundWaitingExact" xml:space="preserve"><value>Within 45 seconds, right-click an empty area inside “{0}”. Leave the classic menu open for a moment.</value></data>
+  <data name="DesktopWaiting" xml:space="preserve"><value>Within 45 seconds, right-click an empty area on the desktop. Leave the classic menu open for a moment.</value></data>
+  <data name="FolderUnavailable" xml:space="preserve"><value>Couldn’t load the menu. Showing all registrations.</value></data>
+  <data name="FolderSelection" xml:space="preserve"><value>Selected folder · {0}</value></data>
+  <data name="DesktopSample" xml:space="preserve"><value>Desktop preview · Use “Sync from Explorer” to check the menu</value></data>
   <data name="FilePreview" xml:space="preserve"><value>File preview</value></data>
   <data name="FileExample" xml:space="preserve"><value>Sample · {0}</value></data>
   <data name="FileSelection" xml:space="preserve"><value>Selected · {0}</value></data>

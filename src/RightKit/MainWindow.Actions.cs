@@ -163,6 +163,7 @@ public sealed partial class MainWindow
     {
         Notice.IsOpen = false;
         if (!Attempt(operation)) return;
+        capturedMenus.Clear();
         if (prefs.Instant && !editor.RequiresReview) ApplyChanges();
         Navigate(screen);
     }
@@ -245,7 +246,7 @@ public sealed partial class MainWindow
             return card;
         }
         var managedLeaves = item.Kind == EntryKind.Handler ?
-            ClassicLeaf.Ids.Where(id => ClassicLeaf.Available(id, [item])).ToArray() : [];
+            ClassicLeaf.Ids.Where(id => ClassicLeaf.Available(id, new[] { item })).ToArray() : [];
         if (managedLeaves.Length != 0)
         {
             panel.Children.Add(Text(T("LeafManage"), 15, true, colors.Text, true));
@@ -381,7 +382,7 @@ public sealed partial class MainWindow
             else
             {
                 if (editor.CanImport(item, Surface.Classic, true))
-                    panel.Children.Add(Btn("ManageOne", () => Organize([item]), "\uE8CB"));
+                    panel.Children.Add(Btn("ManageOne", () => Organize(new[] { item }), "\uE8CB"));
                 else if (item.Locations.Length > 1)
                     panel.Children.Add(Text(T(prefs.MenuEnabled ? "SharedCopy" : "CustomHint"), 13, false, colors.Secondary, true));
                 panel.Children.Add(Btn("CopyClassic", () => EditDialog(copy, true, item), "\uE8F4"));
@@ -556,7 +557,7 @@ public sealed partial class MainWindow
                         if (!Launcher.SafeProgram(updated.Program)) throw new ArgumentException();
                         if (updated.Surface == Surface.RightKit)
                             Launcher.Prepare(updated with { Hidden = false }, updated.Scene is Scene.Multi or Scene.Mixed
-                                ? [@"C:\a", @"C:\b"] : [@"C:\a"]);
+                                ? new[] { @"C:\a", @"C:\b" } : new[] { @"C:\a" });
                     }
                     if (source != null && hideOriginal.IsChecked == true) editor.CopyAndHide(source, updated);
                     else if (adding) editor.Add(updated);

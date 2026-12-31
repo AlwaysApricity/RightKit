@@ -43,6 +43,7 @@ internal static class Program
             Run(nameof(NativeMenuTests), NativeMenuTests.Run);
             Run(nameof(DriveMenuTests), DriveMenuTests.Run);
             Run(nameof(FileMenuTests), FileMenuTests.Run);
+            Run(nameof(FolderPreviewTests), FolderPreviewTests.Run);
             Run(nameof(NativePopupEditorTests), NativePopupEditorTests.Run);
             Run(nameof(ClassicPopupRuleTests), ClassicPopupRuleTests.Run);
             Run(nameof(ClassicOrderTests), ClassicOrderTests.Run);

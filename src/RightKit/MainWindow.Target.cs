@@ -208,14 +208,15 @@ public sealed partial class MainWindow
             if (scene == Scene.Drive)
             {
                 driveRoot = path.Replace('/', '\\').ToUpperInvariant();
+                capturedMenus.Remove(scene);
                 selectionSample = null;
             }
-            if (FileScene)
+            if (FileScene || scene is Scene.Folder or Scene.Background)
             {
-                fileInventory = false;
+                inventoryScenes.Remove(scene);
                 selectionSample = null;
             }
-            if (FileScene || prefs.MenuEnabled)
+            if (FileScene || scene is Scene.Folder or Scene.Background || prefs.MenuEnabled)
                 SetExample(scene, dropped is { Length: > 1 } ? dropped :
                     Path.IsPathFullyQualified(path) ? [path.Replace('/', '\\')] : []);
             navigation.RememberOffset(ReadScope, 0);

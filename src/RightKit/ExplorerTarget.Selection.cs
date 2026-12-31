@@ -53,12 +53,19 @@ internal sealed partial record ExplorerTarget
         return selection == null ? null : (selection.Scene, selection.Extension);
     }
 
-    internal static async Task<string[]?> SelectedPathsAsync(
-        nint explorerRoot, uint pid, int maxItems, CancellationToken cancel) =>
-        (await QueryAsync(samples, explorerRoot, pid, maxItems, 500, cancel).ConfigureAwait(false))?.Paths;
+    internal static async Task<string[]?> SamplePathsAsync(
+        nint explorerRoot, uint pid, int maxItems, Scene scene, CancellationToken cancel)
+    {
+        Scene? background = scene is Scene.Desktop or Scene.Background ? scene : null;
+        var sample = await QueryAsync(samples, explorerRoot, pid, maxItems, 500, cancel, background).ConfigureAwait(false);
+        // A validated directory or drive identifies the containing view only
+        // when this explicit request checked that the selection was empty.
+        if (background != null) return sample?.Scene is Scene.Folder or Scene.Drive ? sample.Paths : null;
+        return sample?.Scene == (scene == Scene.Extension ? Scene.File : scene) ? sample.Paths : null;
+    }
 
     private static async Task<SelectionSnapshot?> QueryAsync(Lazy<BlockingCollection<Action>> reader,
-        nint explorerRoot, uint pid, int maxItems, int timeoutMs, CancellationToken cancel)
+        nint explorerRoot, uint pid, int maxItems, int timeoutMs, CancellationToken cancel, Scene? background = null)
     {
         if (explorerRoot == 0 || pid == 0 || pid == Environment.ProcessId || cancel.IsCancellationRequested ||
             maxItems is < 1 or > MaxItems) return null;
@@ -70,7 +77,7 @@ internal sealed partial record ExplorerTarget
         void Read()
         {
             SelectionSnapshot? snapshot = null;
-            try { if (!TimedOut()) snapshot = ReadSelection(explorerRoot, pid, maxItems, TimedOut); }
+            try { if (!TimedOut()) snapshot = ReadSelection(explorerRoot, pid, maxItems, TimedOut, background); }
             catch (Exception ex) when (ex is not OutOfMemoryException) { /* The tab may have closed. */ }
             result.TrySetResult(TimedOut() ? null : snapshot);
         }
@@ -90,11 +97,12 @@ internal sealed partial record ExplorerTarget
     [DllImport("user32.dll", ExactSpelling = true)]
     private static extern nint GetForegroundWindow();
 
-    private static SelectionSnapshot? ReadSelection(nint root, uint pid, int maxItems, Func<bool> timedOut)
+    private static SelectionSnapshot? ReadSelection(nint root, uint pid, int maxItems, Func<bool> timedOut, Scene? background)
     {
         var rootClass = ClassName(root);
         bool desktop = rootClass is "Progman" or "WorkerW";
         if (!desktop && rootClass is not ("CabinetWClass" or "ExploreWClass")) return null;
+        if (background != null && (background == Scene.Desktop) != desktop) return null;
 
         bool Current(nint hwnd)
         {
@@ -151,6 +159,20 @@ internal sealed partial record ExplorerTarget
                     if (selectedView != 0 || !Foreground()) return null;
                     selectedView = hwnd;
                     int length = folder.ItemCount(Selection);
+                    if (background != null)
+                    {
+                        // Only the bounded editor capture can inspect a view
+                        // without a selection. Never borrow a selected item's
+                        // parent or treat an Explorer tab as the desktop.
+                        if (length != 0) return null;
+                        paths = desktop
+                            ? [Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory,
+                                Environment.SpecialFolderOption.DoNotVerify)]
+                            : ReadFolder(folder)?.Paths;
+                        if (paths == null || timedOut() || folder.ItemCount(Selection) != 0 ||
+                            view.GetWindow() != hwnd || !Current(hwnd)) return null;
+                        continue;
+                    }
                     if (length < 1 || length > maxItems) return null;
                     items = folder.Items(Selection | ViewOrder, typeof(IShellItemArray).GUID);
                     if (items.GetCount() != length) return null;

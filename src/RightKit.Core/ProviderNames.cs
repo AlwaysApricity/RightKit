@@ -43,6 +43,10 @@ public static class ProviderNames
         // VS Code's sparse package can point at an iconless command DLL.
         // Prefer the application icon only if the registered install matches.
         if (ApplicationCatalog.CodeIcon(entry) is { } icon) yield return icon;
+        if (entry is { Kind: EntryKind.Handler, Clsid: "{A6595CD1-BF77-430A-A452-18696685F7C7}" } &&
+            entry.Icon.EndsWith(@"\Acrobat Elements\ContextMenuShim64.dll", StringComparison.OrdinalIgnoreCase) &&
+            Path.GetDirectoryName(Path.GetDirectoryName(entry.Icon)) is { } root)
+            yield return Path.Combine(root, "Acrobat", "Acrobat.exe");
         // nvshext.dll can be iconless. Keep the registered server in entry.Icon
         // for change verification and only look beside it for display resources.
         if (entry is { Surface: Surface.Classic, Kind: EntryKind.Handler, Clsid: ClassicMenus.NvidiaPanel }

@@ -90,6 +90,17 @@ internal sealed class SelectionMenu
 
     private static bool Equal(string a, string b) => StringComparer.OrdinalIgnoreCase.Equals(a, b);
 
+    // Coodesker contributes its desktop cascade after QueryContextMenu.
+    // The captured popup is authoritative, including an absent entry.
+    internal static NativeNode[] WithDesktopProvider(NativeNode[] menu, IReadOnlyList<MenuEntry> registrations, bool captured)
+    {
+        if (captured || registrations.FirstOrDefault(Coodesker.IsEntry) is not
+            { Hidden: false, ExternalDisabled: false, Caps: Capability.Hide } provider) return menu;
+        var match = new ClassicPopupRule(Coodesker.EntryId);
+        if (menu.Any(n => match.Matches(n.Name))) return menu;
+        return [new(-20, provider.Name, "", Submenu: true), new(-21, "", "", Separator: true), .. menu];
+    }
+
     // Correlate two snapshots of the same root. Never use the index of a
     // visible command as a verb. Unrecognised and ambiguous captions are
     // display-only. Explorer owns the final order, visibility and dividers.
@@ -114,13 +125,28 @@ internal sealed class SelectionMenu
             var key = Key(item);
             var match = !item.Separator && visible[key].Count() == 1 && source[key].Count() == 1
                 ? source[key].First() : null;
-            result.Add(item with { Token = result.Count + 1, Verb = match?.Verb ?? "", Icon = match?.Icon ?? "",
-                Default = item.Default || match?.Default == true });
+            string icon = item.IconVisible == false ? "" : match?.Icon ?? "";
+            if (item.IconVisible == true && icon.Length == 0 && item.Submenu &&
+                item.Name is "火绒安全软件" or "火絨安全軟體")
+                icon = shell.FirstOrDefault(n => ClassicLeaf.Identify(n.Name) == "huorong.scan")?.Icon ?? "";
+            result.Add(item with { Token = result.Count + 1, Verb = match?.Verb ?? "", Icon = icon,
+                Default = item.Default || item.MenuText.Length == 0 && match?.Default == true });
         }
         // A toolbar or submenu may open without changing the selection.
         // Unlike a drive, a mixed selection often has no default Open verb.
         bool Has(string verb) => result.Any(n => Equal(n.Verb, verb));
+        if (scene is Scene.Background or Scene.Desktop)
+        {
+            // A view menu has no selection verbs. Reject nested cascades
+            // and toolbars even when they belong to the same window.
+            if (Has("cut") || Has("copy") || Has("delete") || Has("open")) return null;
+            bool valid = scene == Scene.Desktop
+                ? (Has("display") || Has("personalize")) && (Has("new") || Has("display") && Has("personalize"))
+                : Has("properties") && Has("new");
+            return valid ? [.. result] : null;
+        }
         if (!Has("properties")) return null;
+        if (scene == Scene.Folder && (!Has("open") || Has("format"))) return null;
         if (scene == Scene.Drive)
         {
             if (!Has("open") || (shell.Any(n => Equal(n.Verb, "format")) ? !Has("format")
@@ -148,8 +174,13 @@ internal sealed class SelectionMenu
             .CountBy(n => n.Verb, StringComparer.OrdinalIgnoreCase).ToDictionary(StringComparer.OrdinalIgnoreCase);
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var cloud = new ClassicPopupRule(ClassicPopupRule.WpsCloud);
+        var desktop = new ClassicPopupRule(Coodesker.EntryId);
         MenuEntry? Resolve(NativeNode node)
         {
+            if (scope is { Scene: Scene.Desktop, Surface: Surface.Classic } &&
+                node is { Verb: "", Submenu: true } && desktop.Matches(node.Name) &&
+                menu.Count(n => n.Submenu && desktop.Matches(n.Name)) == 1)
+                return sources.FirstOrDefault(Coodesker.IsEntry);
             // The WPS cascade has no canonical verb. A unique submenu can
             // use our transient placement rule, never a registry write based
             // on its caption. Global blocking stays in the inventory.
@@ -195,7 +226,7 @@ internal sealed class SelectionMenu
             {
                 row = preview(original);
                 if (row.Name != original.Name) display = display with { Name = row.Name };
-                if (row.Icon != original.Icon) display = display with { Icon = "" };
+                if (row.Icon != original.Icon) display = display with { Icon = "", IconVisible = null };
             }
             else
             {
@@ -203,10 +234,13 @@ internal sealed class SelectionMenu
                 // is for the icon alone, never a command or a write target.
                 string iconId = node.Name.Contains("Microsoft Defender", StringComparison.OrdinalIgnoreCase)
                     ? "{09A47860-11B0-4DA5-AFA5-26D86198A780}"
+                    : node.Name.Contains("Acrobat", StringComparison.OrdinalIgnoreCase)
+                    ? "{A6595CD1-BF77-430A-A452-18696685F7C7}"
                     : node.Name is "上传到百度网盘" or "整理网盘快捷入口" or "上傳到百度網盤" or "整理網盤快捷入口"
                     ? "{6D85624F-305A-491D-8848-C1927AA0D790}" : "";
-                var icon = iconId == "" ? null : sources.FirstOrDefault(e =>
-                    e.Kind == EntryKind.Handler && !e.Hidden && e.Clsid == iconId)?.Icon;
+                var hint = iconId == "" ? null : sources.FirstOrDefault(e =>
+                    e.Kind == EntryKind.Handler && !e.Hidden && e.Clsid == iconId);
+                var icon = hint == null ? null : ProviderNames.IconResources(hint).FirstOrDefault();
                 row = new MenuEntry { Id = $"preview:{node.Token}:{node.Name}", Name = node.Name, Icon = icon ?? "",
                     Kind = EntryKind.Native, Scene = scope.Scene, Extension = scope.Extension, Surface = scope.Surface };
             }

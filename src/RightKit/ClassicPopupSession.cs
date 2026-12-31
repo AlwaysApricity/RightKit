@@ -37,11 +37,18 @@ internal sealed class ClassicPopupSession : IDisposable
     // A dedicated, time-limited observer, separate from the optional live
     // rules. It never edits a popup, installs an input hook or opens a menu.
     internal async Task<(string[] Paths, NativeNode[] Shell, NativeNode[] Observed)?> CaptureSelectionAsync(
-        Scope scope, string[] expected, NativeNode[]? baseline, CancellationToken cancel)
+        Scope scope, string[] expected, NativeNode[]? baseline,
+        Func<string[], CancellationToken, Task<NativeNode[]?>> readShell, CancellationToken cancel)
     {
         if (capture != null || cancel.IsCancellationRequested || scope.Surface != Surface.Classic ||
-            scope.Scene is not (Scene.File or Scene.Extension or Scene.Drive or Scene.Multi or Scene.Mixed) ||
-            expected.Length > MenuTarget.MaxSelection) return null;
+            scope.Scene is not (Scene.File or Scene.Extension or Scene.Drive or Scene.Multi or Scene.Mixed or
+                Scene.Folder or Scene.Background or Scene.Desktop) ||
+            expected.Length > MenuTarget.MaxSelection ||
+            scope.Scene is Scene.Folder or Scene.Background && expected.Length > 1 ||
+            scope.Scene == Scene.Desktop && expected.Length != 1) return null;
+        bool background = scope.Scene is Scene.Desktop or Scene.Background;
+        if ((background || scope.Scene == Scene.Folder) && expected.Length == 1)
+            expected = [Path.TrimEndingDirectorySeparator(expected[0])];
         var selected = expected.ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (selected.Count != expected.Length) return null;
         int maxItems = selected.Count > 0 ? selected.Count :
@@ -60,7 +67,7 @@ internal sealed class ClassicPopupSession : IDisposable
             session.sampledWindow = window;
             try
             {
-                var paths = await ExplorerTarget.SelectedPathsAsync(root, pid, maxItems, token);
+                var paths = await ExplorerTarget.SamplePathsAsync(root, pid, maxItems, scope.Scene, token);
                 if (paths == null || token.IsCancellationRequested || session.listener == 0 || session.sampledWindow != window ||
                     selected.Count > 0 && (paths.Length != selected.Count || !selected.SetEquals(paths)) ||
                     !IsWindowVisible(window) || GetWindowThreadProcessId(window, out var current) == 0 ||
@@ -72,12 +79,16 @@ internal sealed class ClassicPopupSession : IDisposable
                 if (observed == null) return;
                 ClassicPopupRule[] applied = active == window ? [.. activeRules] : [];
                 var target = await Task.Run(() => MenuTarget.FromPaths(paths, new Layout()), token);
-                if (token.IsCancellationRequested || target == null || !target.Scenes.Contains(scope.Scene) ||
+                // MenuTarget classifies the physical directory, not the
+                // virtual desktop or the background of an open drive root.
+                if (token.IsCancellationRequested || target == null ||
+                    !(background ? target.Scenes.Contains(Scene.Folder) || target.Scenes.Contains(Scene.Drive)
+                        : target.Scenes.Contains(scope.Scene)) ||
                     scope.Scene == Scene.Extension && !string.Equals(scope.Extension, target.ShellExtension,
                         StringComparison.OrdinalIgnoreCase)) return;
 
                 var shell = selected.Count > 0 ? baseline : null;
-                shell ??= await NativeSession.PreviewAsync(scope, paths, true, token);
+                shell ??= await readShell(paths, token);
                 if (token.IsCancellationRequested || shell == null) return;
                 // Explorer can finish loading packaged verbs after the popup opens.
                 // Check this same popup once more, without delaying the popup or
@@ -127,12 +138,8 @@ internal sealed class ClassicPopupSession : IDisposable
         var text = new StringBuilder(1024);
         for (int i = 0; i < count; i++)
         {
-            uint state = GetMenuState(menu, i, 0x400);
-            if (state == uint.MaxValue) return null;
-            // GetMenuState encodes a popup's child count in the high
-            // byte, which can otherwise look like MFT_SEPARATOR.
-            bool submenu = GetSubMenu(menu, i) != 0;
-            if (!submenu && (state & 0x800) != 0)
+            if (NativePopupEditor.PreviewInfo(menu, i) is not { } info) return null;
+            if (info.Separator)
             {
                 nodes.Add(new(i + 1, "", "", Separator: true));
                 continue;
@@ -140,8 +147,10 @@ internal sealed class ClassicPopupSession : IDisposable
             text.Clear();
             int length = GetMenuStringW(menu, i, text, text.Capacity, 0x400);
             if (length <= 0 || length >= text.Capacity - 1) continue;
-            nodes.Add(new(i + 1, ClassicPopupRule.Normalize(text.ToString()), "", submenu,
-                (state & 3) == 0, Checked: (state & 8) != 0, Default: !submenu && (state & 0x1000) != 0));
+            string caption = text.ToString();
+            nodes.Add(new(i + 1, ClassicPopupRule.Normalize(caption), "", info.Submenu,
+                (info.State & 3) == 0, Checked: (info.State & 8) != 0, Default: (info.State & 0x1000) != 0,
+                MenuText: caption, IconVisible: info.Image));
         }
         return IsWindowVisible(window) && Menu(window) == menu && GetMenuItemCount(menu) == count ? [.. nodes] : null;
     }

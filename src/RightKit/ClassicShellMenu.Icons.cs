@@ -10,7 +10,7 @@ internal static partial class ClassicShellMenu
     private static string MenuIcon(nint bitmap)
     {
         if (bitmap is 0 or -1 || GetObjectW(bitmap, Marshal.SizeOf<Bitmap>(), out var source) == 0 ||
-            source.Width is < 1 or > 96 || source.Height is < 1 or > 96 || source.BitsPerPixel != 32) return "";
+            source.Width is < 1 or > 96 || source.Height is < 1 or > 96 || source.BitsPerPixel is not (24 or 32)) return "";
         var bytes = new byte[source.Width * source.Height * 4];
         var header = new BitmapHeader { Size = 40, Width = source.Width, Height = -source.Height, Planes = 1, Bits = 32 };
         var dc = CreateCompatibleDC(0);

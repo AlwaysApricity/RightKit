@@ -51,7 +51,7 @@ public sealed partial class MainWindow
         previewStatus = null;
         captureButton = null;
         if (!PreviewEnabled) selectionSample = null;
-        if (FileEditor && fileInventory) previewStatus = T("DriveInventory");
+        if (SampleEditor && InventoryOnly) previewStatus = T("DriveInventory");
         exampleStatus = null;
         if (!navigation.Submenu)
         {
@@ -120,7 +120,7 @@ public sealed partial class MainWindow
             displayedInventory = scanned;
             // Coodesker inserts its own entry above the Shell verbs, even
             // when custom classic commands are registered at the top.
-            if (target is { Scene: Scene.Desktop, Surface: Surface.Classic } &&
+            if (target is { Scene: Scene.Desktop, Surface: Surface.Classic } && selectionSample?.Captured == null &&
                 Array.FindIndex(found, Coodesker.IsEntry) is > 0 and var index)
             {
                 var external = found[index];
@@ -143,7 +143,7 @@ public sealed partial class MainWindow
     {
         int id = generation;
         // The extension editor adds a type selector to this row.
-        var tight = narrow && (FileScene || DriveEditor);
+        var tight = narrow && (FileScene || DriveEditor || FolderEditor);
         var left = Stack(true, tight ? 4 : 8);
         var right = Stack(true, tight ? 4 : 8);
         if (InBranch)
@@ -170,10 +170,10 @@ public sealed partial class MainWindow
         }
         if (!InBranch && scene is Scene.Extension or Scene.OpenWith) left.Children.Add(TypeSelector(false));
         if (DriveEditor) DriveControls(left);
-        if (FileEditor) FileControls(left);
+        if (SampleEditor) SampleControls(left);
         if (CustomSupported)
         {
-            bool mini = compact || FileScene || DriveEditor;
+            bool mini = compact || FileScene || DriveEditor || FolderEditor;
             if (!InBranch) left.Children.Add(Btn("Software", AddSoftware, "\uE710", small: mini));
             if (CanOrganize && (!ShadowMenu || !editor.Current.Layout.InheritNative))
                 left.Children.Add(Btn("ManageApps", () => Organize(parentId: AddDestination), "\uE8CB", small: mini));
@@ -188,7 +188,7 @@ public sealed partial class MainWindow
                 left.Children.Add(restore);
             }
         }
-        var shortSearch = compact || FileScene || DriveEditor;
+        var shortSearch = compact || FileScene || DriveEditor || FolderEditor;
         var search = editorSearch = new TextBox
         {
             Text = filter, PlaceholderText = shortSearch ? T("SearchShort") : T("Search"),
@@ -364,11 +364,12 @@ public sealed partial class MainWindow
     {
         bool dark = DarkMenu;
         bool preset = ShadowMenu && skin.Native;
+        bool classicPreview = surface == Surface.Classic && selectionMenu != null;
         var contrast = new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast;
         // Standard button hover is nearly white on the light preview card.
         var hoverFill = ShadowMenu ? skin.Highlight() : Themed("EFF3F5", "383838");
         var pressedFill = ShadowMenu ? skin.Highlight(true) : Themed("DBE6EA", "444444");
-        var panel = Stack(false, ShadowMenu ? skin.RowSpacing : 1);
+        var panel = Stack(false, ShadowMenu ? skin.RowSpacing : classicPreview ? 0 : 1);
         panel.Background = Brush("000000", 0);
         // The independent menu preview always uses the chosen menu theme,
         // including when the manager itself uses the opposite theme.
@@ -378,14 +379,19 @@ public sealed partial class MainWindow
         var selectedText = ShadowMenu ? tone : Teal;
         var selectedFill = ShadowMenu ? pressedFill : AccentTint;
         var openedFill = ShadowMenu ? hoverFill : Themed("E5EBEE", "343C40");
-        double fontSize = ShadowMenu ? skin.FontSize : 15;
-        double inset = ShadowMenu ? skin.RowInset : 12;
+        var disabledText = contrast ? new SolidColorBrush(new Windows.UI.ViewManagement.UISettings()
+            .UIElementColor(Windows.UI.ViewManagement.UIElementType.GrayText)) : Themed("586970", "A8B5BA");
+        double fontSize = ShadowMenu ? skin.FontSize : classicPreview ? 14 : 15;
+        double inset = ShadowMenu ? skin.RowInset : classicPreview ? 8 : 12;
+        double iconSize = ShadowMenu ? skin.IconSize : classicPreview ? 16 : 18;
+        double iconColumn = ShadowMenu ? skin.IconColumnWidth : classicPreview ? 16 : 20;
+        double spacing = ShadowMenu ? skin.ColumnSpacing : classicPreview ? 10 : 12;
         bool icons = !ShadowMenu || skin.ShowIcons;
         bool dividers = !ShadowMenu || skin.ShowDividers;
         var marker = !ShadowMenu ? Teal : contrast ? tone : new SolidColorBrush(skin.ReadableAccent());
         Border Divider()
         {
-            var line = Rule();
+            var line = Rule(classicPreview ? 2 : 4);
             if (ShadowMenu) line.Background = contrast ? tone : Brush(skin.Stroke, skin.Glass ? (byte)130 : (byte)255);
             return line;
         }
@@ -413,16 +419,18 @@ public sealed partial class MainWindow
                 panel.Children.Add(Divider());
             previous = visual;
             bool focused = row.Id == selected;
+            bool disabled = sampled is { Enabled: false };
             bool hidden = row.Hidden || hiddenGroups.Contains(row.ParentId);
             bool live = ClassicPopupRule.Supports(row) && !hidden;
             bool draggable = live || NativeOrderSource(row) || row.IsCustom || !row.Hidden && row.Kind == EntryKind.Static &&
                 editor.Imported(row, Surface.Classic) == null && ClassicMenus.TryCopyCommand(row, out _);
-            var content = new Grid { ColumnSpacing = ShadowMenu ? skin.ColumnSpacing : 12 };
-            if (icons) content.ColumnDefinitions.Add(new() { Width = new(ShadowMenu ? skin.IconColumnWidth : 20) });
+            var content = new Grid { ColumnSpacing = spacing };
+            if (icons) content.ColumnDefinitions.Add(new() { Width = new(iconColumn) });
             int textColumn = content.ColumnDefinitions.Count;
             content.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
             content.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
             var title = row.Kind == EntryKind.Separator ? T("Separator") : PopupTitle(row);
+            var (caption, shortcut) = classicPreview && sampled != null ? sampled.DisplayText(title) : (title, "");
             if (row.Kind == EntryKind.Separator && dividers)
             {
                 var line = Divider();
@@ -434,16 +442,23 @@ public sealed partial class MainWindow
                 // Keep a user-created separator editable even when its line
                 // is suppressed by the style. Do not synthesize a menu action.
                 bool suppressed = row.Kind == EntryKind.Separator;
-                double size = ShadowMenu ? skin.IconSize : 18;
                 if (icons && !suppressed)
                 {
-                    if (sampled == null || sampled.Icon != "" || sampled.Checked || row.Icon.Length > 0 &&
-                        (row.Can(Capability.Icon) || row.Kind is EntryKind.Native or EntryKind.Packaged or EntryKind.Handler))
-                        content.Children.Add(EditorIcon(row, sampled, native, size));
+                    // A handler's registration icon (e.g. 7-Zip) need not
+                    // appear in Explorer. Keep the empty column aligned.
+                    bool fallback = sampled?.IconVisible != false && row.Icon.Length > 0 && (row.Can(Capability.Icon) ||
+                        row.Kind is EntryKind.Native or EntryKind.Packaged or EntryKind.External ||
+                        row.Id == ClassicPopupRule.WpsCloud || !classicPreview && row.Kind == EntryKind.Handler);
+                    if (sampled == null || sampled.Icon != "" || sampled.Checked || fallback)
+                    {
+                        var icon = EditorIcon(row, sampled, native, iconSize);
+                        if (disabled && !contrast) icon.Opacity = .6;
+                        content.Children.Add(icon);
+                    }
                 }
-                var label = Text(title, suppressed ? 12 : fontSize, focused || sampled?.Default == true || ShadowMenu && skin.Bold,
-                    focused && !preset ? selectedText : hidden || suppressed ? secondary : tone);
-                if (sampled is { Enabled: false } && !focused) label.Opacity = .6;
+                var label = Text(caption, suppressed ? 12 : fontSize, focused || sampled?.Default == true || ShadowMenu && skin.Bold,
+                    disabled ? disabledText : focused && !preset ? selectedText : hidden || suppressed ? secondary : tone);
+                if (classicPreview && sampled?.Default == true) label.FontWeight = Microsoft.UI.Text.FontWeights.Bold;
                 MenuSkin.ShowFullTitleWhenTrimmed(label);
                 Grid.SetColumn(label, textColumn);
                 content.Children.Add(label);
@@ -453,9 +468,15 @@ public sealed partial class MainWindow
                 draggable ? "\uE700" : selectionMenu?.LeafIds.ContainsKey(row.Id) == true ? "\uE70F" :
                 row.Kind == EntryKind.External ? "\uE713" :
                 row.Caps == Capability.None ? "\uE72E" : row.Can(Capability.Block) ? "\uE71B" : "";
-            if (suffix != "")
+            if (shortcut != "")
             {
-                var symbol = Icon(suffix, 13, secondary);
+                var keys = Text(shortcut, fontSize, false, disabled ? disabledText : secondary);
+                Grid.SetColumn(keys, textColumn + 1);
+                content.Children.Add(keys);
+            }
+            else if (suffix != "")
+            {
+                var symbol = Icon(suffix, 13, disabled ? disabledText : secondary);
                 Grid.SetColumn(symbol, textColumn + 1);
                 content.Children.Add(symbol);
             }
@@ -468,6 +489,13 @@ public sealed partial class MainWindow
                 CornerRadius = ShadowMenu ? new(skin.RowRadius) : ControlCorners,
                 Height = row.Kind == EntryKind.Separator ? 21 : ShadowMenu ? skin.RowHeight : 38
             };
+            if (classicPreview && row.Kind != EntryKind.Separator)
+            {
+                // Keep the drop halves usable and let Windows text scaling
+                // expand a row rather than clipping the label.
+                button.Height = double.NaN;
+                button.MinHeight = 30;
+            }
             if (ShadowMenu)
             {
                 button.MinHeight = 0;
@@ -483,6 +511,9 @@ public sealed partial class MainWindow
                 button.Resources["ButtonBorderBrushPressed"] = marker;
             }
             AutomationProperties.SetName(button, title + (hidden ? " · " + T("Hidden") : ""));
+            if (shortcut != "") AutomationProperties.SetAcceleratorKey(button, shortcut);
+            // Disabled in Explorer, still selectable for inspection here.
+            if (disabled) AutomationProperties.SetItemStatus(button, T("Disabled"));
             if (row.Kind == EntryKind.External)
                 Describe(button, title + " · " + T(hidden ? "Hidden" : "External"));
             button.Click += (_, _) =>
@@ -774,8 +805,8 @@ public sealed partial class MainWindow
                 string? anchor = inside ? null : row?.Id;
                 if (!item.IsCustom)
                 {
-                    if (row is { IsCustom: false }) Organize(below ? [row, item] : [item, row]);
-                    else Organize([item], parentId, anchor, below);
+                    if (row is { IsCustom: false }) Organize(below ? new[] { row, item } : new[] { item, row });
+                    else Organize(new[] { item }, parentId, anchor, below);
                     return;
                 }
                 selected = item.Id;

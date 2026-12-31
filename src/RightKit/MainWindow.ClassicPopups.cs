@@ -23,8 +23,12 @@ public sealed partial class MainWindow
     {
         if (PopupRule(entry) is not { } rule)
             return selectionMenu?.Nodes.GetValueOrDefault(entry.Id)?.Name ?? ProviderNames.Title(entry, lang);
+        if (selectionSample?.Captured != null && editor.Applied.ClassicPopups.Contains(rule) &&
+            selectionMenu?.Nodes.GetValueOrDefault(entry.Id) is { MenuText.Length: > 0 } observed)
+            return ClassicPopupRule.Normalize(observed.MenuText);
         var name = rule.Name.Length > 0 ? rule.Name : PopupName(entry);
-        return rule.Group.Length == 0 ? name : $"{rule.Group}  ›  {name}";
+        if (rule.Group.Length == 0) return name;
+        return selectionMenu != null ? rule.Group : $"{rule.Group}  ›  {name}";
     }
 
     private string PopupName(MenuEntry item) => item.Id == ClassicPopupRule.WpsCloud
@@ -113,6 +117,7 @@ public sealed partial class MainWindow
     {
         selected = item.Id;
         opened = null;
+        if (selectionSample?.Captured != null) selectionSample = selectionSample with { Captured = null };
         CommitEdit(() => editor.ArrangePopup(item with { Name = PopupName(item) }, rule));
     }
 

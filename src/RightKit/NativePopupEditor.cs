@@ -31,6 +31,17 @@ internal static class NativePopupEditor
         public Row WithoutImages => this with { Bitmap = 0, Checked = 0, Unchecked = 0 };
     }
 
+    // Explicit live preview only. Observe flags, never use a bitmap handle
+    // owned by Explorer. Owner-drawn rows may paint an icon themselves.
+    internal static (int State, bool Separator, bool Submenu, bool? Image)? PreviewInfo(nint menu, int index)
+    {
+        var info = new Info { Size = Marshal.SizeOf<Info>(), Mask = 0x18d }; // type, bitmap, checks, submenu, state
+        if (!GetMenuItemInfoW(menu, index, true, ref info)) return null;
+        bool? visible = (info.Type & 0x100) != 0 ? null :
+            info.Bitmap != 0 || ((info.State & 8) != 0 ? info.Checked : info.Unchecked) != 0;
+        return (info.State, (info.Type & 0x800) != 0, info.Submenu != 0, visible);
+    }
+
     private static bool Read(nint menu, int index, nint buffer, out Row row, bool rejectHighlight = false)
     {
         row = default;

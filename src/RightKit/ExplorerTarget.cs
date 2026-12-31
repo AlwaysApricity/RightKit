@@ -225,7 +225,7 @@ internal sealed partial record ExplorerTarget(Scene Scene, string[] Paths)
             return directory == source.Path && StillCurrent() && view.Refresh() == 0;
 
         if (!source.Desktop && directory != Path.GetDirectoryName(source.Path)) return false;
-        if (Classify([source.Path])?.Scene != source.Scene) return false;
+        if (Classify(new[] { source.Path })?.Scene != source.Scene) return false;
         uint scope = source.Selected ? Selection : AllView;
         int count = folder.ItemCount(scope);
         if (count is < 1 or > MaxItems || (source.Selected && count != 1)) return false;

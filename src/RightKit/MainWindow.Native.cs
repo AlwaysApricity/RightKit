@@ -6,10 +6,11 @@ namespace RightKit;
 
 public sealed partial class MainWindow
 {
-    // Keep only the current example in memory. No path, session token or
+    // Keep one selection per location in memory. No path, session token or
     // extension icon is written to layout.json, history or portable backups.
     private sealed record Example(Scope Scope, string[] Paths, bool Sample);
-    private Example? explicitExample;
+    private readonly Dictionary<Scene, Example> examples = [];
+    private static Scene ExampleKey(Scene scene) => scene == Scene.Extension ? Scene.File : scene;
     private Example? lastExample;
     private NativeNode[]? snapshot;
     private Dictionary<string, NativeNode> nativeNodes = [];
@@ -43,20 +44,23 @@ public sealed partial class MainWindow
 
     private void SetExample(Scene chosen, string[] paths, NativeNode[]? menu = null)
     {
+        capturedMenus.Remove(chosen);
+        if (chosen is Scene.File or Scene.Extension)
+            capturedMenus.Remove(chosen == Scene.File ? Scene.Extension : Scene.File);
         snapshot = null;
         branchPreviews.Clear();
-        lastExample = explicitExample = null;
-        if (paths.Length == 0) return;
+        lastExample = null;
+        if (paths.Length == 0) { examples.Remove(ExampleKey(chosen)); return; }
         var scope = new Scope(chosen, Surface.RightKit, chosen == Scene.Extension ? navigation.Extension : "");
-        explicitExample = new(scope, [.. paths], false);
+        var example = examples[ExampleKey(chosen)] = new(scope, [.. paths], false);
         if (menu == null) return;
-        lastExample = explicitExample;
+        lastExample = example;
         snapshot = menu;
     }
 
     private Example? ExampleFor(Scope scope)
     {
-        if (explicitExample is { } chosen && (chosen.Scope == scope ||
+        if (examples.TryGetValue(ExampleKey(scope.Scene), out var chosen) && (chosen.Scope == scope ||
             chosen.Scope.Scene is Scene.File or Scene.Extension && chosen.Paths.Length == 1 &&
             (scope.Scene == Scene.File || scope.Scene == Scene.Extension &&
                 scope.Extension.Equals(Path.GetExtension(chosen.Paths[0]), StringComparison.OrdinalIgnoreCase))))

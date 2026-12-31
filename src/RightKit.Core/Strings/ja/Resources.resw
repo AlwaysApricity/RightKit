@@ -9,6 +9,15 @@
   <data name="Folder" xml:space="preserve"><value>選択したフォルダー</value></data>
   <data name="File" xml:space="preserve"><value>すべてのファイル</value></data>
   <data name="Files" xml:space="preserve"><value>ファイルと複数選択</value></data>
+  <data name="FolderPreview" xml:space="preserve"><value>メニューのプレビュー</value></data>
+  <data name="FolderScopeHint" xml:space="preserve"><value>現在のサンプルをプレビューしています。変更は同じ登録項目を使うすべての場所に適用されます。実際のメニューは選択内容や拡張機能の読み込み状況によって異なります。「エクスプローラーと同期」でご確認ください。</value></data>
+  <data name="FolderWaiting" xml:space="preserve"><value>45 秒以内にフォルダーを右クリックし、クラシックメニューをしばらく開いたままにしてください。</value></data>
+  <data name="BackgroundWaiting" xml:space="preserve"><value>45 秒以内にフォルダー内の何もないところを右クリックし、クラシックメニューをしばらく開いたままにしてください。</value></data>
+  <data name="BackgroundWaitingExact" xml:space="preserve"><value>45 秒以内に「{0}」内の何もないところを右クリックし、クラシックメニューをしばらく開いたままにしてください。</value></data>
+  <data name="DesktopWaiting" xml:space="preserve"><value>45 秒以内にデスクトップの何もないところを右クリックし、クラシックメニューをしばらく開いたままにしてください。</value></data>
+  <data name="FolderUnavailable" xml:space="preserve"><value>メニューを読み込めないため、全登録項目を表示しています。</value></data>
+  <data name="FolderSelection" xml:space="preserve"><value>選択したフォルダー · {0}</value></data>
+  <data name="DesktopSample" xml:space="preserve"><value>デスクトップのプレビュー · 「エクスプローラーと同期」で実際のメニューを確認</value></data>
   <data name="FilePreview" xml:space="preserve"><value>ファイルのプレビュー</value></data>
   <data name="FileExample" xml:space="preserve"><value>サンプル · {0}</value></data>
   <data name="FileSelection" xml:space="preserve"><value>選択中 · {0}</value></data>
