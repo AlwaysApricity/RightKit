@@ -33,6 +33,15 @@ internal static class FolderPreviewTests
                 new(6, "火绒安全软件", "", Submenu: true, IconVisible: true)))!;
         Check(icons[0].Icon == "" && !icons[0].Default && icons[4].Icon == "scan" && icons[4].Verb == "",
             "use actual icon and default flags without granting permissions from a caption");
+        var pdf = new NativeNode(11, "转换为 Adobe PDF", "first", Icon: "packaged", IconVisible: true);
+        var alt = pdf with { Token = 12, Verb = "second", Checked = true, Icon = "checkmark" };
+        var duplicate = SelectionMenu.FromExplorer(Scene.File, [.. shell, pdf, alt],
+            Observed(open, alt, pdf, cut, copy, properties))!;
+        Check(duplicate[1] is { Icon: "checkmark", Verb: "", Checked: true } &&
+            duplicate[2] is { Icon: "packaged", Verb: "", Checked: false }, "state can distinguish images but not verbs");
+        var ambiguousIcons = SelectionMenu.FromExplorer(Scene.File, [.. shell, pdf, alt with { Checked = false }],
+            Observed(open, pdf, cut, copy, properties))!;
+        Check(ambiguousIcons[1] is { Verb: "", Icon: "" }, "ambiguous bitmaps do not use the first match");
         Check(SelectionMenu.FromExplorer(Scene.Folder, shell, Observed(view, create, properties)) == null &&
             SelectionMenu.FromExplorer(Scene.Background, shell, Observed(open, copy, cut, properties)) == null &&
             SelectionMenu.FromExplorer(Scene.Desktop, shell, Observed(view, create, properties)) == null &&

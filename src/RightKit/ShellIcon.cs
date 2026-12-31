@@ -19,6 +19,8 @@ internal static class ShellIcon
 
     internal static FrameworkElement Native(NativeNode node, double size = 18)
     {
+        const string png = "data:image/png;base64,";
+        bool hasImage = node.Icon.Length < 100000 && node.Icon.StartsWith(png, StringComparison.Ordinal);
         string glyph = node.Checked ? "\uE73E" : node.Verb.ToLowerInvariant() switch
         {
             "cut" => "\uE8C6", "copy" => "\uE8C8", "paste" => "\uE77F",
@@ -33,8 +35,7 @@ internal static class ShellIcon
         };
         var host = new Border { Width = size, Height = size, IsHitTestVisible = false,
             Child = new FontIcon { FontSize = size, Glyph = glyph } };
-        const string png = "data:image/png;base64,";
-        if (!node.Checked && node.Icon.Length < 100000 && node.Icon.StartsWith(png, StringComparison.Ordinal))
+        if (hasImage && (!node.Checked || node.IconVisible == true))
             host.Loaded += Load;
         return host;
 

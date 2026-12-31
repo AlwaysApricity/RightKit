@@ -118,10 +118,13 @@ internal static partial class ClassicShellMenu
                 int token = ++serial;
                 string verb = InRange(item.Id) ? Verb(context, item.Id) : "";
                 if (enabled) entries.Add(token, new(menu, i, item.Id, item.Submenu, caption, parent));
-                nodes.Add(new(token, name, verb, submenu, enabled, Checked: (item.State & 8) != 0,
-                    Icon: MenuIcon(previewOnly && item.Bitmap == 0 ? item.Unchecked : item.Bitmap),
+                bool isChecked = (item.State & 8) != 0;
+                var checkImage = isChecked ? item.Checked : item.Unchecked;
+                nodes.Add(new(token, name, verb, submenu, enabled, Checked: isChecked,
+                    Icon: MenuIcon(previewOnly && checkImage != 0 ? checkImage : item.Bitmap),
                     Default: (item.State & 0x1000) != 0,
-                    MenuText: !previewOnly || caption == name ? "" : caption));
+                    MenuText: !previewOnly || caption == name ? "" : caption,
+                    IconVisible: previewOnly && checkImage != 0 ? true : null));
             }
             if (nodes.Count != 0 && nodes[^1].Separator) nodes.RemoveAt(nodes.Count - 1);
             return [.. nodes];

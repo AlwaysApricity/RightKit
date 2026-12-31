@@ -125,7 +125,16 @@ internal sealed class SelectionMenu
             var key = Key(item);
             var match = !item.Separator && visible[key].Count() == 1 && source[key].Count() == 1
                 ? source[key].First() : null;
-            string icon = item.IconVisible == false ? "" : match?.Icon ?? "";
+            // Acrobat can contribute two identically named verbs, one with
+            // a custom checkmark bitmap. Use state to match the image only.
+            // The two rows must remain separate, non-callable and read-only.
+            var visual = match;
+            if (visual == null && !item.Separator && item.IconVisible == true)
+            {
+                var candidates = source[key].Where(n => n.Checked == item.Checked).Take(2).ToArray();
+                if (candidates.Length == 1) visual = candidates[0];
+            }
+            string icon = item.IconVisible == false ? "" : visual?.Icon ?? "";
             if (item.IconVisible == true && icon.Length == 0 && item.Submenu &&
                 item.Name is "火绒安全软件" or "火絨安全軟體")
                 icon = shell.FirstOrDefault(n => ClassicLeaf.Identify(n.Name) == "huorong.scan")?.Icon ?? "";
