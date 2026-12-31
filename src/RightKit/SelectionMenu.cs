@@ -230,18 +230,8 @@ internal sealed class SelectionMenu
             }
             else
             {
-                // Some bitmaps are only available in Explorer. A product hint
-                // is for the icon alone, never a command or a write target.
-                string iconId = node.Name.Contains("Microsoft Defender", StringComparison.OrdinalIgnoreCase)
-                    ? "{09A47860-11B0-4DA5-AFA5-26D86198A780}"
-                    : node.Name.Contains("Acrobat", StringComparison.OrdinalIgnoreCase)
-                    ? "{A6595CD1-BF77-430A-A452-18696685F7C7}"
-                    : node.Name is "上传到百度网盘" or "整理网盘快捷入口" or "上傳到百度網盤" or "整理網盤快捷入口"
-                    ? "{6D85624F-305A-491D-8848-C1927AA0D790}" : "";
-                var hint = iconId == "" ? null : sources.FirstOrDefault(e =>
-                    e.Kind == EntryKind.Handler && !e.Hidden && e.Clsid == iconId);
-                var icon = hint == null ? null : ProviderNames.IconResources(hint).FirstOrDefault();
-                row = new MenuEntry { Id = $"preview:{node.Token}:{node.Name}", Name = node.Name, Icon = icon ?? "",
+                string icon = node.IconVisible == false ? "" : ProviderNames.PreviewIcon(scope.Scene, node.Name, sources);
+                row = new MenuEntry { Id = $"preview:{node.Token}:{node.Name}", Name = node.Name, Icon = icon,
                     Kind = EntryKind.Native, Scene = scope.Scene, Extension = scope.Extension, Surface = scope.Surface };
             }
             result.Nodes.Add(row.Id, display);

@@ -63,5 +63,17 @@ internal static class FolderPreviewTests
         Check(menu.Rows[1] == provider && menu.Nodes[provider.Id].Submenu, "bind verified desktop cascade in place");
         var ambiguous = SelectionMenu.Project(scope, [.. observed, sample[0]], [provider], [], [], x => x);
         Check(ambiguous.Rows.All(e => e.Kind == EntryKind.Native), "ambiguous titles cannot authorize edits");
+
+        var package = Path.Combine(Environment.SystemDirectory, @"DriverStore\FileRepository\nvlti.inf_amd64_0123456789abcdef");
+        var panel = new MenuEntry { Id = "handler:" + ClassicMenus.NvidiaPanel, Name = "NvCplDesktopContext",
+            Scene = Scene.Desktop, Surface = Surface.Classic, Kind = EntryKind.Handler, Caps = Capability.Block,
+            Clsid = ClassicMenus.NvidiaPanel, Icon = Path.Combine(package, "nvshext.dll") };
+        var nvidia = new NativeNode(10, "NVIDIA 控制面板", "", IconVisible: true);
+        var live = SelectionMenu.Project(scope, [nvidia], [panel], [], [], e => e).Rows.Single();
+        Check(live.Icon == Path.Combine(package, "nvui.dll") && live.Kind == EntryKind.Native &&
+            live.Caps == Capability.None && live.Clsid == "", "driver icon for Explorer-only control panel");
+        Check(SelectionMenu.Project(scope, [nvidia with { IconVisible = false }], [panel], [], [], e => e)
+            .Rows.Single().Icon == "" && ProviderNames.PreviewIcon(Scene.Desktop, nvidia.Name,
+                [panel with { Icon = @"C:\Other\nvshext.dll" }]) == "", "do not synthesize an absent or unverified icon");
     }
 }

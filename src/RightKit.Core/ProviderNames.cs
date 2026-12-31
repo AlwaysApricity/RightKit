@@ -59,6 +59,31 @@ public static class ProviderNames
         yield return entry.Icon;
     }
 
+    // Some commands only supply a bitmap in Explorer. A visual match
+    // must never transfer a handler ID, activation path or permissions.
+    public static string PreviewIcon(Scene scene, string caption, IEnumerable<MenuEntry> sources)
+    {
+        string id = caption switch
+        {
+            "NVIDIA 控制面板" or "NVIDIA 控制台" or "NVIDIA Control Panel" or "NVIDIA コントロール パネル"
+                or "NVIDIA 제어판" or "Bảng điều khiển NVIDIA" when scene is Scene.Desktop or Scene.Background
+                => ClassicMenus.NvidiaPanel,
+            "上传到百度网盘" or "整理网盘快捷入口" or "上傳到百度網盤" or "整理網盤快捷入口"
+                => "{6D85624F-305A-491D-8848-C1927AA0D790}",
+            _ when caption.Contains("Microsoft Defender", StringComparison.OrdinalIgnoreCase)
+                => "{09A47860-11B0-4DA5-AFA5-26D86198A780}",
+            _ when caption.Contains("Acrobat", StringComparison.OrdinalIgnoreCase)
+                => "{A6595CD1-BF77-430A-A452-18696685F7C7}",
+            _ => ""
+        };
+        if (id == "") return "";
+        var hint = sources.FirstOrDefault(e => e.Scene == scene && e.Kind == EntryKind.Handler &&
+            !e.Hidden && !e.ExternalDisabled && e.Clsid == id);
+        if (hint == null || id == ClassicMenus.NvidiaPanel && !ClassicMenus.HandlerLibraryAllowed(id, hint.Icon))
+            return "";
+        return IconResources(hint).First();
+    }
+
     public static string Title(MenuEntry entry, Language language)
     {
         if (entry.ShellCaption.Length > 0) return entry.ShellCaption;
